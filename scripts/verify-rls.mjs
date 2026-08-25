@@ -4,114 +4,25 @@
  * Docker is not installed on this machine, so `supabase start` cannot run here. PGlite is
  * genuine Postgres compiled to WASM, which is enough to prove policy behaviour: roles,
  * SET ROLE, RLS, triggers and SECURITY DEFINER all behave exactly as they do on the server.
- *
- * What this harness supplies that Supabase would otherwise provide:
- *   - the `auth` schema, `auth.users`, and `auth.uid()` reading request.jwt.claims
- *   - the `anon` / `authenticated` / `service_role` roles
- *   - a minimal `storage` schema so the storage migration applies unchanged
- * Nothing in supabase/migrations or supabase/seed.sql is modified or skipped.
+ * See scripts/lib/local-db.mjs for what the harness supplies.
  *
  * The canonical suite is supabase/tests/rls.test.sql (pgTAP), which CI runs against a real
- * Supabase instance. This harness asserts the same seven properties plus the two acceptance
- * criteria from the Phase 1 brief.
+ * Supabase instance. This script asserts the same properties plus the two acceptance criteria
+ * from the Phase 1 brief, and runs on every PR because it needs no container runtime.
  *
  * Usage: pnpm db:verify
  */
 
-import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { createSeededDb, as, ansi, ADMIN_ID, VIEWER_ID, STRANGER_ID } from "./lib/local-db.mjs";
 
-const MIGRATIONS_DIR = "supabase/migrations";
-const SEED_FILE = "supabase/seed.sql";
-
-const ADMIN_ID = "a0000000-0000-4000-8000-000000000001";
-const VIEWER_ID = "a0000000-0000-4000-8000-000000000002";
-const OTHER_ID = "a0000000-0000-4000-8000-000000000009";
-
-const GREEN = "[32m";
-const RED = "[31m";
-const DIM = "[2m";
-const BOLD = "[1m";
-const RESET = "[0m";
-
-/** Emulates what Supabase's GoTrue + PostgREST put in place before a request runs. */
-const SUPABASE_SHIM = `
-create extension if not exists pgcrypto;
-
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
-
-create schema if not exists auth;
-create schema if not exists storage;
-
-create table auth.users (
-  instance_id        uuid,
-  id                 uuid primary key,
-  aud                text,
-  role               text,
-  email              text unique,
-  encrypted_password text,
-  email_confirmed_at timestamptz,
-  raw_app_meta_data  jsonb,
-  raw_user_meta_data jsonb,
-  created_at         timestamptz default now(),
-  updated_at         timestamptz default now()
-);
-
-create or replace function auth.uid() returns uuid
-language sql stable as $shim$
-  -- The empty-string guard matters: an unset GUC reads back as '' and ''::json throws.
-  -- Supabase's real auth.uid() guards it the same way.
-  select nullif(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub', '')::uuid;
-$shim$;
-
-create table storage.buckets (
-  id text primary key,
-  name text not null,
-  public boolean not null default false,
-  created_at timestamptz not null default now()
-);
-
-create table storage.objects (
-  id bigserial primary key,
-  bucket_id text references storage.buckets (id),
-  name text not null,
-  owner uuid,
-  created_at timestamptz not null default now()
-);
-
-alter table storage.objects enable row level security;
-
-grant usage on schema auth, storage to anon, authenticated, service_role;
-grant select on storage.objects to anon, authenticated;
-grant insert, update, delete on storage.objects to authenticated;
-`;
-
-/** Runs `fn` with the connection acting as `role`, optionally as a specific signed-in user. */
-async function as(db, role, userId, fn) {
-  await db.exec("begin");
-  try {
-    const claims = userId
-      ? JSON.stringify({ sub: userId, role })
-      : JSON.stringify({ role: "anon" });
-    await db.query("select set_config('request.jwt.claims', $1, true)", [claims]);
-    await db.exec(`set local role ${role}`);
-    return await fn();
-  } finally {
-    await db.exec("rollback");
-  }
-}
+const { green, red, dim, bold, reset } = ansi;
 
 const results = [];
 
 function record(name, passed, detail) {
   results.push({ name, passed, detail });
-  const mark = passed ? `${GREEN}PASS${RESET}` : `${RED}FAIL${RESET}`;
-  console.log(`  ${mark}  ${name}`);
-  if (detail) console.log(`        ${DIM}${detail}${RESET}`);
+  console.log(`  ${passed ? `${green}PASS${reset}` : `${red}FAIL${reset}`}  ${name}`);
+  if (detail) console.log(`        ${dim}${detail}${reset}`);
 }
 
 /** Asserts that `fn` is rejected, and that the SQLSTATE matches `expectedCode`. */
@@ -127,23 +38,11 @@ async function expectDenied(name, expectedCode, fn) {
 }
 
 async function main() {
-  const db = await PGlite.create({ extensions: { pgcrypto } });
-
-  console.log(`\n${BOLD}Setting up${RESET}`);
-  await db.exec(SUPABASE_SHIM);
-  console.log(`  ${DIM}supabase shim applied (auth, storage, roles)${RESET}`);
-
-  const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
-  for (const file of files) {
-    await db.exec(await readFile(join(MIGRATIONS_DIR, file), "utf8"));
-    console.log(`  ${DIM}applied ${file}${RESET}`);
-  }
-
-  await db.exec(await readFile(SEED_FILE, "utf8"));
-  console.log(`  ${DIM}applied seed.sql${RESET}`);
+  console.log(`\n${bold}Setting up${reset}`);
+  const db = await createSeededDb((message) => console.log(`  ${dim}${message}${reset}`));
 
   // ---------------------------------------------------------------- acceptance (a)
-  console.log(`\n${BOLD}Acceptance (a) — anon sees published films only${RESET}`);
+  console.log(`\n${bold}Acceptance (a) — anon sees published films only${reset}`);
 
   const serviceCount = await db.query("select count(*)::int as n from public.films");
   const publishedCount = await db.query(
@@ -153,9 +52,9 @@ async function main() {
     db.query("select count(*)::int as n from public.films"),
   );
 
-  console.log(`\n  ${DIM}select count(*) from films${RESET}`);
-  console.log(`    service_role (bypasses RLS) : ${BOLD}${serviceCount.rows[0].n}${RESET}`);
-  console.log(`    anon         (RLS enforced) : ${BOLD}${anonCount.rows[0].n}${RESET}`);
+  console.log(`\n  ${dim}select count(*) from films${reset}`);
+  console.log(`    service_role (bypasses RLS) : ${bold}${serviceCount.rows[0].n}${reset}`);
+  console.log(`    anon         (RLS enforced) : ${bold}${anonCount.rows[0].n}${reset}`);
   console.log(`    of which published          : ${publishedCount.rows[0].n}\n`);
 
   record(
@@ -174,7 +73,7 @@ async function main() {
   );
 
   // ---------------------------------------------------------------- acceptance (b)
-  console.log(`\n${BOLD}Acceptance (b) — a viewer cannot insert into films${RESET}\n`);
+  console.log(`\n${bold}Acceptance (b) — a viewer cannot insert into films${reset}\n`);
 
   await expectDenied("viewer INSERT into films is rejected", "42501", () =>
     as(db, "authenticated", VIEWER_ID, () =>
@@ -191,7 +90,7 @@ async function main() {
   );
 
   // ---------------------------------------------------------------- policy suite
-  console.log(`\n${BOLD}Policy suite${RESET}\n`);
+  console.log(`\n${bold}Policy suite${reset}\n`);
 
   const viewerUpdate = await as(db, "authenticated", VIEWER_ID, () =>
     db.query("update public.films set title = 'Hijacked' where slug = 'salt-flats'"),
@@ -229,7 +128,7 @@ async function main() {
     `anon sees ${anonJoinTotal.rows[0].n} of 18 assignments, 0 of them draft`,
   );
 
-  const otherProgress = await as(db, "authenticated", OTHER_ID, () =>
+  const otherProgress = await as(db, "authenticated", STRANGER_ID, () =>
     db.query("select count(*)::int as n from public.watch_progress"),
   );
   record(
@@ -260,7 +159,7 @@ async function main() {
   );
 
   // ---------------------------------------------------------------- triggers
-  console.log(`\n${BOLD}Trigger behaviour${RESET}\n`);
+  console.log(`\n${bold}Trigger behaviour${reset}\n`);
 
   const before = await db.query(
     "select view_count::int as n from public.films where slug = 'the-last-tram'",
@@ -309,7 +208,7 @@ async function main() {
   // ---------------------------------------------------------------- summary
   const failed = results.filter((r) => !r.passed);
   console.log(
-    `\n${BOLD}${results.length - failed.length}/${results.length} assertions passed${RESET}\n`,
+    `\n${bold}${results.length - failed.length}/${results.length} assertions passed${reset}\n`,
   );
 
   await db.close();
@@ -317,6 +216,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`${RED}harness failed${RESET}`, error);
+  console.error(`${red}harness failed${reset}`, error);
   process.exitCode = 1;
 });

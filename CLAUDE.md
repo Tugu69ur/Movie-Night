@@ -64,6 +64,7 @@ pnpm db:start             # supabase start (needs Docker)
 pnpm db:reset             # reset + migrate + seed
 pnpm db:test              # pgTAP RLS suite (needs Docker)
 pnpm db:verify            # same proofs against PGlite - no Docker required
+pnpm db:inspect           # show tables, RLS, indexes, and what each role sees
 pnpm db:types             # regenerate Supabase types -> packages/types/src/database.ts
 pnpm --filter mobile ios | android | start
 ```
