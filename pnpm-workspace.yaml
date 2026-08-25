@@ -1,0 +1,54 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - '@expo/cli@57.0.18'
+  - '@expo/config-plugins@57.0.9'
+  - '@expo/config@57.0.9'
+  - '@expo/fingerprint@0.20.10'
+  - '@expo/image-utils@0.11.5'
+  - '@expo/metro-config@57.0.10'
+  - '@expo/metro-file-map@57.0.2'
+  - '@expo/metro-runtime@57.0.13'
+  - '@expo/prebuild-config@57.0.14'
+  - '@expo/require-utils@57.0.5'
+  - '@expo/ui@57.0.13'
+  - '@supabase/auth-js@2.112.4'
+  - '@supabase/functions-js@2.112.4'
+  - '@supabase/postgrest-js@2.112.4'
+  - '@supabase/realtime-js@2.112.4'
+  - '@supabase/ssr@0.12.5'
+  - '@supabase/storage-js@2.112.4'
+  - '@supabase/supabase-js@2.112.4'
+  - '@tanstack/query-core@5.102.3'
+  - '@tanstack/react-query@5.102.3'
+  - '@typescript-eslint/eslint-plugin@8.68.0'
+  - '@typescript-eslint/parser@8.68.0'
+  - '@typescript-eslint/project-service@8.68.0'
+  - '@typescript-eslint/scope-manager@8.68.0'
+  - '@typescript-eslint/tsconfig-utils@8.68.0'
+  - '@typescript-eslint/type-utils@8.68.0'
+  - '@typescript-eslint/types@8.68.0'
+  - '@typescript-eslint/typescript-estree@8.68.0'
+  - '@typescript-eslint/utils@8.68.0'
+  - '@typescript-eslint/visitor-keys@8.68.0'
+  - babel-preset-expo@57.0.8
+  - expo-asset@57.0.14
+  - expo-constants@57.0.14
+  - expo-modules-autolinking@57.0.11
+  - expo-modules-core@57.0.13
+  - expo-router@57.0.16
+  - expo-splash-screen@57.0.8
+  - expo@57.0.16
+  - typescript-eslint@8.68.0
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver

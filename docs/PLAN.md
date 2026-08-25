@@ -1,0 +1,703 @@
+# Movie Night — Final Build Plan
+
+Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
+Supabase backend.
+
+**Status:** plan approved. Phase 0 not yet built (scaffolding was started, then halted to finalise
+this document). No feature code exists.
+
+**How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
+criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
+`pnpm typecheck && pnpm lint && pnpm test` green and exactly one conventional commit. Section 8
+lists the places where I am deliberately deviating from the phase briefs and why — read it, because
+each deviation is yours to veto.
+
+---
+
+## 1. Locked decisions
+
+| Decision         | Choice                                                                                                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name / scope     | Movie Night — npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                                                                               |
+| Auth             | Anonymous users browse **and watch**. An account (email + password) unlocks resume-playback and favorites. No public admin signup — admins are promoted with the service role.                            |
+| Video            | HLS behind a `VideoProvider` interface. `StubVideoProvider` through Phase 5; `MuxVideoProvider` lands in Phase 6. UI never imports a provider directly.                                                   |
+| Access tiers     | Free today. `films.access_level` (`free` \| `members` \| `paid`, default `free`) exists from Phase 1 and all visibility funnels through `public.film_is_visible()`, so gating later is one function body. |
+| Pagination       | **Offset** (`.range()`) with a stable `id` tiebreaker on every sort. Justified in §8.4.                                                                                                                   |
+| Design direction | Dark cinematic, poster-forward, generous spacing, one accent colour. Expanded in §6.3.                                                                                                                    |
+| UI language      | Single (English). `films.language` describes the film's audio, not the interface. No i18n routing.                                                                                                        |
+| Hosting          | Supabase Cloud; local dev via Supabase CLI + Docker. Web → Vercel, mobile → EAS.                                                                                                                          |
+
+Standing assumptions — flag now if any is wrong, they get expensive after Phase 3:
+
+- No offline downloads on mobile.
+- No i18n routing (see above).
+- Category artwork lives in the `posters` bucket under a `categories/` prefix rather than in a third
+  bucket (§8.2).
+
+---
+
+## 2. Version matrix
+
+Resolved against the registry on 2026-08-25, not from memory. Two entries deviate from "latest" on
+purpose — see the notes.
+
+| Package                 | Pinned      | Note                                                                                                                                            |
+| ----------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next`                  | **15.5.23** | Latest is **16.3.2**. Your brief fixed Next.js 15, so I am holding at the 15 line rather than substituting. Say the word and I will move to 16. |
+| `typescript`            | **5.9.3**   | Latest is **7.0.2** (the native port). Holding at 5.9 for `typescript-eslint` / Next / Expo toolchain stability. Revisit at Phase 7.            |
+| `react` / `react-dom`   | 19.2.8      |                                                                                                                                                 |
+| `expo`                  | 57.0.16     | `expo-video` 57.0.2, `expo-secure-store` 57.0.1                                                                                                 |
+| `turbo`                 | 2.10.11     |                                                                                                                                                 |
+| `zod`                   | 4.4.3       | v4 — `@hookform/resolvers` 5.9.1 is the Zod-4-compatible line                                                                                   |
+| `@tanstack/react-query` | 5.102.3     |                                                                                                                                                 |
+| `tailwindcss`           | 4.3.3       | v4; shadcn/ui v4 support verified during Phase 0                                                                                                |
+| `nativewind`            | 4.2.6       |                                                                                                                                                 |
+| `@supabase/supabase-js` | 2.112.4     | `@supabase/ssr` 0.12.5 for web                                                                                                                  |
+| `react-hook-form`       | 7.86.0      |                                                                                                                                                 |
+| `@shopify/flash-list`   | 2.3.2       |                                                                                                                                                 |
+| `vitest`                | 4.1.11      |                                                                                                                                                 |
+| `playwright`            | 1.62.1      |                                                                                                                                                 |
+
+Exact lockfile versions land in Phase 0 and this table gets updated to match.
+
+---
+
+## 3. Architecture
+
+### Data flow
+
+```text
+                    ┌──────────────────────────────┐
+                    │      packages/types          │
+                    │  Zod schemas → inferred TS   │
+                    └──────────────┬───────────────┘
+                                   │ (only dependency)
+                    ┌──────────────▼───────────────┐
+                    │       packages/api           │
+                    │  createApiClient(supabase)   │
+                    │  queryKeys · query fns       │
+                    │  TanStack Query hooks        │
+                    │  VideoProvider interface     │
+                    └───────┬──────────────┬───────┘
+                            │              │
+              ┌─────────────▼───┐     ┌────▼──────────────┐
+              │    apps/web     │     │   apps/mobile     │
+              │ Next.js RSC     │     │ Expo + expo-router│
+              │ + TanStack      │     │ + TanStack        │
+              └─────────┬───────┘     └────┬──────────────┘
+                        │  anon key + RLS  │
+                        └────────┬─────────┘
+                                 ▼
+                     ┌───────────────────────┐
+                     │       Supabase        │
+                     │ Postgres · Auth ·     │
+                     │ Storage · RLS         │
+                     └───────────────────────┘
+```
+
+### The one rule that keeps `packages/api` portable
+
+`packages/api` **never constructs a Supabase client and never imports `next/*` or `react-native`.**
+`createApiClient(supabase)` takes a caller-configured client and returns the bound query and
+mutation functions; hooks read the same client from a `MovieNightProvider` context. Web injects a
+cookie-backed server client (RSC) or a browser client, mobile injects an
+`expo-secure-store`-backed one.
+
+This is what makes "zero type duplication" survive contact with Phase 5. The moment `next/headers`
+leaks into a shared package, Metro breaks and forking the data layer starts looking reasonable.
+An eslint `no-restricted-imports` rule enforces it.
+
+### Web rendering strategy
+
+| Surface                                                 | Strategy                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Home, `/categories`, `/category/[slug]`, `/film/[slug]` | React Server Components, tag-based revalidation, anon client. Public and indexable. |
+| Continue-watching, favorites, player, search input      | Client Components + TanStack Query, user session.                                   |
+| `/admin/*`                                              | Server-guarded layout + middleware; client-rendered tables and forms.               |
+| Secrets (video direct-upload, webhooks)                 | Route handlers only, `import 'server-only'`.                                        |
+
+### Video abstraction
+
+```ts
+interface VideoProvider {
+  createDirectUpload(input: CreateUploadInput): Promise<{ uploadUrl: string; assetId: string }>;
+  getAsset(assetId: string): Promise<VideoAsset>; // status, duration, playbackId
+  getPlaybackUrl(playbackId: string): string; // HLS .m3u8
+  getThumbnailUrl(playbackId: string, atSeconds: number): string;
+  verifyWebhook(rawBody: string, headers: Headers): WebhookEvent | null;
+  deleteAsset(assetId: string): Promise<void>;
+}
+```
+
+`films.video_provider` records which implementation produced the ids, so a provider swap is
+per-film and incremental rather than a big-bang migration. Video bytes never pass through the
+Next.js server — the browser uploads straight to the provider's direct-upload URL.
+
+---
+
+## 4. Folder tree
+
+```text
+movie-night/
+├── .github/workflows/ci.yml
+├── .npmrc                          # node-linker=hoisted  <- required for Expo + pnpm
+├── package.json · pnpm-workspace.yaml · turbo.json
+├── CLAUDE.md
+├── README.md                       # Phase 7
+├── docs/
+│   ├── PLAN.md
+│   └── decisions/                  # short ADRs as choices change
+├── apps/
+│   ├── web/
+│   │   ├── src/app/
+│   │   │   ├── (viewer)/
+│   │   │   │   ├── page.tsx                    # home
+│   │   │   │   ├── categories/page.tsx         # grid of active categories
+│   │   │   │   ├── category/[slug]/page.tsx
+│   │   │   │   ├── film/[slug]/page.tsx
+│   │   │   │   ├── search/page.tsx
+│   │   │   │   ├── error.tsx · loading.tsx
+│   │   │   ├── (auth)/login/page.tsx · signup/page.tsx
+│   │   │   ├── admin/
+│   │   │   │   ├── layout.tsx                  # server-side admin guard
+│   │   │   │   ├── page.tsx                    # dashboard
+│   │   │   │   ├── films/page.tsx · films/new/ · films/[id]/edit/
+│   │   │   │   ├── categories/page.tsx         # CRUD + drag-to-reorder
+│   │   │   │   └── categories/[id]/page.tsx    # reorder films within category
+│   │   │   └── api/video/{upload,webhook}/route.ts
+│   │   ├── src/components/{ui,film,category,player,admin}/
+│   │   ├── src/lib/supabase/{server.ts,browser.ts,middleware.ts}
+│   │   ├── e2e/                                # Playwright
+│   │   └── vitest.config.ts
+│   └── mobile/
+│       ├── app/
+│       │   ├── (tabs)/{index,categories,search,profile}.tsx
+│       │   ├── category/[slug].tsx
+│       │   ├── film/[slug].tsx
+│       │   ├── player/[id].tsx
+│       │   └── _layout.tsx
+│       ├── components/ · lib/supabase.ts
+│       └── jest.config.js
+├── packages/
+│   ├── types/src/
+│   │   ├── enums.ts                # role · status · video_status · access_level · FilmSort
+│   │   ├── category.ts · film.ts · profile.ts · progress.ts · view.ts
+│   │   ├── env.ts                  # clientEnv / serverEnv schemas
+│   │   └── index.ts
+│   ├── api/src/
+│   │   ├── client.ts               # createApiClient(supabase), ApiError
+│   │   ├── keys.ts                 # queryKeys
+│   │   ├── films.ts · categories.ts · progress.ts · favorites.ts · views.ts · admin.ts
+│   │   ├── hooks/
+│   │   └── video/{provider.ts,stub.ts,mux.ts}
+│   └── config/
+│       ├── tsconfig/{base,next,expo,library}.json
+│       ├── eslint/ · prettier/
+└── supabase/
+    ├── migrations/                 # numbered SQL, checked in — no dashboard-only changes
+    ├── seed.sql
+    ├── tests/                      # pgTAP RLS proofs
+    └── config.toml
+```
+
+There is no `apps/admin` — admin is web-only by spec, so it lives at `apps/web/src/app/admin`.
+
+---
+
+## 5. Database schema
+
+### Changes from the original starting point
+
+| Change                                                                                         | Reason                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `poster_url` → `poster_path`, `backdrop_url` → `backdrop_path`, `artwork_url` → `artwork_path` | Store the Storage object path, not a fully-qualified URL. Baking the project URL into rows breaks on project migration or CDN change. `packages/api` derives public URLs. |
+| Added `films.access_level`                                                                     | Free now, room to gate later.                                                                                                                                             |
+| Added `films.video_provider`, `video_asset_id`, `trailer_asset_id`                             | `playback_id` alone cannot correlate a provider webhook back to a row, and cannot survive a provider swap.                                                                |
+| Added `films.search_vector` (generated tsvector) + GIN index                                   | Phase 6 search with no mid-project schema change.                                                                                                                         |
+| `text` + `CHECK` instead of Postgres `ENUM`                                                    | Enum values cannot be removed or reordered without a table rewrite. CHECK lists mirror the Zod enums, and a test asserts they stay in sync.                               |
+| `film_categories` composite PK `(film_id, category_id)`, `position` **not** unique             | A unique `(category_id, position)` makes any two-row swap fail mid-transaction. Reordering goes through one atomic RPC.                                                   |
+| `watch_progress` PK `(user_id, film_id)` + index `(user_id, updated_at DESC)`                  | Upsert-friendly; "continue watching" is a single indexed scan.                                                                                                            |
+| `film_views` gains `session_id` + index `(film_id, created_at DESC)`                           | Session-scoped view counting (Phase 6). Grows unbounded — rollup is a Phase 7+ item.                                                                                      |
+| `films.view_count` is trigger-maintained                                                       | A client-incremented counter is a free vandalism vector.                                                                                                                  |
+| `is_admin()` as `SECURITY DEFINER STABLE`                                                      | A policy on `profiles` that selects from `profiles` recurses infinitely. Standard escape hatch.                                                                           |
+| `profiles.role` immutable to its owner                                                         | Otherwise any viewer self-promotes to admin with one PATCH.                                                                                                               |
+
+`cast_members` stays `text[]`. A normalized `people` table is real work for no near-term payoff;
+if credits ever need their own pages that is a `people` + `film_credits` migration, not an
+incremental widening.
+
+### Tables
+
+```sql
+-- helpers ------------------------------------------------------------------
+create or replace function public.is_admin()
+returns boolean language sql security definer stable set search_path = public as $fn$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
+$fn$;
+
+create or replace function public.film_is_visible(f films)
+returns boolean language sql stable as $fn$
+  select f.status = 'published' and f.access_level = 'free';  -- extend here for tiers
+$fn$;
+
+-- profiles -----------------------------------------------------------------
+create table profiles (
+  id            uuid primary key references auth.users on delete cascade,
+  display_name  text,
+  avatar_path   text,
+  role          text not null default 'viewer' check (role in ('viewer','admin')),
+  created_at    timestamptz not null default now()
+);
+
+-- categories ---------------------------------------------------------------
+create table categories (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null,
+  slug          text not null unique,
+  description   text,
+  artwork_path  text,
+  sort_order    int  not null default 0,
+  is_active     boolean not null default true,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index categories_active_order_idx on categories (is_active, sort_order);
+
+-- films --------------------------------------------------------------------
+create table films (
+  id                  uuid primary key default gen_random_uuid(),
+  title               text not null,
+  slug                text not null unique,
+  synopsis            text,
+  runtime_seconds     int check (runtime_seconds > 0),
+  release_year        int check (release_year between 1888 and 2100),
+  director            text,
+  cast_members        text[] not null default '{}',
+  language            text,
+  poster_path         text,
+  backdrop_path       text,
+  video_provider      text not null default 'stub' check (video_provider in ('stub','mux')),
+  video_asset_id      text,
+  playback_id         text,
+  trailer_asset_id    text,
+  trailer_playback_id text,
+  video_status        text not null default 'processing'
+                        check (video_status in ('processing','ready','errored')),
+  status              text not null default 'draft' check (status in ('draft','published')),
+  access_level        text not null default 'free'
+                        check (access_level in ('free','members','paid')),
+  is_featured         boolean not null default false,
+  published_at        timestamptz,
+  view_count          bigint not null default 0,
+  created_by          uuid references profiles(id) on delete set null,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now(),
+  search_vector       tsvector generated always as (
+                        setweight(to_tsvector('english', coalesce(title,'')), 'A') ||
+                        setweight(to_tsvector('english', coalesce(director,'')), 'B') ||
+                        setweight(to_tsvector('english',
+                          coalesce(array_to_string(cast_members, ' '),'')), 'B') ||
+                        setweight(to_tsvector('english', coalesce(synopsis,'')), 'C')
+                      ) stored
+);
+create index films_search_idx     on films using gin (search_vector);
+create index films_status_pub_idx on films (status, published_at desc);
+create index films_featured_idx   on films (is_featured) where status = 'published';
+-- films.slug is indexed by its UNIQUE constraint; categories.slug likewise.
+
+-- join + user data ---------------------------------------------------------
+create table film_categories (
+  film_id     uuid not null references films(id) on delete cascade,
+  category_id uuid not null references categories(id) on delete cascade,
+  position    int  not null default 0,
+  primary key (film_id, category_id)
+);
+create index film_categories_cat_pos_idx on film_categories (category_id, position);
+
+create table watch_progress (
+  user_id          uuid not null references profiles(id) on delete cascade,
+  film_id          uuid not null references films(id) on delete cascade,
+  position_seconds int  not null default 0 check (position_seconds >= 0),
+  completed        boolean not null default false,
+  updated_at       timestamptz not null default now(),
+  primary key (user_id, film_id)
+);
+create index watch_progress_recent_idx on watch_progress (user_id, updated_at desc);
+
+create table favorites (
+  user_id    uuid not null references profiles(id) on delete cascade,
+  film_id    uuid not null references films(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, film_id)
+);
+
+create table film_views (
+  id              uuid primary key default gen_random_uuid(),
+  film_id         uuid not null references films(id) on delete cascade,
+  user_id         uuid references profiles(id) on delete set null,
+  session_id      text,
+  watched_seconds int not null default 0,
+  created_at      timestamptz not null default now()
+);
+create index film_views_film_time_idx on film_views (film_id, created_at desc);
+```
+
+### Signup trigger
+
+```sql
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $fn$
+begin
+  insert into public.profiles (id, display_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email,'@',1)), 'viewer')
+  on conflict (id) do nothing;
+  return new;
+end;
+$fn$;
+
+create trigger on_auth_user_created
+  after insert on auth.users for each row execute function public.handle_new_user();
+```
+
+Role is hard-coded `'viewer'`. It never reads from `raw_user_meta_data`, because that field is
+attacker-controlled at signup — reading a role from it is a one-request admin escalation.
+
+### RLS policy matrix
+
+RLS is enabled on **every** table in `public`.
+
+| Table             | anon                                                     | authenticated (owner)                   | admin                         |
+| ----------------- | -------------------------------------------------------- | --------------------------------------- | ----------------------------- |
+| `films`           | SELECT where `film_is_visible(films)`                    | same                                    | ALL                           |
+| `categories`      | SELECT where `is_active`                                 | same                                    | ALL                           |
+| `film_categories` | SELECT where parent film visible **and** category active | same                                    | ALL                           |
+| `profiles`        | —                                                        | SELECT/UPDATE own row, `role` immutable | SELECT all; UPDATE role       |
+| `watch_progress`  | —                                                        | ALL where `user_id = auth.uid()`        | no special access (user data) |
+| `favorites`       | —                                                        | ALL where `user_id = auth.uid()`        | no special access             |
+| `film_views`      | INSERT only, via RPC                                     | INSERT only                             | SELECT aggregates             |
+
+### Storage buckets
+
+| Bucket      | Access                   | Contents                                            |
+| ----------- | ------------------------ | --------------------------------------------------- |
+| `posters`   | public read, admin write | Film posters + category artwork under `categories/` |
+| `backdrops` | public read, admin write | Film backdrops                                      |
+
+No video bucket: video goes direct to the `VideoProvider`, never through Supabase Storage or the
+Next.js server.
+
+---
+
+## 6. Phases
+
+### Phase 0 — Monorepo, tooling, CI
+
+**Goal:** a cold clone can `pnpm install && pnpm build` and CI is green, with zero feature code.
+
+- `git init`; corepack-pinned pnpm via `packageManager`
+- `pnpm-workspace.yaml`, `turbo.json`, `.npmrc` with `node-linker=hoisted`, `.gitignore`
+- `packages/config`: shared tsconfig (base/next/expo/library), eslint (incl. the
+  `no-restricted-imports` rule protecting `packages/api`), prettier
+- Empty-but-building `apps/web` (Next 15 App Router, Tailwind, shadcn init) and `apps/mobile`
+  (Expo, expo-router, NativeWind)
+- Empty `packages/types` and `packages/api` that typecheck
+- `.github/workflows/ci.yml`: typecheck, lint, test, build on PR
+
+**Acceptance:** `pnpm build` green from a cold clone; CI green on first push.
+**Commit:** `chore: scaffold monorepo, tooling and CI`
+
+---
+
+### Phase 1 — Supabase schema, RLS, seed
+
+**Goal:** the whole database exists as checked-in SQL, and RLS is proven, not assumed.
+
+1. `supabase init` / `supabase start`. All SQL lives in `supabase/migrations/` — **no
+   dashboard-only changes, ever.**
+2. Every table from §5, with indexes on `films.slug`, `films (status, published_at)`,
+   `categories.slug`, `film_categories (category_id, position)`.
+3. RLS enabled on every table, policies exactly per the matrix in §5.
+4. Storage buckets `posters` and `backdrops`, public read, admin write.
+5. `handle_new_user` trigger creating a `profiles` row with role `'viewer'` on signup.
+6. Triggers: `updated_at` maintenance, `published_at` set on draft→published, `view_count`
+   maintained from `film_views`.
+7. Reorder RPCs: `reorder_categories(uuid[])`, `reorder_films_in_category(uuid, uuid[])` — both
+   rewrite the whole ordered list in one transaction.
+8. `seed.sql`: 6 categories (Drama, Comedy, Documentary, Animation, Thriller, Experimental),
+   **14 films — 12 published, 2 draft** — spread across categories, plus one admin user.
+9. `pnpm db:reset` = reset + migrate + seed.
+
+**Acceptance — must be shown as real SQL output, not asserted:**
+
+- (a) `set role anon; select count(*) from films;` → **12**, while the service role sees **14**
+- (b) `set role authenticated` as a non-admin viewer, `insert into films …` → error **42501**
+
+Plus the pgTAP suite in `supabase/tests/`:
+
+1. anon SELECT on a draft film returns **0 rows** — not an error. Silent filtering is the failure
+   mode people forget to test.
+2. anon INSERT/UPDATE/DELETE on `films` raises `42501`
+3. authenticated non-admin cannot UPDATE `films`
+4. a user cannot SELECT another user's `watch_progress` or `favorites`
+5. a user cannot `update profiles set role='admin'` on their own row
+6. admin **can** read draft films — proving the policy is not just "deny everything"
+7. `film_categories` rows for a draft film are invisible to anon — the sneaky leak, where an active
+   category exposes an unpublished film's id
+
+**Commit:** `feat(db): schema, RLS policies and seed data`
+
+---
+
+### Phase 2 — `packages/types` + `packages/api`
+
+**`packages/types`**
+
+- Zod schemas: `Category`, `Film`, `FilmSummary` (list-card shape), `FilmDetail`, `WatchProgress`,
+  `Profile`. TS types **inferred** via `z.infer`, never hand-written.
+- `FilmSort` union: `'newest' | 'oldest' | 'title_asc' | 'most_viewed' | 'curated'`
+  (curated = `film_categories.position`).
+- Enum parity test: the Zod enum members must equal the SQL CHECK lists.
+- `env.ts`: separate `clientEnv` / `serverEnv` schemas.
+
+**`packages/api`**
+
+- `createApiClient(supabase)` factory — web and mobile each pass their own configured client.
+- Queries: `listCategories`, `getCategoryBySlug`,
+  `listFilms({ categorySlug?, sort, search?, page, pageSize })`, `getFilmBySlug`,
+  `getFeaturedFilms`, `getContinueWatching(userId)`, `saveWatchProgress`, `toggleFavorite`.
+- Admin mutations: `createFilm`, `updateFilm`, `deleteFilm`, `setFilmCategories`,
+  `reorderFilmsInCategory`, `createCategory`, `updateCategory`, `reorderCategories`.
+- One TanStack Query hook per function, keys from a central `queryKeys` object — never an inline
+  array literal.
+- Every response parsed through its Zod schema; failures throw a typed `ApiError`
+  (`{ code, message, cause }`), so a shape drift surfaces at the boundary rather than as
+  `undefined` three components deep.
+- **Offset pagination**, consistently, with a stable `id` tiebreaker (justification in §8.4).
+
+**Acceptance:** unit tests for `listFilms` sorting and filtering run against the seeded local DB —
+all five sorts, category filter, search filter, and page 2 correctness.
+**Commit:** `feat(packages): shared zod types and typed data client`
+
+---
+
+### Phase 3 — Web viewer
+
+`apps/web` only. No admin features.
+
+#### Routes
+
+| Route               | Contents                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/`                 | Hero featured film, "Continue watching" (signed in only), one horizontal rail per category with "See all" |
+| `/categories`       | Grid of all active categories                                                                             |
+| `/category/[slug]`  | Film grid + sort dropdown (newest / title / most viewed / curated) + pagination                           |
+| `/film/[slug]`      | Poster, title, year, runtime, director, cast, synopsis, category chips linking back, player               |
+| `/search?q=`        | Title + synopsis search, debounced                                                                        |
+| `/login`, `/signup` | Auth                                                                                                      |
+
+#### Viewer requirements
+
+- Server Components for data fetching wherever possible; Client Components only for interactivity.
+  The service role key never reaches the client.
+- `generateMetadata` on film and category pages — title, description, OG image = poster.
+- Player: HLS through the `VideoProvider` abstraction. Play/pause, seek, volume, fullscreen,
+  captions when a track exists. Watch progress saved every 10s and on unmount, debounced.
+- Skeleton loading states, a real empty state per list, an error boundary per route group.
+- Responsive: 1 column mobile → 2 tablet → 4/5 desktop. Verified at 375 / 768 / 1440px.
+
+#### Design direction — dark cinematic, poster-forward, generous spacing, one accent colour
+
+Concretely, so this does not come out looking like default Bootstrap: near-black ground
+(`#0B0B0F`), surfaces separated by spacing and subtle luminance rather than borders and cards.
+Poster art is the only saturated colour on the page — chrome stays neutral. One warm accent
+(amber, ~`#F0B429`) for focus rings, the play affordance, and active states; nothing else competes.
+Large editorial type scale with a tight display face for titles, generous line-height for synopsis
+copy. Rails scroll horizontally with real overflow affordances, not clipped edges. Exact tokens are
+fixed during the Phase 3 design pass and recorded in CLAUDE.md.
+
+**Acceptance:** Playwright — home → category → film → press play. Axe clean on three pages.
+**Commit:** `feat(web): viewer browse, detail and playback`
+
+---
+
+### Phase 4 — Web admin
+
+Route group `/admin`, guarded **server-side** by `profiles.role = 'admin'`. Non-admins are
+redirected to `/`. Hiding UI is never the guard.
+
+#### Pages
+
+| Route                                        | Contents                                                                                                                         |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin`                                     | Dashboard: film count by status, top 5 by views, recent uploads                                                                  |
+| `/admin/films`                               | Table — poster thumb, title, categories, status, views, updated. Filter by status + category, search by title, sortable columns. |
+| `/admin/films/new`, `/admin/films/[id]/edit` | Film form                                                                                                                        |
+| `/admin/categories`                          | CRUD + drag-to-reorder (`sort_order`)                                                                                            |
+| `/admin/categories/[id]`                     | Drag-to-reorder films within that category (`film_categories.position`)                                                          |
+
+#### Film form
+
+- `react-hook-form` + `zodResolver` on the shared schema. Inline field errors.
+- Slug auto-generated from title, editable, uniqueness checked before save.
+- Poster upload to Supabase Storage: client-side preview, size/type validation, progress bar.
+- Video upload via the provider's direct-upload URL; poll asset status, show processing → ready.
+  **The video file never passes through the Next.js server.**
+- Multi-select for categories.
+- "Save as draft" and "Publish" as distinct actions. Confirmation dialog for delete.
+- Optimistic updates with rollback on error, plus success/failure toasts.
+
+**Acceptance:** a non-admin session hitting `/admin/films` is redirected to `/`.
+**Commit:** `feat(web): admin panel for films and categories`
+
+---
+
+### Phase 5 — Mobile
+
+`apps/mobile`, Expo + expo-router. Viewer features only, no admin.
+
+**Tabs:** Home · Categories · Search · Profile
+
+| Screen               | Contents                                                            |
+| -------------------- | ------------------------------------------------------------------- |
+| Home                 | Featured carousel, Continue watching, horizontal rails per category |
+| Categories → detail  | 2-column grid with the same sort options as web                     |
+| Film detail → player | Pushed screen, then the player screen                               |
+| Search               | Debounced input + recent searches                                   |
+| Profile              | Sign in/out, favorites, watch history                               |
+
+#### Mobile requirements
+
+- Reuses `packages/api` and `packages/types`. No re-implemented types or fetch logic — this is the
+  phase where that rule pays for itself.
+- Player: `expo-video` with HLS, fullscreen + landscape lock, background audio off, the same
+  watch-progress saving as web.
+- FlashList for every list. Cached images with placeholders.
+- Offline/error states, pull-to-refresh, safe-area handling on notched devices.
+- Deep links: `movienight://film/[slug]` plus universal links to the web domain.
+- Tokens in `expo-secure-store`.
+
+**Run commands** (documented in README at Phase 7):
+
+```bash
+pnpm --filter mobile start          # Metro
+pnpm --filter mobile ios            # iOS simulator
+pnpm --filter mobile android        # Android emulator
+```
+
+**Acceptance:** runs on both iOS simulator and Android emulator; zero types declared outside
+`packages/types`.
+**Commit:** `feat(mobile): expo viewer app`
+
+---
+
+### Phase 6 — Search, continue watching, favorites, view counting
+
+- Postgres full-text search across title, synopsis, director, `cast_members`, replacing the naive
+  ILIKE search from Phase 3. Weighted `tsvector` + GIN index, ranked results. (See §8.1 — I use a
+  generated column rather than a trigger.)
+- "Continue watching" rail on both platforms: progress between **5% and 95%**, most recent first,
+  progress bar on the card.
+- Favorites/watchlist end to end on both platforms.
+- `view_count` incremented **once per session after 30 seconds of playback** — not on page load.
+  Enforced server-side in the RPC using `session_id`, since a client-side guard is trivially
+  bypassed.
+- Related films on the detail page: same category, excluding the current film.
+- Every sort option verified correct at page 2+ with a stable `id` tiebreaker.
+- `MuxVideoProvider`: direct upload + webhook → `video_status`, swapped in behind the interface.
+
+**Acceptance:** Playwright — watch 30s → leave → return → resumes. Page-2 correctness test per sort.
+**Commit:** `feat: search, resume playback and mux provider`
+
+---
+
+### Phase 7 — Hardening and deploy
+
+- Audit every list and detail view for loading / empty / error / offline states; fix the gaps.
+- Env validation with Zod at startup — fail loudly with a readable message naming the missing var.
+- Rate-limit admin mutations and the search endpoint.
+- Web performance: correct image sizing, rails below the fold lazy-loaded. Report Lighthouse
+  before/after. Target **LCP < 2.5s** on home.
+- Accessibility: keyboard traversal of the player, alt text everywhere, contrast ≥ 4.5:1.
+- `README.md`: setup from clone, env var table, `pnpm db:reset`, running web and mobile, creating
+  the first admin user, deploy steps (web → Vercel, mobile → EAS).
+- GitHub Actions: typecheck, lint, test, build on PR.
+
+**Acceptance:** Lighthouse ≥ 90 on the three public pages; deployed staging URL.
+**Commit:** `chore: hardening, states and deploy pipelines`
+
+---
+
+## 7. Commands
+
+```bash
+pnpm install
+pnpm dev                  # all apps (turbo)
+pnpm dev --filter web
+pnpm build · pnpm typecheck · pnpm lint · pnpm test
+pnpm test:e2e             # Playwright, apps/web
+pnpm db:start             # supabase start (needs Docker)
+pnpm db:reset             # reset + migrate + seed
+pnpm db:test              # pgTAP RLS suite
+pnpm db:types             # regenerate Supabase types
+```
+
+---
+
+## 8. Deviations from the phase briefs
+
+Each of these departs from the letter of a phase brief. Reasons given; all are yours to veto.
+
+**8.1 — Phase 6 asks for a tsvector column "with a trigger to keep it updated". I am using a
+`GENERATED ALWAYS AS … STORED` column instead**, created back in Phase 1. Postgres maintains it as
+part of the row write, so it cannot drift, cannot be missed by a bulk update that forgets to fire
+the trigger, and needs no backfill. `array_to_string(cast_members,' ')` and `to_tsvector` with a
+literal config are both immutable, so `cast_members` is covered. The trigger version is strictly
+more code and strictly more failure modes.
+
+**8.2 — Phase 1 specifies buckets `posters` and `backdrops` only, but `categories.artwork_path`
+needs a home.** Rather than add a third bucket I put category artwork in `posters` under a
+`categories/` prefix. Say the word if you would rather have a dedicated `artwork` bucket.
+
+**8.3 — Phase 1's seed says "12 published films + 2 drafts"; the acceptance test says anon sees 12,
+not 14.** Those agree, so the seed is 14 rows total. Noting it because my earlier draft said 12
+films total, which would have made the acceptance test unprovable.
+
+**8.4 — Phase 2 says "cursor or offset, pick one and justify".** I pick **offset** (`.range()`):
+
+- Five sort modes, two of them on mutable keys (`view_count` changes constantly, `position` changes
+  on every admin reorder). Cursor encoding over a mutable sort key either skips or duplicates rows.
+- Admin tables need jump-to-page and a total count; cursor pagination gives neither cheaply.
+- Deep-offset cost is a non-issue at short-film-catalogue scale — it hurts in the tens of thousands
+  of rows, not the hundreds.
+- Every ordering gets `id` appended as a tiebreaker so pages are stable rather than depending on
+  Postgres row order for ties.
+
+If the catalogue ever reaches a scale where offset hurts, infinite-scroll surfaces can move to
+keyset independently, since pagination is confined to `listFilms`.
+
+**8.5 — Phase 3 ships simple `title`/`synopsis` search; Phase 6 upgrades it.** The `search_vector`
+column exists from Phase 1 regardless, so Phase 6 is a query change with no migration. This matches
+the brief's "replace the naive ILIKE search" while avoiding a mid-project schema change.
+
+**8.6 — Next.js is pinned to 15.5.23 though 16.3.2 is current, and TypeScript to 5.9.3 though 7.0.2
+is current.** Your stack list fixed Next 15 and said not to substitute; TS 7 is the native port and
+I do not want the toolchain compatibility risk on day one. Both are one-line changes if you'd
+rather be current.
+
+---
+
+## 9. Risks on the record
+
+1. **Expo + pnpm workspaces** requires `node-linker=hoisted` in `.npmrc`. Without it Metro cannot
+   resolve symlinked workspace packages. Set in Phase 0, not discovered in Phase 5.
+2. **Windows dev host.** The Supabase CLI needs Docker Desktop with WSL2. If that is unavailable,
+   Phase 1 develops against a hosted Supabase branch instead. Worth settling before Phase 1 starts.
+3. **Tailwind 4 + shadcn/ui + Next 15** and **Expo 57 + NativeWind 4 + React 19.2** are the two
+   compatibility seams most likely to cost a day. Both are verified in Phase 0, before any feature
+   code depends on them.
+4. **`film_views` grows unbounded.** Fine at launch scale; needs a daily rollup before it isn't.
+5. **Anonymous view counts are spoofable** by design, since anon must be able to insert. The
+   30-second + session-id rule and Phase 7 rate limiting reduce it to noise; it will never be an
+   analytics-grade number.
+6. **Mux costs real money from Phase 6.** Credentials need to exist by then, or Phase 6 ships with
+   the stub provider still wired and Mux slips to Phase 7.

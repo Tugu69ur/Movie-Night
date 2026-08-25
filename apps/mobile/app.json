@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Movie Night",
+    "slug": "movie-night",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "movienight",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "backgroundColor": "#0B0B0F",
+    "ios": {
+      "bundleIdentifier": "com.movienight.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.movienight.app",
+      "adaptiveIcon": { "backgroundColor": "#0B0B0F" },
+      "edgeToEdgeEnabled": true
+    },
+    "web": { "bundler": "metro", "output": "static" },
+    "plugins": ["expo-router", "expo-secure-store", "expo-video"],
+    "experiments": { "typedRoutes": true }
+  }
+}

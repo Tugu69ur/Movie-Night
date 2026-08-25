@@ -1,0 +1,32 @@
+{
+  "name": "@movienight/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@movienight/types": "workspace:*",
+    "@supabase/supabase-js": "2.112.4",
+    "zod": "4.4.3"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.102.3",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@movienight/config": "workspace:*",
+    "@tanstack/react-query": "5.102.3",
+    "eslint": "9.39.5",
+    "react": "19.2.3",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11"
+  }
+}

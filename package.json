@@ -1,0 +1,32 @@
+{
+  "name": "movie-night",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "pnpm@11.23.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @movienight/web test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,sql,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,sql,yml}\"",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local > packages/types/src/database.ts",
+    "db:verify": "node scripts/verify-rls.mjs"
+  },
+  "devDependencies": {
+    "@movienight/config": "workspace:*",
+    "prettier": "3.9.6",
+    "supabase": "2.115.0",
+    "turbo": "2.10.11",
+    "typescript": "5.9.3"
+  }
+}

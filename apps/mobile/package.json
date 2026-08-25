@@ -1,0 +1,53 @@
+{
+  "name": "@movienight/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "jest --passWithNoTests"
+  },
+  "dependencies": {
+    "@movienight/api": "workspace:*",
+    "@movienight/types": "workspace:*",
+    "@shopify/flash-list": "2.3.2",
+    "@supabase/supabase-js": "2.112.4",
+    "@tanstack/react-query": "5.102.3",
+    "expo": "57.0.16",
+    "expo-constants": "~57.0.14",
+    "expo-image": "~57.0.3",
+    "expo-linking": "~57.0.7",
+    "expo-router": "~57.0.16",
+    "expo-secure-store": "~57.0.1",
+    "expo-splash-screen": "~57.0.8",
+    "expo-status-bar": "~57.0.1",
+    "expo-video": "~57.0.2",
+    "nativewind": "4.2.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.2",
+    "react-native-gesture-handler": "~2.32.0",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-web": "~0.21.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@movienight/config": "workspace:*",
+    "@testing-library/react-native": "14.0.1",
+    "@types/react": "19.2.18",
+    "eslint": "9.39.5",
+    "jest": "30.4.2",
+    "jest-expo": "~57.0.4",
+    "react-test-renderer": "19.2.3",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3"
+  }
+}
