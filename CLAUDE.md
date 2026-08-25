@@ -120,6 +120,16 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 
 ## Current state
 
-**Phases 0 and 1 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs,
+**Phases 0, 1 and 2 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs,
 storage buckets and seed are checked in as migrations; 15/15 RLS proofs pass via `pnpm db:verify`.
-**Phase 2 (`packages/types` + `packages/api`) is next.**
+`packages/types` holds every Zod schema; `packages/api` holds `createApiClient`, the query and
+mutation functions, `queryKeys`, the TanStack hooks, `MovieNightProvider` and the `VideoProvider`
+interface with its stub. 51 tests pass, the catalogue ones against the real migrations and seed.
+**Phase 3 (web viewer) is next** — the first phase with UI.
+
+Two things Phase 3 inherits and should not relitigate:
+
+- **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
+  gets a `:*` prefix, so search-as-you-type works.
+- **`packages/api` holds an untyped `SupabaseClient`** until `pnpm db:types` can run (§8.9). Zod is
+  the boundary; do not hand-write row types to compensate.

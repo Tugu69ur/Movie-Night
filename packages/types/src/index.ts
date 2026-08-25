@@ -1,3 +1,17 @@
-// Phase 2 fills this in: Category, Film, FilmSummary, FilmDetail, WatchProgress, Profile,
-// FilmSort, and the env schemas. Types are always inferred from Zod, never hand-written.
-export const PACKAGE_NAME = "@movienight/types" as const;
+/**
+ * @movienight/types — the single source of truth for every shape crossing a boundary.
+ *
+ * Schemas are Zod; TypeScript types are always `z.infer`, never hand-written a second time
+ * (CLAUDE.md rules 2 and 3). Nothing in here imports a host runtime, so web and mobile share it
+ * unchanged.
+ */
+export * from "./common";
+export * from "./enums";
+export * from "./profile";
+export * from "./category";
+export * from "./film";
+export * from "./progress";
+export * from "./favorite";
+export * from "./view";
+export * from "./pagination";
+export * from "./env";

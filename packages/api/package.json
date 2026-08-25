@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@movienight/types": "workspace:*",
@@ -22,8 +22,11 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.7",
     "@movienight/config": "workspace:*",
     "@tanstack/react-query": "5.102.3",
+    "@types/node": "24.13.3",
+    "@types/react": "19.2.18",
     "eslint": "9.39.5",
     "react": "19.2.3",
     "typescript": "5.9.3",

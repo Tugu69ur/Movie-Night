@@ -3,8 +3,9 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** plan approved. Phase 0 not yet built (scaffolding was started, then halted to finalise
-this document). No feature code exists.
+**Status:** Phases 0, 1 and 2 complete — monorepo and CI, database with proven RLS, and the shared
+Zod types plus the typed data client. **Phase 3 (web viewer) is next**, and is the first phase that
+puts pixels on a screen.
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -687,6 +688,29 @@ the brief's "replace the naive ILIKE search" while avoiding a mid-project schema
 is current.** Your stack list fixed Next 15 and said not to substitute; TS 7 is the native port and
 I do not want the toolchain compatibility risk on day one. Both are one-line changes if you'd
 rather be current.
+
+**8.7 — Search uses the `search_vector` column from day one, rather than shipping the naive
+`ILIKE` of §8.5 and replacing it in Phase 6.** The generated column and its GIN index already exist
+(Phase 1), so `listFilms({ search })` runs `to_tsquery` against it today. This is less work, not
+more: the Phase 6 "replace the naive search" task disappears, weighting comes free from the column
+(title A, director and cast B, synopsis C), and the last term is given a `:*` prefix so
+search-as-you-type finds "The Last Tram" from "tra". §8.5 stands otherwise — no migration was
+needed, which was its whole point.
+
+**8.8 — Phase 2's acceptance asks for `listFilms` tests "against the seeded local DB". Docker is
+still absent (§9.2), so they run against PGlite through a PostgREST-shaped test client**
+(`packages/api/test/pglite-client.ts`). The real query functions, the real migrations and the real
+seed are all used unmodified; RLS is live, so "anon sees twelve films" is a policy result rather
+than a fixture. What it does not exercise is PostgREST's URL grammar and its embedded-resource
+selects — which is why `listFilms` resolves a category's film ids in a separate query instead of
+using an embedded join. That two-step form is also what makes the curated sort work at all, since
+it orders by a column on the join table rather than on `films`.
+
+**8.9 — `packages/api` takes an untyped `SupabaseClient`, not `SupabaseClient<Database>`.**
+Generated database types need `supabase gen types`, which needs a running database. Zod is the type
+boundary instead: every row is parsed before it leaves a query function, so a wrong column name
+fails loudly with the query named in the message. Run `pnpm db:types` once Docker or a hosted
+branch exists and the alias in `packages/api/src/supabase.ts` can take the generic.
 
 ---
 

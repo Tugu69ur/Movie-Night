@@ -1,6 +1,32 @@
-// Phase 2 fills this in: createApiClient(supabase), queryKeys, query/mutation functions,
-// TanStack hooks, and the VideoProvider interface with its stub implementation.
-//
-// This package never constructs a Supabase client and never imports next/* or react-native.
-// The eslint `runtimeAgnostic` config enforces that; see CLAUDE.md rule 4.
-export const PACKAGE_NAME = "@movienight/api" as const;
+/**
+ * @movienight/api — the typed data layer shared by web and mobile.
+ *
+ * Runtime-agnostic by construction: it never constructs a Supabase client and never imports
+ * `next/*` or `react-native` (CLAUDE.md rule 4, enforced by an eslint `no-restricted-imports`
+ * rule). Callers pass their own configured client to `createApiClient`, or hand one to
+ * `MovieNightProvider` and let the hooks find it.
+ */
+export { createApiClient, type ApiClient } from "./client";
+export { MovieNightProvider, useApi, type MovieNightProviderProps } from "./context";
+export { ApiError, isApiError, type ApiErrorCode } from "./errors";
+export { queryKeys, filmQueryKey } from "./keys";
+export { publicUrl } from "./storage";
+export { buildTsQuery } from "./search";
+export type { MovieNightClient } from "./supabase";
+
+export * from "./categories";
+export * from "./films";
+export * from "./progress";
+export * from "./favorites";
+export * from "./views";
+export * from "./admin";
+export * from "./hooks";
+
+export type {
+  CreateUploadInput,
+  DirectUpload,
+  VideoAsset,
+  VideoProvider,
+  WebhookEvent,
+} from "./video/provider";
+export { createStubVideoProvider, type StubVideoProviderOptions } from "./video/stub";

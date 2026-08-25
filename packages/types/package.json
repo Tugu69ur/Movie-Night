@@ -10,13 +10,14 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@movienight/config": "workspace:*",
+    "@types/node": "24.13.3",
     "eslint": "9.39.5",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
