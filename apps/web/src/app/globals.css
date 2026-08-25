@@ -1,25 +1,59 @@
 @import "tailwindcss";
 
-/* Dark cinematic, poster-forward, one accent colour. Tokens are finalised in the Phase 3
-   design pass; these are the agreed starting values from docs/PLAN.md §6.3. */
+/* ─────────────────────────────────────────────────────────────────────────────
+   Movie Night — design tokens (Phase 3 design pass, mirrored in CLAUDE.md).
+
+   Dark cinematic, poster-forward, generous spacing, one accent colour. Surfaces
+   are separated by spacing and luminance, not borders: `--color-border` exists
+   for hairlines that carry meaning, never to draw a box around a card.
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme {
+  /* Ground → raised, four steps of luminance and nothing else. */
   --color-ground: #0b0b0f;
   --color-surface: #131318;
   --color-surface-raised: #1c1c23;
+  --color-surface-hover: #24242c;
+
   --color-ink: #f4f4f5;
   --color-ink-muted: #a1a1aa;
-  --color-ink-faint: #71717a;
-  --color-accent: #f0b429;
-  --color-accent-ink: #0b0b0f;
-  --color-border: #27272e;
+  --color-ink-faint: #8b8b95;
 
-  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* The only warm colour in the chrome. Poster art supplies every other saturation. */
+  --color-accent: #f0b429;
+  --color-accent-strong: #ffc94a;
+  --color-accent-ink: #0b0b0f;
+
+  --color-border: #27272e;
+  --color-danger: #f87171;
+
+  --font-display:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-body:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+
+  /* Editorial scale: display sizes are tight, body copy is generous. */
+  --text-hero: clamp(2.25rem, 7vw, 3.25rem);
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.033em;
+  --text-title: clamp(1.75rem, 4.5vw, 2rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.025em;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.3;
+  --text-section--letter-spacing: -0.01em;
+  --text-prose: 1.0625rem;
+  --text-prose--line-height: 1.7;
+
+  --radius-card: 0.625rem;
+  --radius-pill: 999px;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -27,11 +61,75 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  /* Accessibility rule 8: focus must always be visible. */
+  /* Accessibility is part of done (CLAUDE.md rule 8): focus is always visible, and it is the
+     accent colour so that focus and the play affordance read as the same system. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Horizontal rails keep a real, styled scrollbar rather than hiding overflow: a clipped edge
+     with no affordance is how a rail becomes invisible to a trackpad-less viewer. */
+  .rail-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-surface-raised) transparent;
+    scroll-snap-type: x proximity;
+  }
+
+  .rail-scroll::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .rail-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .rail-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-pill);
+  }
+
+  .rail-scroll > * {
+    scroll-snap-align: start;
+  }
+}
+
+@utility skeleton {
+  background-color: var(--color-surface-raised);
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }

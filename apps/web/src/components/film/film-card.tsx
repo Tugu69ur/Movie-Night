@@ -1,0 +1,78 @@
+import Link from "next/link";
+import type { FilmSummary } from "@movienight/types";
+import { Poster } from "@/components/film/poster";
+import { cn } from "@/lib/cn";
+import { formatRuntime, metaLine } from "@/lib/format";
+import { routes } from "@/lib/routes";
+
+/** The default `sizes` for a card in the 1 → 2 → 4 → 5 column grid. */
+export const CARD_SIZES =
+  "(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 45vw, 90vw";
+
+/**
+ * One film, as a poster-forward card.
+ *
+ * The entire card is a single link. Splitting the poster and the title into two links would put
+ * every film in the tab order twice and announce the same destination twice, which is the most
+ * common way a grid like this becomes unusable with a keyboard.
+ */
+export function FilmCard({
+  film,
+  sizes = CARD_SIZES,
+  priority = false,
+}: {
+  film: FilmSummary;
+  sizes?: string;
+  priority?: boolean;
+}) {
+  const meta = metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
+
+  return (
+    <article>
+      <Link href={routes.film(film.slug)} className="group block rounded-card">
+        <div className="relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised">
+          <Poster
+            src={film.poster_url}
+            title={film.title}
+            sizes={sizes}
+            priority={priority}
+            className="transition-transform duration-500 group-hover:scale-[1.04]"
+          />
+
+          {/* The play affordance is the accent colour and appears on hover or keyboard focus,
+              so a pointer and a Tab key reveal the same thing. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-0 flex items-center justify-center bg-ground/45 opacity-0 transition-opacity duration-300",
+              "group-hover:opacity-100 group-focus-visible:opacity-100",
+            )}
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-accent text-accent-ink">
+              <PlayGlyph className="h-4 w-4 translate-x-px" />
+            </span>
+          </span>
+
+          {film.status === "draft" ? (
+            <span className="absolute top-2 left-2 rounded-pill bg-ground/85 px-2.5 py-1 text-[0.625rem] font-bold tracking-widest text-accent uppercase">
+              Draft
+            </span>
+          ) : null}
+        </div>
+
+        <h3 className="mt-3 font-display text-[0.9375rem] leading-snug font-semibold text-balance text-ink transition-colors group-hover:text-accent">
+          {film.title}
+        </h3>
+        {meta !== "" ? <p className="mt-1 text-xs text-ink-faint">{meta}</p> : null}
+      </Link>
+    </article>
+  );
+}
+
+export function PlayGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M11.5 6.13a1 1 0 0 1 0 1.74l-9.5 5.5A1 1 0 0 1 .5 12.5v-11A1 1 0 0 1 2 .63l9.5 5.5Z" />
+    </svg>
+  );
+}

@@ -3,9 +3,8 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0, 1 and 2 complete — monorepo and CI, database with proven RLS, and the shared
-Zod types plus the typed data client. **Phase 3 (web viewer) is next**, and is the first phase that
-puts pixels on a screen.
+**Status:** Phases 0–3 complete — monorepo and CI, database with proven RLS, the shared Zod types
+plus the typed data client, and the web viewer. **Phase 4 (web admin) is next.**
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -166,7 +165,7 @@ movie-night/
 │   │   │   │   ├── categories/page.tsx         # CRUD + drag-to-reorder
 │   │   │   │   └── categories/[id]/page.tsx    # reorder films within category
 │   │   │   └── api/video/{upload,webhook}/route.ts
-│   │   ├── src/components/{ui,film,category,player,admin}/
+│   │   ├── src/components/{ui,layout,film,category,home,player,search,auth,admin}/
 │   │   ├── src/lib/supabase/{server.ts,browser.ts,middleware.ts}
 │   │   ├── e2e/                                # Playwright
 │   │   └── vitest.config.ts
@@ -194,11 +193,15 @@ movie-night/
 │   └── config/
 │       ├── tsconfig/{base,next,expo,library}.json
 │       ├── eslint/ · prettier/
-└── supabase/
-    ├── migrations/                 # numbered SQL, checked in — no dashboard-only changes
-    ├── seed.sql
-    ├── tests/                      # pgTAP RLS proofs
-    └── config.toml
+├── supabase/
+│   ├── migrations/                 # numbered SQL, checked in — no dashboard-only changes
+│   ├── seed.sql
+│   ├── tests/                      # pgTAP RLS proofs
+│   └── config.toml
+└── scripts/
+    ├── fixture-server.mjs          # PostgREST + GoTrue + Storage over PGlite (§8.10)
+    ├── verify-rls.mjs · inspect-db.mjs
+    └── lib/{local-db.mjs,fixture-sql.mjs}
 ```
 
 There is no `apps/admin` — admin is web-only by spec, so it lives at `apps/web/src/app/admin`.
@@ -519,6 +522,13 @@ fixed during the Phase 3 design pass and recorded in CLAUDE.md.
 **Acceptance:** Playwright — home → category → film → press play. Axe clean on three pages.
 **Commit:** `feat(web): viewer browse, detail and playback`
 
+**Done.** All six routes ship, plus `/login` and `/signup`. 42 web unit tests and 18 Playwright
+specs: the acceptance path with genuine HLS playback, axe clean on home, category and film, the
+1 / 2 / 5 column grid at 375 / 768 / 1440px with no sideways scroll at any of them, and a signed-in
+round trip that watches a film, navigates away and finds the position again on return. The specs
+run against `scripts/fixture-server.mjs` (§8.10) — real migrations, real seed, live RLS, no Docker.
+Deviations taken along the way: §8.10 through §8.13.
+
 ---
 
 ### Phase 4 — Web admin
@@ -635,7 +645,8 @@ pnpm install
 pnpm dev                  # all apps (turbo)
 pnpm dev --filter web
 pnpm build · pnpm typecheck · pnpm lint · pnpm test
-pnpm test:e2e             # Playwright, apps/web
+pnpm dev:fixture          # local Supabase stand-in on :54329 — PGlite, no Docker (§8.10)
+pnpm test:e2e             # Playwright + axe; starts the fixture and a prod build (stop `pnpm dev` first)
 pnpm db:start             # supabase start (needs Docker)
 pnpm db:reset             # reset + migrate + seed
 pnpm db:test              # pgTAP RLS suite
@@ -712,6 +723,45 @@ boundary instead: every row is parsed before it leaves a query function, so a wr
 fails loudly with the query named in the message. Run `pnpm db:types` once Docker or a hosted
 branch exists and the alias in `packages/api/src/supabase.ts` can take the generic.
 
+**8.10 — Phase 3 needs a database on a machine that has no Docker (§9.2), so local development
+and end-to-end runs go through `scripts/fixture-server.mjs`.** It speaks the three protocols the
+app actually uses — PostgREST, GoTrue and public Storage — over the same PGlite database the Phase 1
+proofs use: the unmodified migrations, the unmodified seed, the three client roles and live RLS.
+
+The point is that it replaces the _server_, never the client. `apps/web` talks to it through an
+ordinary `supabase-js` client pointed at `http://127.0.0.1:54329`, so there is no fixture switch
+anywhere in the app — swap `NEXT_PUBLIC_SUPABASE_URL` for a hosted project and nothing changes.
+It also closes the gap §8.8 left open: every filter, sort and page the app builds is parsed back
+out of a real query string, so PostgREST's URL grammar is exercised rather than assumed.
+
+What it is not: no realtime, no email, no storage writes, and tokens signed with a constant that is
+in the repo. It is a development fixture. The pgTAP suite remains canonical and CI still runs it
+against real Supabase.
+
+**8.11 — the player uses the browser's native `<video controls>` rather than a hand-built control
+bar.** The brief asks for play/pause, seek, volume, fullscreen and captions. The platform supplies
+all five, already keyboard-operable, already localised, already labelled for a screen reader, and
+already wired to picture-in-picture and the captions menu. A custom bar would re-implement each and
+get at least one wrong — and `prefers-reduced-motion`, high-contrast mode and mobile Safari's
+fullscreen behaviour come free with the native one. `FilmPlayer` owns the parts the browser has no
+opinion about: HLS attachment through the `VideoProvider` abstraction, the poster-and-play
+affordance before first play, and watch progress. Say the word if you want the custom bar and I
+will build it in Phase 7 alongside the rest of the polish.
+
+**8.12 — the `(viewer)` route group has no `loading.tsx`.** A segment-level loading file makes
+every page under it flush its shell immediately, which means a `notFound()` raised afterwards
+cannot set the status code any more: `/film/no-such-film` answers 200 with 404-looking content.
+A real 404 on a missing film is worth more than a skeleton, so the home page streams through its own
+`<Suspense>` boundaries instead and `loading.tsx` lives only in `categories/`, which cannot 404.
+A Playwright spec asserts the status code, so this cannot regress quietly.
+
+**8.13 — CI gained a Playwright job, and the existing jobs gained two placeholder environment
+variables.** Phase 3's acceptance is a Playwright run and an axe sweep; without a job they were
+criteria nobody would check twice. The new job starts the fixture server and a production build of
+the web app, so it needs neither Docker nor a hosted project. Separately, Next inlines
+`NEXT_PUBLIC_*` at build time, so `pnpm build` now needs both Supabase variables to exist — CI
+supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is ever a build input.
+
 ---
 
 ## 9. Risks on the record
@@ -724,6 +774,10 @@ branch exists and the alias in `packages/api/src/supabase.ts` can take the gener
    applies the unmodified migrations and seed and asserts all Phase 1 acceptance criteria. The
    pgTAP suite in `supabase/tests/` remains canonical and runs in CI against real Supabase.
    Installing Docker Desktop, or pointing at a hosted Supabase branch, closes this gap.
+   **Phase 3 update:** `scripts/fixture-server.mjs` (§8.10) now serves that same PGlite database
+   over PostgREST, GoTrue and public Storage, so the web app and the Playwright suite have a real
+   database to talk to without Docker. The gap that remains is the one PGlite cannot close:
+   Supabase's own services — Storage writes, email, realtime — and those first matter in Phase 4.
 3. **Tailwind 4 + shadcn/ui + Next 15** and **Expo 57 + NativeWind 4 + React 19.2** are the two
    compatibility seams most likely to cost a day. Both are verified in Phase 0, before any feature
    code depends on them.

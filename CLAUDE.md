@@ -40,7 +40,30 @@ Do not substitute anything in this table without asking.
 - **Access tiers:** everything is free today. `films.access_level` exists (`free` | `members` | `paid`) and all visibility funnels through `public.film_is_visible()`, so gating later is one function body.
 - **Pagination: offset** (`.range()`), everywhere, with a stable `id` tiebreaker on every sort. Reasoning in `docs/PLAN.md` §8.4 — five sort modes, two on mutable keys, plus admin needs jump-to-page.
 - **Single UI language (English).** `films.language` describes the film's audio, not the interface. No i18n routing.
-- **Design: dark cinematic, poster-forward, generous spacing, one accent colour.** Near-black ground (`#0B0B0F`), separation by spacing and luminance rather than borders. Poster art is the only saturated colour; chrome stays neutral. One warm accent (~`#F0B429`) for focus rings, play affordance, active states. Exact tokens fixed in the Phase 3 design pass.
+- **Design: dark cinematic, poster-forward, generous spacing, one accent colour.** Near-black ground, separation by spacing and luminance rather than borders. Poster art is the only saturated colour; chrome stays neutral. One warm accent for focus rings, play affordance, active states. Tokens were fixed in the Phase 3 design pass and live in `apps/web/src/app/globals.css`:
+
+  | Token                    | Value                          | Use                                                     |
+  | ------------------------ | ------------------------------ | ------------------------------------------------------- |
+  | `--color-ground`         | `#0B0B0F`                      | page                                                    |
+  | `--color-surface`        | `#131318`                      | panels, empty states                                    |
+  | `--color-surface-raised` | `#1C1C23`                      | cards, controls, poster placeholders                    |
+  | `--color-surface-hover`  | `#24242C`                      | hover on a raised surface                               |
+  | `--color-ink`            | `#F4F4F5`                      | primary text                                            |
+  | `--color-ink-muted`      | `#A1A1AA`                      | secondary text, synopsis                                |
+  | `--color-ink-faint`      | `#8B8B95`                      | meta lines, placeholders — **AA floor, do not darken**  |
+  | `--color-accent`         | `#F0B429`                      | focus, play affordance, active page, the only warm hue  |
+  | `--color-accent-strong`  | `#FFC94A`                      | accent hover                                            |
+  | `--color-accent-ink`     | `#0B0B0F`                      | text on accent                                          |
+  | `--color-border`         | `#27272E`                      | hairlines that carry meaning, never a box around a card |
+  | `--color-danger`         | `#F87171`                      | form errors                                             |
+  | `--text-hero`            | `clamp(2.25rem, 7vw, 3.25rem)` | hero title, tracking `-0.033em`                         |
+  | `--text-title`           | `clamp(1.75rem, 4.5vw, 2rem)`  | page `h1`, tracking `-0.025em`                          |
+  | `--text-section`         | `1.125rem`                     | rail and section headings                               |
+  | `--text-prose`           | `1.0625rem` / `1.7`            | synopsis and body copy                                  |
+  | `--radius-card`          | `0.625rem`                     | posters, panels, inputs                                 |
+  | `--radius-pill`          | `999px`                        | buttons, chips, pagination                              |
+
+  `#8B8B95` on `#0B0B0F` is 5.8:1 and on `#1C1C23` is 5.0:1. The previous `#71717A` was 4.06:1 and failed the axe sweep — any new grey has to clear 4.5:1 against `--color-surface-raised`, the darkest thing text sits on.
 
 ## Routes
 
@@ -59,7 +82,8 @@ pnpm install              # corepack enable first; pnpm pinned via packageManage
 pnpm dev                  # all apps (turbo)
 pnpm dev --filter web
 pnpm build · pnpm typecheck · pnpm lint · pnpm test
-pnpm test:e2e             # playwright, apps/web
+pnpm dev:fixture          # local Supabase stand-in on :54329 - PGlite, no Docker
+pnpm test:e2e             # playwright + axe; starts the fixture and a prod build itself
 pnpm db:start             # supabase start (needs Docker)
 pnpm db:reset             # reset + migrate + seed
 pnpm db:test              # pgTAP RLS suite (needs Docker)
@@ -103,6 +127,10 @@ pnpm --filter mobile ios | android | start
 - Web: RSC by default for catalog pages; `'use client'` only where interactivity or session state demands it.
 - Mobile: files in `app/` are routes only; logic lives in `components/` or shared hooks. FlashList for every list.
 - Components are named exports; files are `kebab-case.tsx`.
+- **Every internal href comes from `apps/web/src/lib/routes.ts`.** `typedRoutes` cannot check a path assembled with a query string at runtime, so exactly one file asserts `as Route` and a renamed route breaks four functions instead of thirty call sites. `safeNext()` there is the only thing allowed to decide a `?next=` is safe to follow.
+- **Query strings are parsed with Zod and always `.catch()`.** `?page=banana` is a bad link, not an exceptional condition; `apps/web/src/lib/search-params.ts` answers it with page 1. Loud rejection is for data we produced.
+- **`apps/web/src/lib/video.ts` is the only module that may name a `VideoProvider` implementation.** Pages, the player and the Phase 4 upload form ask for the interface. Phase 6's Mux swap happens there and nowhere else.
+- The session is server-rendered into `Providers` and then kept in client state. Signing in is a client-side navigation and Next reuses shared layouts across those, so the account area and the home rails read `useViewer()` rather than a server prop.
 - Commits are conventional, scoped by workspace: `feat(web):`, `feat(mobile):`, `feat(db):`, `chore:`.
 
 ### Known gotchas
@@ -117,19 +145,40 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 - PGlite's parser needs named dollar-quoting (`$fn$`), not bare `$$`, so every function body uses named tags.
 - Prettier has no SQL parser: `supabase/**/*.sql` is intentionally outside the format globs.
 - `cast_members` is `text[]` deliberately. If credits ever need their own pages, that is a `people` + `film_credits` migration — not an incremental widening of the array.
+- **A `loading.tsx` in a route group turns every `notFound()` under it into a soft 404.** The segment flushes its shell immediately, so the status code is already sent by the time the page bails. `(viewer)` therefore has no group-level loading file: the home page streams through its own `<Suspense>` boundaries, and `loading.tsx` lives only in `categories/`, which cannot 404.
+- `createSupabaseServerClient()` awaits `cookies()` **before** validating the environment. The other order throws during `next build`'s prerender attempt on a machine with no `.env.local`, instead of bailing out to dynamic rendering.
+- Never fire `router.refresh()` alongside a `router.replace()`. The refresh aborts the navigation's RSC request and strands the viewer on the page they were leaving — this is why signing in only navigates, and only signing out refreshes.
+- Next inlines `NEXT_PUBLIC_*` at build time, so `next build` needs both Supabase vars to exist. CI supplies obvious placeholders; real values belong to the deployment environment.
+- `pnpm test:e2e` runs a production build, so **stop `pnpm dev` first**. Two Next processes writing into one `.next` fail with "cannot find module for page", which reads exactly like an application bug. It is a production build rather than `next dev` because a cold dev server compiles each route on first request, which turns parallel workers into parallel thirty-second stalls.
 
 ## Current state
 
-**Phases 0, 1 and 2 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs,
-storage buckets and seed are checked in as migrations; 15/15 RLS proofs pass via `pnpm db:verify`.
+**Phases 0–3 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
+buckets and seed are checked in as migrations; 15/15 RLS proofs pass via `pnpm db:verify`.
 `packages/types` holds every Zod schema; `packages/api` holds `createApiClient`, the query and
 mutation functions, `queryKeys`, the TanStack hooks, `MovieNightProvider` and the `VideoProvider`
-interface with its stub. 51 tests pass, the catalogue ones against the real migrations and seed.
-**Phase 3 (web viewer) is next** — the first phase with UI.
+interface with its stub.
 
-Two things Phase 3 inherits and should not relitigate:
+`apps/web` is the finished viewer: home (hero, continue watching, a rail per category),
+`/categories`, `/category/[slug]` with sort and pagination, `/film/[slug]` with the HLS player and
+watch-progress write-back, `/search`, and `/login` · `/signup`. 100 unit tests pass (51 api, 7
+types, 42 web) plus 18 Playwright specs — the acceptance path, axe on three pages, the three
+responsive widths, and the signed-in resume round trip.
+
+**Phase 4 (web admin) is next.**
+
+Things Phase 4 inherits and should not relitigate:
 
 - **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
   gets a `:*` prefix, so search-as-you-type works.
 - **`packages/api` holds an untyped `SupabaseClient`** until `pnpm db:types` can run (§8.9). Zod is
   the boundary; do not hand-write row types to compensate.
+- **Local development runs against `scripts/fixture-server.mjs`**, not Docker (§8.10). It speaks
+  PostgREST, GoTrue and public Storage over the real migrations and seed with live RLS, so
+  `apps/web` contains no fixture switch — point `NEXT_PUBLIC_SUPABASE_URL` at a hosted project and
+  nothing in the app changes.
+- **The player uses native `<video controls>`** behind the `VideoProvider` abstraction (§8.11).
+  The browser supplies play/pause, seek, volume, fullscreen and captions, already keyboard-operable
+  and already labelled; the component owns HLS attachment, the pre-roll affordance and progress.
+- **`react-hook-form` is not wired up yet.** Phase 4's film form is its first real use; the two-input
+  auth form validates with `credentialsSchema` and plain state on purpose.

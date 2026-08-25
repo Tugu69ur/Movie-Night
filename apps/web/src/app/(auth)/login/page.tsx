@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthForm } from "@/components/auth/auth-form";
+import { routes } from "@/lib/routes";
+import { readNext } from "@/lib/search-params";
+import type { RawSearchParams } from "@/lib/search-params";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to resume films where you left off.",
+  robots: { index: false, follow: false },
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const next = readNext(await searchParams);
+
+  return (
+    <>
+      <h1 className="font-display text-title font-bold text-balance">Welcome back</h1>
+      <p className="mt-3 mb-8 text-sm leading-relaxed text-ink-muted">
+        Sign in to pick up where you stopped. Browsing and watching work without an account.
+      </p>
+
+      <AuthForm mode="login" next={next} />
+
+      <p className="mt-8 text-sm text-ink-muted">
+        No account yet?{" "}
+        <Link href={routes.signup(next ?? undefined)} className="font-medium text-accent">
+          Create one
+        </Link>
+      </p>
+    </>
+  );
+}

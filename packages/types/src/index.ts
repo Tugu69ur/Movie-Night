@@ -8,6 +8,7 @@
 export * from "./common";
 export * from "./enums";
 export * from "./profile";
+export * from "./auth";
 export * from "./category";
 export * from "./film";
 export * from "./progress";

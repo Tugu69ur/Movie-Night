@@ -11,6 +11,11 @@ concurrency:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  # Next inlines NEXT_PUBLIC_* at build time, so the web build needs these to exist. They are
+  # placeholders: the real values belong to the deployment environment, and no secret is ever a
+  # build input (CLAUDE.md rule 5).
+  NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
 
 jobs:
   verify:
@@ -75,3 +80,35 @@ jobs:
 
       - name: RLS proof suite (pgTAP)
         run: pnpm exec supabase test db
+
+  e2e:
+    name: playwright · axe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.23.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @movienight/web exec playwright install --with-deps chromium
+
+      # The specs bring up their own stack: the fixture Supabase (PGlite, real migrations, real
+      # seed, live RLS) and the web app pointed at it. No Docker, no hosted project.
+      - name: Viewer acceptance path and axe sweep
+        run: pnpm test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
