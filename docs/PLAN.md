@@ -649,10 +649,14 @@ Each of these departs from the letter of a phase brief. Reasons given; all are y
 
 **8.1 — Phase 6 asks for a tsvector column "with a trigger to keep it updated". I am using a
 `GENERATED ALWAYS AS … STORED` column instead**, created back in Phase 1. Postgres maintains it as
-part of the row write, so it cannot drift, cannot be missed by a bulk update that forgets to fire
-the trigger, and needs no backfill. `array_to_string(cast_members,' ')` and `to_tsvector` with a
-literal config are both immutable, so `cast_members` is covered. The trigger version is strictly
-more code and strictly more failure modes.
+part of the row write, so it cannot drift and needs no backfill.
+
+**Correction, found while building Phase 1:** I claimed `array_to_string` was immutable. It is
+not — it is only `STABLE`, because for an arbitrary element type the output function is not
+guaranteed immutable, and Postgres rejects it in a generated column. The fix is
+`public.immutable_join(text[], text)`, a wrapper restricted to `text[]`, where the result really
+does depend solely on its inputs. That is a genuine immutability claim, not a volatility fib.
+`to_tsvector` with a literal config was immutable as stated.
 
 **8.2 — Phase 1 specifies buckets `posters` and `backdrops` only, but `categories.artwork_path`
 needs a home.** Rather than add a third bucket I put category artwork in `posters` under a
@@ -690,8 +694,12 @@ rather be current.
 
 1. **Expo + pnpm workspaces** requires `node-linker=hoisted` in `.npmrc`. Without it Metro cannot
    resolve symlinked workspace packages. Set in Phase 0, not discovered in Phase 5.
-2. **Windows dev host.** The Supabase CLI needs Docker Desktop with WSL2. If that is unavailable,
-   Phase 1 develops against a hosted Supabase branch instead. Worth settling before Phase 1 starts.
+2. **Windows dev host — confirmed: Docker is not installed here, and neither is a local Postgres.**
+   `supabase start` therefore cannot run on this machine. Phase 1 migrations are written and
+   proven instead against PGlite (real Postgres compiled to WASM) via `pnpm db:verify`, which
+   applies the unmodified migrations and seed and asserts all Phase 1 acceptance criteria. The
+   pgTAP suite in `supabase/tests/` remains canonical and runs in CI against real Supabase.
+   Installing Docker Desktop, or pointing at a hosted Supabase branch, closes this gap.
 3. **Tailwind 4 + shadcn/ui + Next 15** and **Expo 57 + NativeWind 4 + React 19.2** are the two
    compatibility seams most likely to cost a day. Both are verified in Phase 0, before any feature
    code depends on them.

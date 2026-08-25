@@ -1,0 +1,161 @@
+-- Movie Night · RLS proof suite (pgTAP)
+--
+-- Run with: pnpm db:test   (supabase test db)
+-- Requires the seed to have been applied: 6 categories, 14 films (12 published, 2 draft).
+--
+-- The seven properties below are the Phase 1 acceptance criteria from docs/PLAN.md §6.
+-- scripts/verify-rls.mjs asserts the same set against PGlite for machines without Docker.
+
+begin;
+
+select plan(16);
+
+-- Identities from supabase/seed.sql.
+\set admin_id  '''a0000000-0000-4000-8000-000000000001'''
+\set viewer_id '''a0000000-0000-4000-8000-000000000002'''
+\set other_id  '''a0000000-0000-4000-8000-000000000009'''
+
+-- ---------------------------------------------------------------------------
+-- Baseline: the service role sees everything.
+-- ---------------------------------------------------------------------------
+select is(
+  (select count(*) from public.films)::int,
+  14,
+  'seed contains 14 films in total'
+);
+
+select is(
+  (select count(*) from public.films where status = 'published')::int,
+  12,
+  'seed contains 12 published films'
+);
+
+-- ---------------------------------------------------------------------------
+-- Acceptance (a): anon reads published films only.
+-- ---------------------------------------------------------------------------
+set local role anon;
+
+select is(
+  (select count(*) from public.films)::int,
+  12,
+  'anon sees 12 films, not 14'
+);
+
+-- Silent filtering, not an error, is the behaviour to pin down: a policy that raised here
+-- would still "pass" a naive test while breaking every catalogue page.
+select is(
+  (select count(*) from public.films where status = 'draft')::int,
+  0,
+  'anon selecting drafts returns zero rows rather than an error'
+);
+
+select is(
+  (select count(*) from public.categories)::int,
+  6,
+  'anon sees all six active categories'
+);
+
+-- The leak that matters: an active category must not expose a draft film's id.
+select is(
+  (select count(*) from public.film_categories)::int,
+  16,
+  'anon sees 16 of 18 category assignments; the two draft rows are hidden'
+);
+
+-- ---------------------------------------------------------------------------
+-- Acceptance (b): a viewer cannot write to films.
+-- ---------------------------------------------------------------------------
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :viewer_id, 'role', 'authenticated')::text, true);
+
+select throws_ok(
+  $$insert into public.films (title, slug, status) values ('Trojan Horse', 'trojan-horse', 'published')$$,
+  '42501',
+  null,
+  'a viewer cannot insert into films'
+);
+
+select throws_ok(
+  $$delete from public.films where slug = 'salt-flats'$$,
+  '42501',
+  null,
+  'a viewer cannot delete a film'
+);
+
+-- An UPDATE is filtered rather than rejected: the policy removes the row from the update set.
+select lives_ok(
+  $$update public.films set title = 'Hijacked' where slug = 'salt-flats'$$,
+  'a viewer UPDATE on films does not raise'
+);
+
+select is(
+  (select title from public.films where slug = 'salt-flats'),
+  'Salt Flats',
+  'and the row is untouched'
+);
+
+select throws_ok(
+  $$insert into public.categories (name, slug) values ('Bootleg', 'bootleg')$$,
+  '42501',
+  null,
+  'a viewer cannot insert a category'
+);
+
+select throws_ok(
+  format($$update public.profiles set role = 'admin' where id = %s$$, :viewer_id),
+  '42501',
+  null,
+  'a viewer cannot promote themselves to admin'
+);
+
+select throws_ok(
+  $$select public.reorder_categories(array[]::uuid[])$$,
+  '42501',
+  null,
+  'a non-admin cannot call reorder_categories'
+);
+
+-- ---------------------------------------------------------------------------
+-- User data is private to its owner.
+-- ---------------------------------------------------------------------------
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :other_id, 'role', 'authenticated')::text, true);
+
+select is(
+  (select count(*) from public.watch_progress)::int,
+  0,
+  'a user cannot read another user watch_progress'
+);
+
+select is(
+  (select count(*) from public.favorites)::int,
+  0,
+  'a user cannot read another user favorites'
+);
+
+-- ---------------------------------------------------------------------------
+-- Admins can see drafts. A deny-everything policy would pass every test above.
+-- ---------------------------------------------------------------------------
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :admin_id, 'role', 'authenticated')::text, true);
+
+select is(
+  (select count(*) from public.films)::int,
+  14,
+  'an admin sees all 14 films including drafts'
+);
+
+select is(
+  (select count(*) from public.films where status = 'draft')::int,
+  2,
+  'an admin can read the two draft films'
+);
+
+reset role;
+
+select * from finish();
+
+rollback;

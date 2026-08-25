@@ -45,6 +45,11 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Runs the real migrations and seed against PGlite. No Docker, so it gates every PR
+      # cheaply; the pgTAP job below is the canonical check against real Supabase.
+      - name: RLS proofs (PGlite)
+        run: pnpm db:verify
+
   database:
     name: schema · RLS proofs
     runs-on: ubuntu-latest

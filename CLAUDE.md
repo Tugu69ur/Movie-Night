@@ -62,7 +62,8 @@ pnpm build · pnpm typecheck · pnpm lint · pnpm test
 pnpm test:e2e             # playwright, apps/web
 pnpm db:start             # supabase start (needs Docker)
 pnpm db:reset             # reset + migrate + seed
-pnpm db:test              # pgTAP RLS suite
+pnpm db:test              # pgTAP RLS suite (needs Docker)
+pnpm db:verify            # same proofs against PGlite - no Docker required
 pnpm db:types             # regenerate Supabase types -> packages/types/src/database.ts
 pnpm --filter mobile ios | android | start
 ```
@@ -110,9 +111,14 @@ pnpm --filter mobile ios | android | start
 - pnpm 11 approves native build scripts via `allowBuilds:` in `pnpm-workspace.yaml`, not `onlyBuiltDependencies`. Unapproved builds make `pnpm install` exit 1, which fails CI.
 - `corepack enable` needs admin rights here (it writes to `C:Program Files
 odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
+- Inside a `SECURITY DEFINER` function, `current_user` is the function's **owner**, not the caller. A guard that checks `current_user` there silently never fires. `prevent_role_self_escalation` is `SECURITY INVOKER` for exactly this reason.
+- `array_to_string` is `STABLE`, not immutable, so it cannot appear in a generated column. Use `public.immutable_join(text[], text)`.
+- PGlite's parser needs named dollar-quoting (`$fn$`), not bare `$$`, so every function body uses named tags.
+- Prettier has no SQL parser: `supabase/**/*.sql` is intentionally outside the format globs.
 - `cast_members` is `text[]` deliberately. If credits ever need their own pages, that is a `people` + `film_credits` migration — not an incremental widening of the array.
 
 ## Current state
 
-**Phase 0 complete** — monorepo, tooling and CI scaffolded; `typecheck`, `lint`, `test`, `build`
-and `format:check` all green. **Phase 1 in progress.**
+**Phases 0 and 1 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs,
+storage buckets and seed are checked in as migrations; 15/15 RLS proofs pass via `pnpm db:verify`.
+**Phase 2 (`packages/types` + `packages/api`) is next.**
