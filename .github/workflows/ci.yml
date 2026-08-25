@@ -71,7 +71,7 @@ jobs:
         run: pnpm exec supabase start
 
       - name: Apply migrations and seed
-        run: pnpm exec supabase db reset --no-seed=false
+        run: pnpm exec supabase db reset
 
       - name: RLS proof suite (pgTAP)
         run: pnpm exec supabase test db
