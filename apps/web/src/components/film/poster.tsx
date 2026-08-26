@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -7,6 +10,13 @@ import { cn } from "@/lib/cn";
  * `alt=""` is deliberate: every poster in this product sits next to its own visible title, so
  * an alt text would make a screen reader announce the same film twice. The fallback carries the
  * title instead, because there it is the only thing on screen.
+ *
+ * **Why this is a Client Component.** `poster_path` being set is a claim that art exists, not a
+ * guarantee — the buckets were empty for six phases (docs/PLAN.md §9 item 8) and every card
+ * rendered a broken-image icon rather than the perfectly good fallback sitting right there. A
+ * missing object is a normal state for a catalogue whose art is uploaded separately from its
+ * rows, so the only place that can notice is the browser, via `onError`. The cost is a very
+ * small client boundary around the image; the card, the link and the text stay server-rendered.
  */
 export function Poster({
   src,
@@ -21,7 +31,15 @@ export function Poster({
   priority?: boolean;
   className?: string;
 }) {
-  if (src === null) return <PosterFallback title={title} className={className} />;
+  const [failed, setFailed] = useState(false);
+
+  // A new film in the same slot — a rail paging, a grid re-sorting — must not inherit the
+  // previous one's failure, so the flag resets when the source does.
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src === null || failed) return <PosterFallback title={title} className={className} />;
 
   return (
     <Image
@@ -30,6 +48,9 @@ export function Poster({
       fill
       sizes={sizes}
       priority={priority}
+      onError={() => {
+        setFailed(true);
+      }}
       className={cn("object-cover", className)}
     />
   );

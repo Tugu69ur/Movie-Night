@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { AdminFilmRow, FilmSort } from "@movienight/types";
-import { PosterFallback } from "@/components/film/poster";
+import { Poster } from "@/components/film/poster";
 import { StatusPill } from "./status-pill";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate } from "@movienight/format";
@@ -56,17 +55,12 @@ export function AdminFilmsTable({
             <tr key={film.id} className="transition-colors hover:bg-surface">
               <td className="py-3 pr-3">
                 <span className="relative block h-14 w-10 overflow-hidden rounded-[0.3rem] bg-surface-raised">
-                  {film.poster_url === null ? (
-                    <PosterFallback title={film.title} className="text-sm" />
-                  ) : (
-                    <Image
-                      src={film.poster_url}
-                      alt=""
-                      fill
-                      sizes="40px"
-                      className="object-cover"
-                    />
-                  )}
+                  <Poster
+                    src={film.poster_url}
+                    title={film.title}
+                    sizes="40px"
+                    className="text-sm"
+                  />
                 </span>
               </td>
               <td className="px-3 py-3">

@@ -1,8 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { FilmDetail } from "@movienight/types";
 import { PlayGlyph } from "@/components/film/film-card";
-import { PosterFallback } from "@/components/film/poster";
+import { Poster } from "@/components/film/poster";
 import { buttonClasses } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
@@ -22,18 +21,15 @@ export function Hero({ film }: { film: FilmDetail }) {
   return (
     <section aria-labelledby="hero-title" className="relative isolate">
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        {art !== null ? (
-          <Image
-            src={art}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center opacity-70"
-          />
-        ) : (
-          <PosterFallback title={film.title} />
-        )}
+        {/* Through `Poster` rather than a bare `Image`, so a backdrop whose object is missing
+            degrades to the same typographic stand-in the cards use instead of a broken icon. */}
+        <Poster
+          src={art}
+          title={film.title}
+          sizes="100vw"
+          priority
+          className="object-center opacity-70"
+        />
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-ground via-ground/75 to-ground/25"

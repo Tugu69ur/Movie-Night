@@ -25,6 +25,8 @@
     "db:types": "supabase gen types typescript --local > packages/types/src/database.ts",
     "db:verify": "node scripts/verify-rls.mjs",
     "db:inspect": "node scripts/inspect-db.mjs",
+    "seed:artwork": "node scripts/seed-artwork.mjs",
+    "seed:remote": "node scripts/seed-remote.mjs",
     "perf": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {

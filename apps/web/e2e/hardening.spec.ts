@@ -53,11 +53,15 @@ test("a favourite that cannot reach the server tells the viewer instead of sprin
   await signIn(page);
   await page.goto("/film/the-last-tram");
 
-  const save = page.getByRole("button", { name: "Add The Last Tram to favourites" });
-  await expect(save).toBeVisible();
+  // Matched on either label rather than on "Add …": `favorites.spec.ts` saves and unsaves this
+  // same film as the same viewer, and both suites share one fixture database, so the starting
+  // state of the star is whatever that spec last left behind. What is under test here is the
+  // failure, which is identical in both directions.
+  const toggle = page.getByRole("button", { name: /favourites/i });
+  await expect(toggle).toBeVisible();
 
   await context.setOffline(true);
-  await save.click();
+  await toggle.click();
 
   // The failure mode this guards: the optimistic star flips, rolls back, and nothing explains
   // why — which is indistinguishable from a broken button.

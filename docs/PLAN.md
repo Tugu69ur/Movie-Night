@@ -861,7 +861,7 @@ Forwarding restores per-visitor accounting. It is not an identity claim; see §9
    matching default privileges, so a future migration cannot silently reopen it, and
    `pnpm db:verify` asserts the grants exist. The README's first-admin instructions use the
    PostgREST form, which is what needed them.
-8. **The storage buckets hold no image bytes.** `posters` and `backdrops` exist and are public, but
+8. ~~**The storage buckets hold no image bytes.**~~ **Closed after Phase 7.** `posters` and `backdrops` exist and are public, but
    the seed only writes `poster_path` values, so every seeded poster 404s against real Supabase. The
    admin film form's poster upload is what starts filling them. The PGlite fixture draws SVG
    placeholders for any requested path, which is why Phases 1–3 looked complete without noticing.
@@ -870,6 +870,11 @@ Forwarding restores per-visitor accounting. It is not an identity claim; see §9
    page is a paragraph of the hero synopsis and no image is a candidate at all. The reported home
    LCP is therefore a number about placeholders. Real art has to exist before that figure means
    anything.
+   **Resolved:** `scripts/seed-artwork.mjs` generates a title card per film and category and
+   uploads it to the paths the rows already name — deterministic per slug, rasterised through
+   sharp because a public bucket serving SVG is a stored-XSS surface. Separately, `Poster` became
+   a Client Component so a _missing_ object degrades to the initials fallback instead of a broken
+   image icon, which is what the empty buckets had been hiding for six phases.
 9. **Rate limiting is best-effort against volume, not identity** (§8.14, §8.15). A signed-in
    caller is bucketed by `auth.uid()`, which is real; an anonymous one by a header a direct
    PostgREST caller controls. The limits are sized so a person never meets them and a script does.

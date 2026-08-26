@@ -91,6 +91,8 @@ pnpm db:reset             # reset + migrate + seed
 pnpm db:test              # pgTAP RLS suite (needs Docker)
 pnpm db:verify            # same proofs against PGlite - no Docker required
 pnpm db:inspect           # show tables, RLS, indexes, and what each role sees
+pnpm seed:artwork         # generate key art into the posters/backdrops buckets
+pnpm seed:remote          # mirror the catalogue into a hosted project + make an admin
 pnpm db:types             # regenerate Supabase types -> packages/types/src/database.ts
 pnpm --filter mobile ios | android | start
 ```
@@ -244,5 +246,11 @@ Things to know before touching this:
 - **The rate limiter is best-effort against volume, not identity** (§9 item 9). An anonymous
   caller is bucketed by a header a direct PostgREST caller controls. Do not build anything that
   trusts it for more than that.
-- **The storage buckets still hold no image bytes** (§9 item 8). It now blocks a measurement as
-  well as a screenshot.
+- **Key art is generated, not photographic** (§9 item 8, now closed). `pnpm seed:artwork` draws a
+  deterministic title card per film and category — one hue per slug — and uploads it to the exact
+  paths the rows name. Re-run it after `pnpm db:reset`; the buckets survive a reset but a new film
+  will not have art until it does.
+- **`Poster` is a Client Component**, and the reason is not interactivity. `poster_path` being set
+  is a claim, not a guarantee, so a missing object has to degrade to the initials fallback via
+  `onError` — the browser is the only place that can notice. Every image in the catalogue,
+  including the hero backdrop and the admin table thumbnails, goes through it.

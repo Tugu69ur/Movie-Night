@@ -46,7 +46,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 # Two terminals.
 pnpm dev:fixture            # the no-Docker Supabase stand-in on :54329
-pnpm dev:web       # http://localhost:3000
+pnpm dev:web                # http://localhost:3000
 ```
 
 Sign in as `admin@movienight.test` / `movienight-dev` to reach `/admin`, or
@@ -78,7 +78,7 @@ database — even though every catalogue page is dynamic and touches Supabase on
 
 ```bash
 pnpm dev                  # every app, through turbo
-pnpm dev:web     # just the web app
+pnpm dev:web              # just the web app
 pnpm build                # production builds
 pnpm typecheck            # tsc --noEmit everywhere
 pnpm lint                 # eslint everywhere
@@ -90,6 +90,8 @@ pnpm format               # prettier --write
 pnpm dev:fixture          # the no-Docker Supabase stand-in on :54329
 pnpm db:verify            # runs the real migrations + seed against PGlite and proves the policies
 pnpm db:inspect           # tables, RLS state, indexes, and what anon / viewer / admin each see
+pnpm seed:artwork         # generate key art into the posters/backdrops buckets
+pnpm seed:remote          # mirror the catalogue into a hosted project (see Deploying)
 
 pnpm db:start             # supabase start          (needs Docker)
 pnpm db:reset             # reset + migrate + seed  (needs Docker)
@@ -119,6 +121,10 @@ the same information — tables, RLS, indexes, and a side-by-side of what each r
 `pnpm db:verify` asserts the policies hold.
 
 The seed contains 6 categories, 14 films (12 published, 2 draft), one admin and one viewer.
+
+It writes `poster_path` values but no image bytes, so run `pnpm seed:artwork` after a reset.
+That generates a title card per film and category — deterministic, one hue per slug — and
+uploads it to the exact paths the rows name. Without it every seeded poster is a 404.
 
 ### Creating the first admin user
 
@@ -158,22 +164,50 @@ so promotion happens out of band, with the service role.
 
 ### Web → Vercel
 
-1. Import the repository. Set **Root Directory** to `apps/web`; Vercel detects Next.js and pnpm
-   workspaces from there.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production, Preview and
-   Development. Next inlines `NEXT_PUBLIC_*` at build time, so a missing value is a broken build,
-   not a runtime warning.
-3. Add the deployment origin to **Authentication → URL Configuration → Redirect URLs** in the
-   Supabase dashboard, or email confirmation links come back to `localhost`.
-4. Apply the migrations to the hosted project before the first deploy:
+**Why Vercel.** Every catalogue page is dynamic SSR and the app uses middleware, so a static host
+is out. Vercel's Hobby plan is the best free fit for that shape: no cold starts (Render's free
+tier sleeps after 15 minutes and takes 30–60s to wake, which ruins a link you send someone),
+100 GB of transfer against Netlify's ~15 GB credit allowance, and no adapter — Cloudflare Workers
+needs OpenNext and has a 3 MiB gzip worker limit on the free plan. Nothing in the code is
+Vercel-specific; moving later is a build-config change, not a rewrite.
 
-   ```bash
-   pnpm exec supabase link --project-ref <ref>
-   pnpm exec supabase db push
-   ```
+**1 — the database.** Create a project at supabase.com, then push the schema:
 
-   The seed is **not** pushed — it contains development passwords. Create the first admin with the
-   steps above instead.
+```bash
+pnpm exec supabase link --project-ref <ref>
+pnpm exec supabase db push
+```
+
+**2 — the content.** `db push` sends _migrations, not the seed_, so the project is now an empty
+schema. `supabase/seed.sql` must never be pushed as-is either: it carries two accounts whose
+password is `movienight-dev`, which is published in this repository. Mirror the catalogue from
+your local stack instead, and create an admin whose password only you know:
+
+```bash
+# The local Docker stack has to be running — it is the source being mirrored.
+export SUPABASE_URL=https://<ref>.supabase.co
+export SUPABASE_SERVICE_ROLE_KEY=<service_role key>
+
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='<at least 12 characters>' pnpm seed:remote
+
+# The art lives in Storage rather than in a table, so it is a second pass.
+pnpm seed:artwork
+```
+
+The service role key is read from the environment only, never a flag, so it cannot end up in a
+shell history file. Neither script writes a credential into the repository.
+
+**3 — the app.** Import the repository at vercel.com. Set **Root Directory** to `apps/web`;
+Vercel detects Next.js and pnpm workspaces from there. Set `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production, Preview and Development — Next inlines
+`NEXT_PUBLIC_*` at build time, so a missing value is a broken build, not a runtime warning.
+
+**4 — the callback.** Add the deployment origin to **Authentication → URL Configuration →
+Redirect URLs** in the Supabase dashboard, or confirmation links come back to `localhost`.
+
+**Two things to know about the free tiers.** A free Supabase project **pauses after seven days
+with no traffic** — the data survives, but the link is dead until you resume it in the dashboard,
+so check it before sending the URL to anyone. And Vercel's Hobby plan prohibits commercial use.
 
 `next.config.ts` allows remote images from `*.supabase.co/storage/v1/**` only. A hosted project on
 a custom storage domain needs that pattern widened; nothing else in the config is
@@ -264,9 +298,9 @@ them client-side. Crawlers that execute JavaScript see them; Lighthouse's DOM ch
   plays the same public test stream. `apps/web/src/lib/video.ts` and `apps/mobile/lib/video.ts` are
   the only modules allowed to name an implementation; swapping in Mux is one file per app
   (`docs/PLAN.md` §9 item 6).
-- **The storage buckets hold no image bytes.** The seed writes `poster_path` values but uploads
-  nothing, so seeded posters 404 against a real project. The admin film form's uploader is what
-  starts filling them; the PGlite fixture draws SVG placeholders instead (§9 item 8).
+- **The seeded key art is generated, not photographic.** `pnpm seed:artwork` draws a typographic
+  title card per film rather than leaving the buckets empty (§9 item 8). Real posters go in
+  through the admin film form's uploader, which overwrites them.
 - **Rate limiting is best-effort against volume, not identity.** An anonymous caller is bucketed by
   the leftmost `x-forwarded-for` entry, which a client talking to PostgREST directly can set to
   anything. The limits are sized to stop a loop, not to prove who is asking; real per-identity
