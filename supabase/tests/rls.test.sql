@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(22);
+select plan(28);
 
 -- Identities from supabase/seed.sql.
 \set admin_id  '''a0000000-0000-4000-8000-000000000001'''
@@ -207,6 +207,59 @@ select is(
 );
 
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Phase 7 hardening: rate limiting, the search RPC, the service_role grants.
+-- ---------------------------------------------------------------------------
+select ok(
+  coalesce(array_length(public.search_film_ids('projection:*'), 1), 0) >= 1,
+  'search_film_ids returns ranked matches'
+);
+
+select is(
+  public.search_film_ids('   '),
+  array[]::uuid[],
+  'a blank query is an empty array rather than a to_tsquery syntax error'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :viewer_id, 'role', 'authenticated')::text, true);
+
+-- 'Unfinished Business' is one of the two seeded drafts. The RPC is SECURITY INVOKER precisely
+-- so RLS keeps it out of a viewer's results without a status filter in the function body.
+select is(
+  coalesce(array_length(public.search_film_ids('unfinished:*'), 1), 0),
+  0,
+  'a viewer searching cannot reach a draft film through search_film_ids'
+);
+
+select throws_ok(
+  $$delete from public.api_rate_limits$$,
+  '42501',
+  null,
+  'no client role may clear its own rate-limit counters'
+);
+
+reset role;
+select set_config('request.jwt.claims', null, true);
+
+select is(
+  coalesce(array_length(public.search_film_ids('unfinished:*'), 1), 0),
+  1,
+  'the same query does reach the draft when RLS is not in the way'
+);
+
+-- Burn a small bucket to its limit. Deliberately not the real 90-per-minute number: the property
+-- under test is that the counter fires, not the value it fires at.
+select public.enforce_rate_limit('pgtap', 2, 60);
+select public.enforce_rate_limit('pgtap', 2, 60);
+
+select throws_ok(
+  $$select public.enforce_rate_limit('pgtap', 2, 60)$$,
+  'MN429',
+  null,
+  'enforce_rate_limit raises MN429 once the window is full'
+);
 
 select * from finish();
 

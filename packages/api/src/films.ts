@@ -17,7 +17,7 @@ import {
 import { ApiError } from "./errors";
 import { parseListOrThrow, parseOrThrow } from "./parse";
 import { publicUrl } from "./storage";
-import { buildTsQuery } from "./search";
+import { searchFilmIds } from "./search";
 import { unwrapList, unwrapMaybe, type MovieNightClient } from "./supabase";
 import { CATEGORY_COLUMNS, getCategoryBySlug } from "./categories";
 
@@ -137,11 +137,19 @@ export async function listFilms(
     if (categoryFilmIds.length === 0) return paginated<FilmSummary>([], page, pageSize, 0);
   }
 
+  // Search resolves to a list of ids up front rather than to a filter on the list query, because
+  // the rate limiter can only live on a POSTed RPC (see `searchFilmIds`). It reads like the
+  // category step above for the same reason: both narrow the same `.in("id", …)`.
+  const searchIds = search === undefined ? null : await searchFilmIds(supabase, search);
+  if (searchIds !== null && searchIds.length === 0) {
+    return paginated<FilmSummary>([], page, pageSize, 0);
+  }
+
   if (sort === "curated") {
     // `categoryFilmIds` is populated here: a curated sort without a category threw above, and a
     // missing or empty category returned an empty page.
     return listCuratedPage(supabase, categoryFilmIds ?? [], {
-      search,
+      searchIds,
       status,
       featuredOnly,
       page,
@@ -153,13 +161,9 @@ export async function listFilms(
   let builder = supabase.from("films").select(FILM_SUMMARY_COLUMNS, { count: "exact" });
 
   if (categoryFilmIds !== null) builder = builder.in("id", categoryFilmIds);
+  if (searchIds !== null) builder = builder.in("id", searchIds);
   if (status !== undefined) builder = builder.eq("status", status);
   if (featuredOnly === true) builder = builder.eq("is_featured", true);
-
-  const tsQuery = search === undefined ? null : buildTsQuery(search);
-  if (tsQuery !== null) {
-    builder = builder.textSearch("search_vector", tsQuery, { config: "english" });
-  }
 
   const result = await applySort(builder, sort).range(from, to);
   const { rows, count } = unwrapList(result, context);
@@ -175,7 +179,8 @@ async function listCuratedPage(
   supabase: MovieNightClient,
   orderedIds: string[],
   options: {
-    search: string | undefined;
+    /** Ids the search matched, or `null` when this page is not a search. */
+    searchIds: string[] | null;
     status: FilmStatus | undefined;
     featuredOnly: boolean | undefined;
     page: number;
@@ -183,18 +188,15 @@ async function listCuratedPage(
   },
 ): Promise<Paginated<FilmSummary>> {
   const context = "listFilms(curated)";
-  const { search, status, featuredOnly, page, pageSize } = options;
+  const { searchIds, status, featuredOnly, page, pageSize } = options;
 
   let survivors = orderedIds;
-  const tsQuery = search === undefined ? null : buildTsQuery(search);
 
-  if (status !== undefined || featuredOnly === true || tsQuery !== null) {
+  if (status !== undefined || featuredOnly === true || searchIds !== null) {
     let builder = supabase.from("films").select("id").in("id", orderedIds);
     if (status !== undefined) builder = builder.eq("status", status);
     if (featuredOnly === true) builder = builder.eq("is_featured", true);
-    if (tsQuery !== null) {
-      builder = builder.textSearch("search_vector", tsQuery, { config: "english" });
-    }
+    if (searchIds !== null) builder = builder.in("id", searchIds);
 
     const { rows } = unwrapList(await builder, `${context} filter`);
     const kept = new Set(rows.map((row) => (row as { id: string }).id));

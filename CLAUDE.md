@@ -85,6 +85,7 @@ pnpm dev --filter web
 pnpm build · pnpm typecheck · pnpm lint · pnpm test
 pnpm dev:fixture          # local Supabase stand-in on :54329 - PGlite, no Docker
 pnpm test:e2e             # playwright + axe; starts the fixture and a prod build itself
+pnpm perf                 # lighthouse on the three public pages (needs a prod build already up)
 pnpm db:start             # supabase start (needs Docker)
 pnpm db:reset             # reset + migrate + seed
 pnpm db:test              # pgTAP RLS suite (needs Docker)
@@ -119,12 +120,15 @@ pnpm --filter mobile ios | android | start
 - Ordering columns (`categories.sort_order`, `film_categories.position`) carry no unique constraint. Reordering goes through an atomic RPC that rewrites the whole list; a unique constraint makes any two-row swap fail mid-transaction.
 - `films.view_count` is trigger-maintained from `film_views`. Clients never write it. Views count once per session after 30s of playback, enforced server-side.
 - `films.search_vector` is a `GENERATED ALWAYS AS … STORED` column, not a trigger — it cannot drift and needs no backfill.
+- **Search goes through `public.search_film_ids(text, int)`, never a `textSearch` filter.** PostgREST runs a GET in a read-only transaction, so a SELECT cannot write a rate-limit counter; a POSTed RPC can. It ranks by `ts_rank_cd`, caps at 500 ids, and is `SECURITY INVOKER` so RLS still hides drafts.
+- **Rate limits live in the database**, in `public.enforce_rate_limit()` against `api_rate_limits` — a table no client role holds a grant on. Admin writes are charged by a **statement-level** trigger (a reorder rewrites every row in one statement and must cost one hit, not thirty). The limits are SQL functions, so the tests read the same numbers the migration does. A refusal is SQLSTATE `MN429` → `ApiError { code: "rate_limited" }`.
 - Seed: 6 categories (Drama, Comedy, Documentary, Animation, Thriller, Experimental), 14 films — 12 published, 2 draft — plus one admin.
 
 ### Code
 
 - Query keys come from the central `queryKeys` object in `packages/api/src/keys.ts` — never inline an array literal.
 - Every response is parsed through its Zod schema; failures throw a typed `ApiError`.
+- **Never show a viewer an `ApiError` message.** It names a query and sometimes a column — right in a log, unreadable in a toast. `describeError(cause, fallback)` from `packages/api` picks the sentence from the code, and both apps use the same map so they cannot drift apart.
 - Web: RSC by default for catalog pages; `'use client'` only where interactivity or session state demands it.
 - Mobile: files in `app/` are routes only; logic lives in `components/` or shared hooks. FlashList for every list.
 - Components are named exports; files are `kebab-case.tsx`.
@@ -171,11 +175,13 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 
 ## Current state
 
-**Phases 0–6 complete, bar the Mux provider.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
-buckets and seed are checked in as migrations; the pgTAP suite passes 18/18 against real Postgres
-and `pnpm db:verify` proves the same policies against PGlite. `packages/types` holds every Zod schema;
-`packages/api` holds `createApiClient`, the query and mutation functions, `queryKeys`, the TanStack
-hooks, `MovieNightProvider` and the `VideoProvider` interface with its stub.
+**Phases 0–7 complete, bar the Mux provider.** Monorepo, tooling and CI scaffolded. Schema, RLS,
+triggers, RPCs, storage buckets and seed are checked in as migrations; the pgTAP suite passes
+28/28 against real Postgres and `pnpm db:verify` proves the same properties (25 assertions)
+against PGlite. `packages/types` holds every Zod schema; `packages/api` holds `createApiClient`,
+the query and mutation functions, `queryKeys`, the TanStack hooks, `MovieNightProvider`, the
+error vocabulary (`ApiError`, `describeError`, `isOfflineError`) and the `VideoProvider`
+interface with its stub.
 
 `apps/web` is the finished viewer — home (hero, continue watching, a rail per category),
 `/categories`, `/category/[slug]` with sort and pagination, `/film/[slug]` with the HLS player and
@@ -193,26 +199,40 @@ history screens, a sign-in modal, and `movienight://` deep links. Tokens live in
 
 Phase 6 added favourites end to end on both platforms, related films on both detail screens,
 the 5–95% continue-watching bounds as shared tested rules, and view counting enforced in the
-database: `record_film_view()` ignores anything under thirty seconds and a partial unique index
-holds a session to one view per film.
+database.
 
-150 unit tests pass (68 api, 7 types, 10 format, 55 web, 10 mobile) plus 34 Playwright specs and
-19/19 `pnpm db:verify` proofs — the viewer acceptance path, axe on three public pages **and all
-four admin surfaces**, the three responsive widths, the signed-in resume round trip, the
-non-admin redirect, the film and category write paths, favourites end to end, and thirty seconds
-of real playback registering exactly one view.
+Phase 7 hardened it: rate limiting in the database (`enforce_rate_limit`, a statement trigger on
+every admin write, and search moved behind `search_film_ids` so a POSTed RPC can meter itself),
+the `service_role` DML grants that make promoting the first admin through PostgREST work, one
+shared `describeError` so no viewer ever reads an `ApiError` message, offline as a first-class
+state on both platforms, per-rail streaming and an eager LCP poster on the home page, and
+`README.md` covering setup, env vars, the first admin, Vercel and EAS.
 
-**`MuxVideoProvider` is the one Phase 6 item not built** — there are no credentials, so
+164 unit tests pass (82 api, 7 types, 10 format, 55 web, 10 mobile), 38 Playwright specs,
+and 25/25 `pnpm db:verify` proofs — the viewer acceptance path, axe on three public pages **and
+all four admin surfaces**, the player driven by keyboard alone, the three responsive widths, the
+signed-in resume round trip, the non-admin redirect, the film and category write paths, favourites
+end to end, thirty seconds of real playback registering exactly one view, and the offline states
+with the connection genuinely cut.
+
+Lighthouse (`pnpm perf`, production build on the fixture): home 92/100/100/91, category
+99/98/100/100, film 95/100/100/100. Every category clears 90 on all three pages. Home LCP sits at
+~2.95s against a 2.5s target and cannot be measured honestly until the storage buckets hold real
+art — Chrome excludes the fixture's low-entropy SVG placeholders from LCP candidacy, so locally
+the largest paint is a paragraph of text (`docs/PLAN.md` §9 item 8).
+
+**`MuxVideoProvider` is the one thing not built** — there are no credentials, so
 `StubVideoProvider` stays wired and every film plays the same public test stream (`docs/PLAN.md`
 §9 item 6). Swapping it in is one file per app; nothing else changes.
 
-**Phase 7 (hardening and deploy) is next.**
+**Everything the plan called for is delivered except the deployed staging URL**, which needs a
+Supabase project and a Vercel account only you can create. `README.md` has the steps.
 
-Things Phase 7 inherits and should not relitigate:
+Things to know before touching this:
 
-- **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
-  gets a `:*` prefix, so search-as-you-type works.
-- **`packages/api` holds an untyped `SupabaseClient`** (§8.9). `pnpm db:types` now runs and
+- **Search already uses `films.search_vector`** through `search_film_ids`, not `ILIKE` and no
+  longer a `textSearch` filter (`docs/PLAN.md` §8.14).
+- **`packages/api` holds an untyped `SupabaseClient`** (§8.9). `pnpm db:types` runs and
   `packages/types/src/database.ts` exists, but nothing consumes it yet — taking the generic is a
   deliberate separate change. Zod is the boundary; do not hand-write row types to compensate.
 - **The player uses native `<video controls>`** behind the `VideoProvider` abstraction (§8.11).
@@ -220,7 +240,9 @@ Things Phase 7 inherits and should not relitigate:
 - **Every admin mutation is unguarded in `packages/api` on purpose.** The check belongs to the
   database — `is_admin()` in a policy — and a client-side copy would be decoration, since an
   attacker calls PostgREST directly. A non-admin caller gets 42501 back as
-  `ApiError { code: "forbidden" }`.
-- **Two gaps are logged rather than fixed**, both in `docs/PLAN.md` §9 items 7 and 8: `service_role`
-  has no DML grant on `public` tables, and the storage buckets hold no image bytes. Neither blocks
-  mobile.
+  `ApiError { code: "forbidden" }`. The same reasoning is why the rate limiter is in SQL.
+- **The rate limiter is best-effort against volume, not identity** (§9 item 9). An anonymous
+  caller is bucketed by a header a direct PostgREST caller controls. Do not build anything that
+  trusts it for more than that.
+- **The storage buckets still hold no image bytes** (§9 item 8). It now blocks a measurement as
+  well as a screenshot.

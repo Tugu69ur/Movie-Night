@@ -5,7 +5,13 @@ import type { PostgrestError } from "@supabase/supabase-js";
  * message is for humans and the `cause` keeps the original error for logs.
  */
 export type ApiErrorCode =
-  "not_found" | "forbidden" | "conflict" | "invalid_request" | "invalid_response" | "query_failed";
+  | "not_found"
+  | "forbidden"
+  | "conflict"
+  | "rate_limited"
+  | "invalid_request"
+  | "invalid_response"
+  | "query_failed";
 
 /**
  * The one error type this package throws.
@@ -37,6 +43,11 @@ function postgrestCodeToApiCode(code: string | undefined): ApiErrorCode {
       return "forbidden";
     case "23505":
       return "conflict";
+    // MN429 — a custom SQLSTATE raised by public.enforce_rate_limit(). Postgres reserves no
+    // class for "too many requests", so the database picks one and this is the only place that
+    // has to know which.
+    case "MN429":
+      return "rate_limited";
     // Foreign key violation: the row points at something that is not there.
     case "23503":
       return "invalid_request";
@@ -51,4 +62,55 @@ function postgrestCodeToApiCode(code: string | undefined): ApiErrorCode {
 /** True when `error` is this package's error. Narrower and cheaper than `instanceof` chains. */
 export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
+}
+
+/**
+ * Whether a failure is the network rather than the server.
+ *
+ * `fetch` rejects with a bare `TypeError` when the request never left the device, which is what
+ * being offline looks like from inside an app: no status code, no body, nothing to parse. The
+ * message differs by engine — "Failed to fetch" on Chromium, "Load failed" on WebKit, "Network
+ * request failed" on React Native — so all three are named rather than matched loosely.
+ */
+export function isOfflineError(error: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (!(error instanceof Error)) return false;
+
+  const message = `${error.message} ${error.cause instanceof Error ? error.cause.message : ""}`;
+  return /failed to fetch|load failed|network request failed|networkerror|fetch failed/i.test(
+    message,
+  );
+}
+
+/**
+ * A failure, said to a person.
+ *
+ * Both apps show these, so they live here rather than being written twice with two different
+ * tones (CLAUDE.md rule 3). An `ApiError` message names a query and sometimes a column — useful
+ * in a log, meaningless in a toast — so the code is what picks the sentence, and the original
+ * error stays on `cause` for whoever is reading the console.
+ */
+export function describeError(error: unknown, fallback = "That did not work."): string {
+  if (isOfflineError(error)) {
+    return "You appear to be offline. This will work again once you have a connection.";
+  }
+
+  if (!isApiError(error)) return fallback;
+
+  switch (error.code) {
+    case "not_found":
+      return "That is no longer there. It may have been removed while this page was open.";
+    case "forbidden":
+      return "You do not have permission to do that.";
+    case "conflict":
+      return "Something with those details already exists.";
+    case "rate_limited":
+      return "Too many requests in a short time. Wait a moment and try again.";
+    case "invalid_request":
+      return "Those details were rejected. Check the form and try again.";
+    case "invalid_response":
+      return "The server sent something unexpected. This is a bug, not something you did.";
+    case "query_failed":
+      return fallback;
+  }
 }

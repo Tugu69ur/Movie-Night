@@ -7,7 +7,7 @@ import { PostgrestError } from "@supabase/supabase-js";
 import { paginated, rangeFor } from "@movienight/types";
 import { filmQueryKey, queryKeys } from "../src/keys";
 import { buildTsQuery } from "../src/search";
-import { ApiError, isApiError } from "../src/errors";
+import { ApiError, describeError, isApiError, isOfflineError } from "../src/errors";
 import { createStubVideoProvider } from "../src/video/stub";
 import { inProgress, watchedRatio } from "../src/progress";
 
@@ -142,5 +142,60 @@ describe("continue-watching bounds", () => {
 
   it("does not divide by a nonsense runtime", () => {
     expect(watchedRatio(item(300, 0))).toBeNull();
+  });
+});
+
+describe("isOfflineError", () => {
+  it("recognises the bare TypeError each engine throws for a request that never left", () => {
+    expect(isOfflineError(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isOfflineError(new TypeError("Load failed"))).toBe(true);
+    expect(isOfflineError(new TypeError("Network request failed"))).toBe(true);
+  });
+
+  it("looks through the cause, because ApiError wraps whatever it was handed", () => {
+    const wrapped = new ApiError(
+      "query_failed",
+      "listFilms: failed",
+      new TypeError("fetch failed"),
+    );
+    expect(isOfflineError(wrapped)).toBe(true);
+  });
+
+  it("does not mistake a server-side failure for a lost connection", () => {
+    expect(isOfflineError(new ApiError("forbidden", "createFilm: denied"))).toBe(false);
+    expect(isOfflineError(new Error("column does not exist"))).toBe(false);
+    expect(isOfflineError("not an error at all")).toBe(false);
+  });
+});
+
+describe("describeError", () => {
+  it("gives each ApiError code its own sentence", () => {
+    expect(describeError(new ApiError("rate_limited", "searchFilmIds: too fast"))).toMatch(
+      /too many requests/i,
+    );
+    expect(describeError(new ApiError("forbidden", "createFilm: denied"))).toMatch(/permission/i);
+    expect(describeError(new ApiError("conflict", "createFilm: duplicate"))).toMatch(
+      /already exists/i,
+    );
+  });
+
+  it("never leaks the internal message, which names a query and sometimes a column", () => {
+    const message = describeError(
+      new ApiError("invalid_response", "listFilms: films.poster_path expected string"),
+    );
+    expect(message).not.toContain("poster_path");
+    expect(message).not.toContain("listFilms");
+  });
+
+  it("prefers offline over the code, because that is the actionable half", () => {
+    const wrapped = new ApiError("query_failed", "listFilms: failed", new TypeError("Load failed"));
+    expect(describeError(wrapped)).toMatch(/offline/i);
+  });
+
+  it("falls back to the caller's own wording for anything it does not recognise", () => {
+    expect(describeError(new Error("boom"), "The save failed.")).toBe("The save failed.");
+    expect(describeError(new ApiError("query_failed", "x"), "The save failed.")).toBe(
+      "The save failed.",
+    );
   });
 });

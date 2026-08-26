@@ -3,11 +3,13 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0–6 complete except the Mux provider — monorepo and CI, database with proven
+**Status:** Phases 0–7 complete except the Mux provider — monorepo and CI, database with proven
 RLS, the shared Zod types plus the typed data client, the web viewer, the web admin panel, the
-Expo mobile viewer, and Phase 6's favorites, related films, continue-watching bounds and
-server-enforced view counting. **`MuxVideoProvider` has slipped to Phase 7 per §9 item 6: there
-are no credentials yet, so the stub provider stays wired.** Phase 7 is next.
+Expo mobile viewer, Phase 6's favorites, related films, continue-watching bounds and
+server-enforced view counting, and Phase 7's hardening: database-side rate limiting, the
+`service_role` grants, offline and error states on both platforms, the Lighthouse pass and the
+`README`. **`MuxVideoProvider` is the one thing still not built (§9 item 6): there are no
+credentials, so the stub provider stays wired and every film plays the same public test stream.**
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -639,6 +641,35 @@ pnpm --filter mobile android        # Android emulator
 **Acceptance:** Lighthouse ≥ 90 on the three public pages; deployed staging URL.
 **Commit:** `chore: hardening, states and deploy pipelines`
 
+**Delivered.** Where it landed and what it cost:
+
+- **States.** `ErrorState` on mobile and every mutation path on the web now speak through one
+  shared `describeError`, so both apps say the same sentence about the same failure and neither
+  shows a viewer an `ApiError` message naming a query and a column. Offline is a first-class
+  case: `isOfflineError` recognises the bare `TypeError` each engine throws for a request that
+  never left the device, the web adds a banner driven by `navigator.onLine`, and a Playwright
+  spec takes the connection away for real rather than stubbing a route.
+- **Env validation** was already Zod-at-first-use in both apps, through one schema. Left alone;
+  the lazy resolution is load-bearing (see the note in `apps/web/src/lib/env.ts`).
+- **Rate limiting** went into the database, and search moved behind an RPC to make it possible at
+  all — §8.14 and §8.15 have the reasoning and the consequences.
+- **Performance.** Lighthouse against a production build on the fixture: home 92 / 100 / 100 / 91,
+  category 99 / 98 / 100 / 100, film 95 / 100 / 100 / 100 (performance / accessibility /
+  best-practices / SEO). Every category clears 90 on all three pages. Two real fixes came out of
+  it: the home page's first rail poster is inside the phone viewport and was `loading="lazy"`, so
+  it now takes `priority`, and each rail streams in its own Suspense boundary instead of all six
+  waiting on the slowest query. Home LCP went 3103ms → ~2950ms against a 2500ms target and is
+  **not** met locally; §9 item 8 explains why that number cannot be trusted until the storage
+  buckets hold real art. `pnpm perf` reports it as a warning and fails only on the score floors.
+- **Accessibility.** The axe sweep already covered three public pages and all four admin surfaces.
+  Added: a spec that drives the player from the keyboard alone — the pre-roll overlay is focusable,
+  leaves the tree once playback starts, and the native control bar answers the space bar.
+- **CI** already ran typecheck, lint, test and build on every PR, plus pgTAP and Playwright.
+  Unchanged; `pnpm db:verify` grew six assertions and the pgTAP suite six, 22 → 28.
+- **Not done: the deployed staging URL.** Deploying needs a Supabase project and a Vercel account
+  that only you can create. `README.md` carries the steps end to end, and the migrations are the
+  only thing that has to run before the first deploy.
+
 ---
 
 ## 7. Commands
@@ -765,6 +796,27 @@ the web app, so it needs neither Docker nor a hosted project. Separately, Next i
 `NEXT_PUBLIC_*` at build time, so `pnpm build` now needs both Supabase variables to exist — CI
 supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is ever a build input.
 
+**8.14 — Phase 7 asks to "rate-limit admin mutations and the search endpoint". There is no
+endpoint to rate-limit, so the limiter went into the database.** Clients reach PostgREST directly
+— that is the whole architecture — so a counter in `packages/api` would be bypassed by anyone who
+opened devtools, exactly as a client-side admin check would be. `public.enforce_rate_limit()` is a
+fixed-window counter in a table no client role holds a grant on; admin writes are charged through
+a **statement-level** trigger on `films`, `categories` and `film_categories`, and `record_film_view`
+charges itself.
+
+Search needed one structural change to be meterable at all. It was a `textSearch` filter on a
+SELECT, and PostgREST runs a GET inside a read-only transaction, which cannot write a counter. So
+search now resolves through `public.search_film_ids(text, int)` — a POSTed RPC that meters itself,
+ranks by `ts_rank_cd` and returns `uuid[]` — and `listFilms` narrows by those ids, which is the
+same two-step shape a category filter already used. Consequences worth knowing: search results are
+capped at 500 matches (ranked before truncation, so it is the best 500), and the RPC is
+`SECURITY INVOKER`, so RLS still hides drafts from an anonymous search.
+
+**8.15 — the web app forwards the visitor's `x-forwarded-for` to Supabase.** Search is
+server-rendered, so without it every anonymous visitor reaches PostgREST wearing the Next server's
+address and shares one rate-limit bucket — the first busy minute would limit the whole site.
+Forwarding restores per-visitor accounting. It is not an identity claim; see §9 item 9.
+
 ---
 
 ## 9. Risks on the record
@@ -788,8 +840,12 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    code depends on them.
 4. **`film_views` grows unbounded.** Fine at launch scale; needs a daily rollup before it isn't.
 5. **Anonymous view counts are spoofable** by design, since anon must be able to insert. The
-   30-second + session-id rule and Phase 7 rate limiting reduce it to noise; it will never be an
-   analytics-grade number.
+   30-second + session-id rule and the Phase 7 rate limiting reduce it to noise; it will never be
+   an analytics-grade number. **Phase 7 update:** `record_film_view` now charges itself against
+   thirty reports a minute per caller, on top of the once-per-session unique index. The limiter
+   buckets an anonymous caller by the leftmost `x-forwarded-for` entry, which anyone calling
+   PostgREST directly can set to whatever they like — so the limits stop a loop rather than prove
+   an identity. Per-identity enforcement belongs at the edge (a WAF), not in the database.
 6. **Mux costs real money from Phase 6.** Credentials need to exist by then, or Phase 6 ships with
    the stub provider still wired and Mux slips to Phase 7. **This is what happened.** No Mux
    account exists, so `StubVideoProvider` remains the only implementation and every film plays the
@@ -797,12 +853,26 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    minutes a month, a $20 monthly credit) covers this catalogue many times over, so the blocker is
    a decision rather than a budget. Swapping it in is one file per app — `apps/web/src/lib/video.ts`
    and `apps/mobile/lib/video.ts` are the only modules allowed to name an implementation.
-7. **`service_role` holds no DML or SELECT grant on any `public` table** — only
-   `REFERENCES`/`TRIGGER`/`TRUNCATE`. The migrations grant to `anon` and `authenticated` only, and
-   Supabase no longer auto-exposes new tables to the Data API roles. Promoting an admin "with the
-   service role" therefore works through `psql` but not through PostgREST. Needs a migration; nothing
-   in Phases 0–4 depends on it, and Phase 7 is where the first-admin instructions get written.
+7. ~~**`service_role` holds no DML or SELECT grant on any `public` table.**~~ **Closed in
+   Phase 7.** The migrations granted to `anon` and `authenticated` only, and Supabase no longer
+   auto-exposes new tables to the Data API roles, so promoting an admin "with the service role"
+   worked through `psql` and returned 42501 through PostgREST.
+   `20260826130000_hardening.sql` grants SELECT/INSERT/UPDATE/DELETE on every `public` table plus
+   matching default privileges, so a future migration cannot silently reopen it, and
+   `pnpm db:verify` asserts the grants exist. The README's first-admin instructions use the
+   PostgREST form, which is what needed them.
 8. **The storage buckets hold no image bytes.** `posters` and `backdrops` exist and are public, but
    the seed only writes `poster_path` values, so every seeded poster 404s against real Supabase. The
    admin film form's poster upload is what starts filling them. The PGlite fixture draws SVG
    placeholders for any requested path, which is why Phases 1–3 looked complete without noticing.
+   **Phase 7 update:** this now blocks a measurement as well as a screenshot. Chrome excludes
+   low-entropy images from LCP candidacy, so against the fixture the largest paint on the home
+   page is a paragraph of the hero synopsis and no image is a candidate at all. The reported home
+   LCP is therefore a number about placeholders. Real art has to exist before that figure means
+   anything.
+9. **Rate limiting is best-effort against volume, not identity** (§8.14, §8.15). A signed-in
+   caller is bucketed by `auth.uid()`, which is real; an anonymous one by a header a direct
+   PostgREST caller controls. The limits are sized so a person never meets them and a script does.
+10. **`api_rate_limits` grows with traffic.** `enforce_rate_limit` sweeps stale windows on
+    roughly one call in two hundred, which keeps it bounded without a cron job — but that sweep
+    runs inside somebody's request, so a sudden burst is counted before it is cleaned up.

@@ -44,3 +44,40 @@ test("the whole viewer path is reachable with a keyboard", async ({ page }) => {
 
   throw new Error("no film link was reachable by keyboard from the home page");
 });
+
+/**
+ * The player, from the keyboard alone — the Phase 7 brief names it specifically.
+ *
+ * The controls are the browser's own (`<video controls>`), which is the point: play/pause, seek,
+ * volume, fullscreen and captions are already keyboard-operable, already labelled and already
+ * localised. What has to be proved is that our own chrome does not fence them off — that the
+ * pre-roll overlay is reachable and does not outlive its welcome, and that focus can get into
+ * the element the platform controls belong to.
+ */
+test("the player is operable from the keyboard, overlay included", async ({ page }) => {
+  await page.goto("/film/the-last-tram");
+
+  const overlay = page.getByRole("button", { name: /^Play / });
+  await expect(overlay).toBeVisible();
+
+  // Reachable by Tab, not only by pointer.
+  await overlay.focus();
+  await expect(overlay).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  // Once playback starts the overlay is removed from the tree entirely, so it can never swallow
+  // a keystroke or a click meant for the control bar underneath it.
+  await expect(overlay).toBeHidden();
+
+  const video = page.locator("video");
+  await expect(video).toHaveAttribute("controls", "");
+  await expect(video).toHaveAttribute("aria-label", /The Last Tram/);
+
+  // The native control bar takes focus and answers the space bar with pause.
+  await video.focus();
+  await expect(video).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect
+    .poll(async () => video.evaluate((element: HTMLVideoElement) => element.paused))
+    .toBe(true);
+});

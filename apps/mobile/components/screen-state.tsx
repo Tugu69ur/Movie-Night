@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { describeError, isOfflineError } from "@movienight/api";
 
 /**
  * The four states every list and detail screen owes the viewer.
@@ -33,12 +34,23 @@ export function EmptyState({ title, body }: { title: string; body?: string }) {
  * The message is shown rather than swallowed: on a phone the difference between "you are
  * offline" and "that film is gone" decides whether the viewer waits or gives up, and a generic
  * "Something went wrong" tells them neither.
+ *
+ * What it shows is `describeError`, not `error.message`. An `ApiError` message names the query
+ * that failed and sometimes the column that failed to parse — the right thing in a log, and
+ * unreadable on a phone. The same map runs on the web, so the two apps say the same sentence
+ * about the same failure.
  */
 export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+  const offline = isOfflineError(error);
+
   return (
     <View className="bg-surface m-4 items-center gap-3 rounded-card px-6 py-12">
-      <Text className="text-ink text-center text-base font-semibold">That did not load.</Text>
-      <Text className="text-ink-muted text-center text-sm leading-5">{error.message}</Text>
+      <Text className="text-ink text-center text-base font-semibold">
+        {offline ? "No connection." : "That did not load."}
+      </Text>
+      <Text className="text-ink-muted text-center text-sm leading-5">
+        {describeError(error, "The catalogue did not answer. Trying again usually sorts it.")}
+      </Text>
       {onRetry === undefined ? null : (
         <Pressable
           accessibilityRole="button"

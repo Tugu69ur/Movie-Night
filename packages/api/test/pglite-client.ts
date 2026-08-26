@@ -427,8 +427,14 @@ export async function createTestClient(): Promise<TestClient> {
       const params = names.map((key) => args[key]);
       const call = names.map((key, index) => `${key} => $${index + 1}`).join(", ");
       try {
-        await db.query(`select public.${name}(${call})`, params);
-        return { data: null, error: null, count: null };
+        // PostgREST returns the function's value as the body, so a `returns void` RPC answers
+        // `null` and `search_film_ids` answers its array. Returning a flat `null` here made
+        // every scalar-returning RPC look like it had produced nothing.
+        const result = await db.query<{ value: unknown }>(
+          `select public.${name}(${call}) as value`,
+          params,
+        );
+        return { data: result.rows[0]?.value ?? null, error: null, count: null };
       } catch (error) {
         return fail(error);
       }

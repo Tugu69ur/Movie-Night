@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import {
+  describeError,
   useCreateCategory,
   useDeleteCategory,
   useReorderCategories,
@@ -60,7 +61,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
       },
       onError: (cause) => {
         setOrder(previous);
-        toast.error(cause.message);
+        toast.error(describeError(cause, "The reorder failed."));
       },
     });
   };
@@ -75,7 +76,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
         router.refresh();
       },
       onError: (cause) => {
-        toast.error(cause.message);
+        toast.error(describeError(cause, "The delete failed."));
         setDeleting(null);
       },
     });
@@ -244,7 +245,7 @@ function CategoryForm({
         onDone();
       },
       onError: (cause: Error) => {
-        toast.error(cause.message);
+        toast.error(describeError(cause, "The save failed."));
       },
     };
 

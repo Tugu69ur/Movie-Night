@@ -1,0 +1,275 @@
+# Movie Night
+
+A platform for publishing and watching short films. Viewers browse categories and watch on web and
+mobile; admins manage the catalogue on the web.
+
+- **`apps/web`** — Next.js 15 App Router. The viewer (home, categories, film detail, search, auth)
+  and the admin panel (films, categories, curated ordering).
+- **`apps/mobile`** — Expo + expo-router. The viewer, as four tabs, with `movienight://` deep links.
+- **`packages/*`** — the Zod schemas, the typed data client and its TanStack Query hooks, shared
+  display formatting, and the shared tsconfig/eslint/prettier.
+- **`supabase/`** — every schema change as a numbered migration, the RLS policies, the seed, and
+  the pgTAP proof suite.
+
+The engineering rules and the design tokens live in [`CLAUDE.md`](CLAUDE.md). The phase-by-phase
+brief, the deviations from it and the risks on the record live in [`docs/PLAN.md`](docs/PLAN.md).
+
+---
+
+## Requirements
+
+| Tool           | Version | Needed for                                                    |
+| -------------- | ------- | ------------------------------------------------------------- |
+| Node           | ≥ 20.19 | everything                                                    |
+| pnpm           | 11.23.0 | everything — pinned in `packageManager`                       |
+| Docker Desktop | any     | **optional** — only for the real local Supabase stack         |
+| Android Studio | any     | **optional** — only for running the mobile app on an emulator |
+
+Docker is optional on purpose. `pnpm dev:fixture` runs the real migrations, the real seed and live
+RLS against [PGlite](https://pglite.dev) — Postgres compiled to WASM — and serves them over
+PostgREST, GoTrue and public Storage shapes on `:54329`. Both apps and the whole Playwright suite
+run against it. See [`docs/PLAN.md`](docs/PLAN.md) §8.10 for what that stand-in does and does not
+cover.
+
+## Setup from a clone
+
+```bash
+git clone <this repo> && cd movie-night
+
+# pnpm 11. `corepack enable` needs admin rights on Windows; the npm install is the fallback.
+corepack enable || npm i -g pnpm@11
+
+pnpm install
+
+cp apps/web/.env.example    apps/web/.env.local
+cp apps/mobile/.env.example apps/mobile/.env
+
+# Two terminals.
+pnpm dev:fixture            # the no-Docker Supabase stand-in on :54329
+pnpm dev --filter web       # http://localhost:3000
+```
+
+Sign in as `admin@movienight.test` / `movienight-dev` to reach `/admin`, or
+`viewer@movienight.test` / `movienight-dev` for the viewer's side of favourites and resume. Both
+come from `supabase/seed.sql` and exist only in local databases.
+
+## Environment variables
+
+Both apps take exactly two, and both are public: the browser needs them, and RLS is what protects
+the data. **The service role key is never one of them** — it belongs to a migration or a shell on
+your own machine, never to a build (`CLAUDE.md` rule 5).
+
+| Variable                        | App    | Example                     | Notes                                                                   |
+| ------------------------------- | ------ | --------------------------- | ----------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | web    | `https://<ref>.supabase.co` | `http://127.0.0.1:54329` for the fixture, `:54321` for the Docker stack |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web    | the project's anon key      | the fixture ignores its value; it only has to satisfy the schema        |
+| `EXPO_PUBLIC_SUPABASE_URL`      | mobile | `http://10.0.2.2:54329`     | **not** `127.0.0.1` — inside an emulator that is the emulator           |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile | the project's anon key      | same key as the web app                                                 |
+
+Both are validated with Zod at first use, through the same schema
+(`packages/types/src/env.ts`). A missing or malformed value fails with a message that names the
+variables and points at the example file rather than surfacing as `undefined` three layers down.
+
+Validation is deliberately lazy rather than at module scope: parsing at import time would make
+`next build` fail on a machine with no `.env.local` — including CI, which builds without a
+database — even though every catalogue page is dynamic and touches Supabase only at request time.
+
+## Commands
+
+```bash
+pnpm dev                  # every app, through turbo
+pnpm dev --filter web     # just the web app
+pnpm build                # production builds
+pnpm typecheck            # tsc --noEmit everywhere
+pnpm lint                 # eslint everywhere
+pnpm test                 # vitest (web, api, types, format) + jest (mobile)
+pnpm test:e2e             # playwright + axe — brings up the fixture and a prod build itself
+pnpm perf                 # lighthouse on the three public pages (see below)
+pnpm format               # prettier --write
+
+pnpm dev:fixture          # the no-Docker Supabase stand-in on :54329
+pnpm db:verify            # runs the real migrations + seed against PGlite and proves the policies
+pnpm db:inspect           # tables, RLS state, indexes, and what anon / viewer / admin each see
+
+pnpm db:start             # supabase start          (needs Docker)
+pnpm db:reset             # reset + migrate + seed  (needs Docker)
+pnpm db:test              # the pgTAP RLS suite     (needs Docker)
+pnpm db:types             # regenerate packages/types/src/database.ts
+
+pnpm --filter mobile start | android | ios
+```
+
+`pnpm test:e2e` runs a **production build**, so stop `pnpm dev` first — two Next processes writing
+into one `.next` fail with "cannot find module for page", which reads exactly like an application
+bug.
+
+## The database
+
+Every schema change is a numbered migration in `supabase/migrations/`. **No dashboard-only
+changes, ever**, and never edit a migration that has been applied anywhere but locally.
+
+```bash
+pnpm db:start    # first run pulls the containers
+pnpm db:reset    # drops, re-applies every migration, then the seed
+pnpm db:test     # pgTAP: 28 assertions covering the policy matrix
+```
+
+Studio is at http://localhost:54323 once the stack is up. Without Docker, `pnpm db:inspect` prints
+the same information — tables, RLS, indexes, and a side-by-side of what each role can see — and
+`pnpm db:verify` asserts the policies hold.
+
+The seed contains 6 categories, 14 films (12 published, 2 draft), one admin and one viewer.
+
+### Creating the first admin user
+
+There is no public admin signup, by design. `handle_new_user` hard-codes the role `viewer` and
+never reads one out of `raw_user_meta_data`, because that field is attacker-controlled at signup —
+so promotion happens out of band, with the service role.
+
+1. Sign up normally, through `/signup` or the Supabase dashboard.
+2. Promote the row. Either against the local stack:
+
+   ```bash
+   psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+     -c "update public.profiles set role = 'admin' where id = (
+           select id from auth.users where email = 'you@example.com')"
+   ```
+
+   or against a hosted project, through PostgREST with the service role key:
+
+   ```bash
+   curl -X PATCH "$SUPABASE_URL/rest/v1/profiles?id=eq.$USER_ID" \
+     -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"role":"admin"}'
+   ```
+
+   The service role bypasses RLS but still needs a table grant to bypass it _with_; that grant is
+   `20260826130000_hardening.sql`. Before it, the `curl` form returned `42501` while the `psql`
+   form worked, which is a confusing half-hour.
+
+3. Sign out and back in. The admin link appears in the header and `/admin` stops redirecting.
+
+`prevent_role_self_escalation` makes step 2 the only route: a viewer updating their own
+`profiles.role` is rejected, whatever the client sends.
+
+## Deploying
+
+### Web → Vercel
+
+1. Import the repository. Set **Root Directory** to `apps/web`; Vercel detects Next.js and pnpm
+   workspaces from there.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production, Preview and
+   Development. Next inlines `NEXT_PUBLIC_*` at build time, so a missing value is a broken build,
+   not a runtime warning.
+3. Add the deployment origin to **Authentication → URL Configuration → Redirect URLs** in the
+   Supabase dashboard, or email confirmation links come back to `localhost`.
+4. Apply the migrations to the hosted project before the first deploy:
+
+   ```bash
+   pnpm exec supabase link --project-ref <ref>
+   pnpm exec supabase db push
+   ```
+
+   The seed is **not** pushed — it contains development passwords. Create the first admin with the
+   steps above instead.
+
+`next.config.ts` allows remote images from `*.supabase.co/storage/v1/**` only. A hosted project on
+a custom storage domain needs that pattern widened; nothing else in the config is
+environment-specific.
+
+### Mobile → EAS
+
+```bash
+pnpm add -g eas-cli
+cd apps/mobile
+eas login
+eas build:configure                  # writes eas.json
+eas build --profile preview --platform android
+eas submit --platform android        # or ios
+```
+
+`EXPO_PUBLIC_*` values are inlined at build time exactly as Next's are, so set them per profile in
+`eas.json` (or as EAS secrets) rather than relying on the local `.env`.
+
+Deep links are already configured: the scheme is `movienight://`, and `app.json` declares
+`applinks:movienight.app` for iOS and the `movienight.app` intent filters for Android. Universal
+links additionally need `apple-app-site-association` and `assetlinks.json` served from that domain.
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+| Job        | What it runs                                                      |
+| ---------- | ----------------------------------------------------------------- |
+| `verify`   | format check, typecheck, lint, test, build, then `pnpm db:verify` |
+| `database` | `supabase start`, `db reset`, and the pgTAP suite                 |
+| `e2e`      | Playwright + axe against the fixture and a production build       |
+
+The web build there uses obvious placeholder Supabase values. No secret is ever a build input.
+
+## Testing
+
+| Suite               | Where                                           | Run with         |
+| ------------------- | ----------------------------------------------- | ---------------- |
+| Unit + component    | `packages/*/test`, `apps/web/src/**/*.test.tsx` | `pnpm test`      |
+| Mobile              | `apps/mobile/**/*.test.ts`                      | `pnpm test`      |
+| End-to-end + axe    | `apps/web/e2e`                                  | `pnpm test:e2e`  |
+| RLS (real Postgres) | `supabase/tests/rls.test.sql`                   | `pnpm db:test`   |
+| RLS (no Docker)     | `scripts/verify-rls.mjs`                        | `pnpm db:verify` |
+| Lighthouse          | `scripts/lighthouse.mjs`                        | `pnpm perf`      |
+
+The api-package tests run the _real_ query functions against the _real_ migrations and seed
+through a PostgREST-shaped PGlite client — sort order, null placement, tiebreakers, offset paging,
+full-text search and Zod parsing are all exercised against actual Postgres semantics rather than a
+mock's opinion of them.
+
+## Performance
+
+`pnpm perf` runs Lighthouse against the three public pages. It measures whatever is already
+listening rather than starting anything, and it wants a **production** build — `next dev`
+compiles on first request and instruments every component, so a score taken from it says nothing
+about what ships.
+
+```bash
+pnpm dev:fixture
+pnpm --filter web exec next build
+pnpm --filter web exec next start --port 3100
+pnpm perf                          # or: pnpm perf -- --url https://your-staging-url
+```
+
+Last local run, against the fixture:
+
+| Page                  | Performance | Accessibility | Best practices | SEO | LCP    | CLS   |
+| --------------------- | ----------- | ------------- | -------------- | --- | ------ | ----- |
+| `/`                   | 92          | 100           | 100            | 91  | 3022ms | 0.002 |
+| `/category/drama`     | 99          | 98            | 100            | 100 | 2036ms | 0.000 |
+| `/film/the-last-tram` | 95          | 100           | 100            | 100 | 2880ms | 0.000 |
+
+Every category clears 90 on every page, which is the acceptance bar. **Home LCP does not meet its
+2500ms target locally, and locally that number cannot be trusted**: the storage buckets hold no
+image bytes, so the fixture draws flat SVG placeholders, and Chrome excludes low-entropy images
+from LCP candidacy altogether — the largest paint on the home page here is a paragraph of the hero
+synopsis, with no image in the running. Take the real figure from a deployment with real art.
+`pnpm perf` prints it as a warning and fails only on the score floors.
+
+The SEO 91 on home is one audit: Next 15 streams metadata, so on a page that opens with a Suspense
+boundary the `<title>` and `<meta name="description">` arrive after `</head>` and React hoists
+them client-side. Crawlers that execute JavaScript see them; Lighthouse's DOM check does not.
+
+## Known limitations
+
+- **`StubVideoProvider` is still the only video provider.** There is no Mux account, so every film
+  plays the same public test stream. `apps/web/src/lib/video.ts` and `apps/mobile/lib/video.ts` are
+  the only modules allowed to name an implementation; swapping in Mux is one file per app
+  (`docs/PLAN.md` §9 item 6).
+- **The storage buckets hold no image bytes.** The seed writes `poster_path` values but uploads
+  nothing, so seeded posters 404 against a real project. The admin film form's uploader is what
+  starts filling them; the PGlite fixture draws SVG placeholders instead (§9 item 8).
+- **Rate limiting is best-effort against volume, not identity.** An anonymous caller is bucketed by
+  the leftmost `x-forwarded-for` entry, which a client talking to PostgREST directly can set to
+  anything. The limits are sized to stop a loop, not to prove who is asking; real per-identity
+  enforcement belongs at the edge (§9 item 5).
+- **iOS is unverified.** The mobile app is verified on an Android emulator; this repository has
+  been developed on Windows, where iOS cannot be built or run.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  describeError,
   useCreateFilm,
   useDeleteFilm,
   useSetFilmCategories,
@@ -139,7 +140,7 @@ export function FilmForm({
         if (editing) router.refresh();
         else router.push(routes.adminFilmEdit(saved.id));
       } catch (cause) {
-        toast.error(cause instanceof Error ? cause.message : "The save failed.");
+        toast.error(describeError(cause, "The save failed."));
       }
     });
 
@@ -150,7 +151,7 @@ export function FilmForm({
       toast.success(`${film.title} deleted.`);
       router.push(routes.adminFilms());
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "The delete failed.");
+      toast.error(describeError(cause, "The delete failed."));
       setConfirmingDelete(false);
     }
   };

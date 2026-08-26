@@ -255,6 +255,73 @@ async function main() {
     `matched: ${searchHit.rows.map((r) => r.title).join(", ") || "nothing"}`,
   );
 
+  // ---------------------------------------------------------------- Phase 7 hardening
+  console.log(`\n${bold}Hardening — rate limits, search RPC, service_role grants${reset}\n`);
+
+  const searchIds = await as(db, "anon", null, () =>
+    db.query("select public.search_film_ids('projection:*') as ids"),
+  );
+  record(
+    "search_film_ids returns ranked matches to anon",
+    Array.isArray(searchIds.rows[0].ids) && searchIds.rows[0].ids.length >= 1,
+    `${searchIds.rows[0].ids?.length ?? 0} id(s) for 'projection:*'`,
+  );
+
+  // The draft films are the ones RLS has to keep out of a search. `search_film_ids` is
+  // SECURITY INVOKER precisely so this holds without a status filter in the function body.
+  const draftTitles = await db.query(
+    "select title from public.films where status = 'draft' order by title",
+  );
+  const draftTerm = draftTitles.rows[0].title.split(/\s+/)[0].toLowerCase();
+  const anonDraftSearch = await as(db, "anon", null, () =>
+    db.query("select public.search_film_ids($1) as ids", [`${draftTerm}:*`]),
+  );
+  const adminDraftSearch = await as(db, "authenticated", ADMIN_ID, () =>
+    db.query("select public.search_film_ids($1) as ids", [`${draftTerm}:*`]),
+  );
+  record(
+    "search_film_ids hides drafts from anon and shows them to an admin",
+    anonDraftSearch.rows[0].ids.length < adminDraftSearch.rows[0].ids.length,
+    `anon ${anonDraftSearch.rows[0].ids.length}, admin ${adminDraftSearch.rows[0].ids.length} for '${draftTerm}:*'`,
+  );
+
+  const emptySearch = await db.query("select public.search_film_ids('   ') as ids");
+  record(
+    "a blank query is an empty array, not an error",
+    Array.isArray(emptySearch.rows[0].ids) && emptySearch.rows[0].ids.length === 0,
+    "to_tsquery('') would otherwise raise a syntax error",
+  );
+
+  // Burn a small bucket to its limit and check the next call is refused. Deliberately not the
+  // real 90/minute limit: the point is that the counter fires, not that it fires at 90.
+  await db.query("delete from public.api_rate_limits where bucket = 'proof'");
+  for (let i = 0; i < 3; i += 1) {
+    await db.query("select public.enforce_rate_limit('proof', 3, 60)");
+  }
+  await expectDenied("enforce_rate_limit raises MN429 once the window is full", "MN429", () =>
+    db.query("select public.enforce_rate_limit('proof', 3, 60)"),
+  );
+
+  await expectDenied("no client role may write to api_rate_limits", "42501", () =>
+    as(db, "authenticated", ADMIN_ID, () =>
+      db.query("delete from public.api_rate_limits where bucket = 'proof'"),
+    ),
+  );
+
+  const grants = await db.query(`
+    select count(*)::int as n
+      from information_schema.role_table_grants
+     where grantee = 'service_role'
+       and table_schema = 'public'
+       and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')
+       and table_name in ('profiles', 'films', 'categories')
+  `);
+  record(
+    "service_role holds DML on public tables (§9 item 7)",
+    grants.rows[0].n === 12,
+    `${grants.rows[0].n} of 12 grants — promoting the first admin through PostgREST needs these`,
+  );
+
   // ---------------------------------------------------------------- summary
   const failed = results.filter((r) => !r.passed);
   console.log(

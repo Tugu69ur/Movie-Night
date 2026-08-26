@@ -1,8 +1,9 @@
 "use client";
 
-import { useIsFavorited, useToggleFavorite } from "@movienight/api";
+import { describeError, useIsFavorited, useToggleFavorite } from "@movienight/api";
 import { useViewer } from "@/components/providers";
 import { buttonClasses } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 
 /**
  * Save a film, or unsave it.
@@ -17,6 +18,7 @@ import { buttonClasses } from "@/components/ui/button";
  */
 export function FavoriteButton({ filmId, title }: { filmId: string; title: string }) {
   const viewer = useViewer();
+  const toast = useToast();
   const favorited = useIsFavorited(viewer?.id ?? null, filmId, { enabled: viewer !== null });
   const toggle = useToggleFavorite(viewer?.id ?? "");
 
@@ -32,7 +34,13 @@ export function FavoriteButton({ filmId, title }: { filmId: string; title: strin
       aria-label={saved ? `Remove ${title} from favourites` : `Add ${title} to favourites`}
       disabled={toggle.isPending || favorited.isPending}
       onClick={() => {
-        toggle.mutate(filmId);
+        // The optimistic flip in the hook is undone by its own rollback; what a viewer needs on
+        // top of that is to be told, because a star that quietly springs back reads as a bug.
+        toggle.mutate(filmId, {
+          onError: (cause) => {
+            toast.error(describeError(cause, `${title} could not be saved.`));
+          },
+        });
       }}
       className={buttonClasses(saved ? "accent" : "surface", "sm", "gap-2")}
     >

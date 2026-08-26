@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { describeError } from "@movienight/api";
 import type { VideoStatus } from "@movienight/types";
 import { Button } from "@/components/ui/button";
 import { getVideoProvider } from "@/lib/video";
@@ -63,7 +64,7 @@ export function VideoUploadField({
       const asset = await pollUntilSettled(upload.assetId);
       onChange({ assetId: asset.assetId, playbackId: asset.playbackId, status: asset.status });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The upload failed.");
+      setError(describeError(cause, "The upload failed."));
       onChange({ assetId: null, playbackId: null, status: "errored" });
     } finally {
       setBusy(false);

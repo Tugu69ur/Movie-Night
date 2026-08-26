@@ -8,7 +8,7 @@
  */
 export { createApiClient, type ApiClient } from "./client";
 export { MovieNightProvider, useApi, type MovieNightProviderProps } from "./context";
-export { ApiError, isApiError, type ApiErrorCode } from "./errors";
+export { ApiError, describeError, isApiError, isOfflineError, type ApiErrorCode } from "./errors";
 export { queryKeys, filmQueryKey } from "./keys";
 export {
   publicUrl,
@@ -19,7 +19,7 @@ export {
   MAX_IMAGE_BYTES,
   type UploadedImage,
 } from "./storage";
-export { buildTsQuery } from "./search";
+export { buildTsQuery, searchFilmIds, SEARCH_ID_LIMIT } from "./search";
 export type { MovieNightClient } from "./supabase";
 
 export * from "./categories";

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { OfflineBanner } from "@/components/layout/offline-banner";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getViewer } from "@/lib/api";
 import { hasClientEnv } from "@/lib/env";
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           >
             Skip to content
           </a>
+          <OfflineBanner />
           <SiteHeader />
           <main id="main" className="flex-1">
             {children}

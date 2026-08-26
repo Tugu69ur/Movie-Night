@@ -1,6 +1,7 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
+  describeError,
   useFilm,
   useIsFavorited,
   useRelatedFilms,
@@ -109,7 +110,16 @@ export default function FilmScreen() {
               accessibilityState={{ selected: favorited.data === true }}
               disabled={toggleFavorite.isPending}
               onPress={() => {
-                toggleFavorite.mutate(detail.id);
+                // The star flips optimistically inside the hook and rolls itself back on failure;
+                // without this the rollback is the only feedback, and it reads as a bug.
+                toggleFavorite.mutate(detail.id, {
+                  onError: (cause) => {
+                    Alert.alert(
+                      "Not saved",
+                      describeError(cause, `${detail.title} could not be saved.`),
+                    );
+                  },
+                });
               }}
               className="bg-surface-raised rounded-pill px-4 py-3.5 active:opacity-70"
             >

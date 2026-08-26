@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useReorderFilmsInCategory } from "@movienight/api";
+import { describeError, useReorderFilmsInCategory } from "@movienight/api";
 import type { FilmSummary } from "@movienight/types";
 import { useToast } from "@/components/ui/toast";
 import { formatCount, metaLine } from "@movienight/format";
@@ -55,7 +55,7 @@ export function CategoryFilmsOrder({
         },
         onError: (cause) => {
           setOrder(previous);
-          toast.error(cause.message);
+          toast.error(describeError(cause, "The reorder failed."));
         },
       },
     );

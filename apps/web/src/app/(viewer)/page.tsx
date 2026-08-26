@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import type { ApiClient } from "@movienight/api";
 import { ContinueWatching } from "@/components/home/continue-watching";
 import { Hero } from "@/components/home/hero";
@@ -10,6 +11,20 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { PosterSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { getServerApi } from "@/lib/api";
 import { routes } from "@/lib/routes";
+
+/**
+ * Declared on the page rather than inherited from the root layout.
+ *
+ * The home page opens with a Suspense boundary, so Next flushes the shell before the layout's
+ * own metadata has resolved and the title and description land after `</head>` — where a crawler
+ * that does not run JavaScript never sees them. Metadata on the page itself is static, so it is
+ * known at the first flush and goes where it belongs.
+ */
+export const metadata: Metadata = {
+  title: "Movie Night",
+  description:
+    "Short films worth an evening: browse by category, pick something, and watch it. Free, no account needed.",
+};
 
 /** Films per rail. One screen-and-a-bit at desktop widths, so the overflow is visible. */
 const RAIL_SIZE = 12;
@@ -53,24 +68,25 @@ async function HeroSection() {
   return film === null ? null : <Hero film={film} />;
 }
 
+/**
+ * The list of rails, each streaming on its own.
+ *
+ * The category list is one cheap query; the six film queries behind it are not, and awaiting all
+ * of them together put every rail behind the slowest one — the page held a full-width skeleton
+ * until the last query landed. A boundary per rail lets each one paint as it arrives, which is
+ * what keeps the first rail inside the LCP budget on a cold cache.
+ *
+ * "The catalogue is empty" is answered by its own count rather than by inspecting the rails,
+ * because with per-rail streaming no single place knows that they all came back empty.
+ */
 async function CategoryRails() {
   const api = await getServerApi();
-  const categories = (await api.listCategories()).filter((category) => category.is_active);
+  const [categories, published] = await Promise.all([
+    api.listCategories(),
+    api.listFilms({ status: "published", pageSize: 1 }),
+  ]);
 
-  // Fetched in parallel: six sequential category queries would put the whole page behind the
-  // slowest one, six times over.
-  const rails = await Promise.all(
-    categories.map(async (category) => ({
-      category,
-      films: (
-        await api.listFilms({ categorySlug: category.slug, sort: "curated", pageSize: RAIL_SIZE })
-      ).items,
-    })),
-  );
-
-  const populated = rails.filter((rail) => rail.films.length > 0);
-
-  if (populated.length === 0) {
+  if (published.total === 0) {
     return (
       <EmptyState
         title="Nothing published yet"
@@ -81,19 +97,59 @@ async function CategoryRails() {
 
   return (
     <>
-      {populated.map(({ category, films }) => (
-        <section key={category.id}>
-          <SectionHeading title={category.name} href={routes.category(category.slug)} />
-          <FilmRail label={`${category.name} films`}>
-            {films.map((film) => (
-              <li key={film.id} className={RAIL_ITEM}>
-                <FilmCard film={film} sizes="(min-width: 640px) 15rem, 13.5rem" />
-              </li>
-            ))}
-          </FilmRail>
-        </section>
-      ))}
+      {categories
+        .filter((category) => category.is_active)
+        .map((category, index) => (
+          <Suspense key={category.id} fallback={<RailSkeleton />}>
+            {/* At phone width the first rail is already inside the viewport, so its opening
+                poster is the largest thing painted — the LCP element. Left lazy it is discovered
+                only after the layout settles, which Lighthouse flags three ways at once. */}
+            <CategoryRail slug={category.slug} name={category.name} eager={index === 0} />
+          </Suspense>
+        ))}
     </>
+  );
+}
+
+/**
+ * One category's rail, or nothing at all when the category holds no visible film.
+ *
+ * `eager` is set on the first rail only, and only its first card takes it: a second high-priority
+ * image does not make the first one arrive sooner, it makes them compete for the same connection.
+ */
+async function CategoryRail({
+  slug,
+  name,
+  eager = false,
+}: {
+  slug: string;
+  name: string;
+  eager?: boolean;
+}) {
+  const api = await getServerApi();
+  const { items } = await api.listFilms({
+    categorySlug: slug,
+    sort: "curated",
+    pageSize: RAIL_SIZE,
+  });
+
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <SectionHeading title={name} href={routes.category(slug)} />
+      <FilmRail label={`${name} films`}>
+        {items.map((film, index) => (
+          <li key={film.id} className={RAIL_ITEM}>
+            <FilmCard
+              film={film}
+              sizes="(min-width: 640px) 15rem, 13.5rem"
+              priority={eager && index === 0}
+            />
+          </li>
+        ))}
+      </FilmRail>
+    </section>
   );
 }
 
@@ -116,19 +172,24 @@ function HeroSkeleton() {
   );
 }
 
+function RailSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <Skeleton className="mb-5 h-5 w-40 rounded-sm" />
+      <div className="flex gap-5 overflow-hidden">
+        {Array.from({ length: 6 }, (_, card) => (
+          <PosterSkeleton key={card} className={RAIL_ITEM} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function RailsSkeleton() {
   return (
-    <div className="flex flex-col gap-14" aria-hidden="true">
-      {Array.from({ length: 2 }, (_, section) => (
-        <div key={section}>
-          <Skeleton className="mb-5 h-5 w-40 rounded-sm" />
-          <div className="flex gap-5 overflow-hidden">
-            {Array.from({ length: 6 }, (_, card) => (
-              <PosterSkeleton key={card} className={RAIL_ITEM} />
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className="flex flex-col gap-14">
+      <RailSkeleton />
+      <RailSkeleton />
     </div>
   );
 }
