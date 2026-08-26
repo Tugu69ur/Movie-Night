@@ -39,6 +39,8 @@ export default function RootLayout() {
               name="category/[slug]"
               options={{ title: "", headerBackButtonDisplayMode: "minimal" }}
             />
+            <Stack.Screen name="favorites" options={{ title: "Favourites" }} />
+            <Stack.Screen name="history" options={{ title: "Watch history" }} />
             <Stack.Screen
               name="login"
               options={{ presentation: "modal", title: "Sign in", orientation: "portrait" }}

@@ -85,6 +85,14 @@ test("filtering the table to drafts narrows it to the two seeded ones", async ({
   await expect(page.getByRole("row")).toHaveCount(3); // 2 drafts plus the header row
 });
 
+/**
+ * Reordering, and then putting it back.
+ *
+ * Written to be order-agnostic and self-restoring rather than asserting the seeded order. The
+ * fixture database outlives a single run — `reuseExistingServer` reuses whatever is already on
+ * the port — so a spec that moved Comedy above Drama and left it there passed once and failed
+ * every time after, on a precondition that had nothing to do with what it was testing.
+ */
 test("the category order is operable from the keyboard, not only by dragging", async ({ page }) => {
   await signIn(page, ADMIN);
   await page.goto("/admin/categories");
@@ -93,14 +101,28 @@ test("the category order is operable from the keyboard, not only by dragging", a
   const rows = page
     .getByRole("list", { name: "Categories in display order" })
     .getByRole("listitem");
-  await expect(rows.first()).toContainText("Drama");
+  await expect(rows.first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Move Comedy up" }).click();
+  // The row's own button carries its name, so nothing here hard-codes which category is second.
+  const secondUp = rows.nth(1).getByRole("button", { name: /^Move .+ up$/ });
+  const second = /Move (.+) up/.exec((await secondUp.textContent()) ?? "")?.[1] ?? "";
+  expect(second).not.toBe("");
 
-  await expect(rows.first()).toContainText("Comedy");
-  // And it survives a reload, which is what proves the RPC ran rather than just local state.
+  await secondUp.click();
+  await expect(rows.first()).toContainText(second);
+
+  // Surviving a reload is what proves the RPC ran rather than just local state.
   await page.reload();
-  await expect(rows.first()).toContainText("Comedy");
+  await expect(rows.first()).toContainText(second);
+
+  // Put it back, so the next run starts where this one did.
+  await rows
+    .first()
+    .getByRole("button", { name: `Move ${second} down` })
+    .click();
+  await expect(rows.nth(1)).toContainText(second);
+  await page.reload();
+  await expect(rows.nth(1)).toContainText(second);
 });
 
 /**

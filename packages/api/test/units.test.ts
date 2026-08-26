@@ -9,6 +9,7 @@ import { filmQueryKey, queryKeys } from "../src/keys";
 import { buildTsQuery } from "../src/search";
 import { ApiError, isApiError } from "../src/errors";
 import { createStubVideoProvider } from "../src/video/stub";
+import { inProgress, watchedRatio } from "../src/progress";
 
 describe("queryKeys", () => {
   it("namespaces everything under one root so a global invalidation is possible", () => {
@@ -99,5 +100,47 @@ describe("the stub video provider", () => {
   it("trusts nothing from an unsigned webhook", () => {
     const provider = createStubVideoProvider();
     expect(provider.verifyWebhook("{}", new Headers())).toBeNull();
+  });
+});
+
+describe("continue-watching bounds", () => {
+  const item = (positionSeconds: number, runtime: number | null, completed = false) => ({
+    completed,
+    position_seconds: positionSeconds,
+    film: { runtime_seconds: runtime },
+  });
+
+  it("keeps a film the viewer is genuinely part-way through", () => {
+    expect(inProgress(item(300, 900))).toBe(true);
+    expect(watchedRatio(item(300, 900))).toBeCloseTo(1 / 3);
+  });
+
+  it("drops one barely started, so an accidental tap does not colonise the rail", () => {
+    // 4% — under the 5% floor.
+    expect(inProgress(item(36, 900))).toBe(false);
+  });
+
+  it("drops one effectively finished, even when nothing marked it complete", () => {
+    // 96% — over the 95% ceiling. Credits are not something to resume into.
+    expect(inProgress(item(864, 900))).toBe(false);
+  });
+
+  it("treats the boundaries themselves as in progress", () => {
+    expect(inProgress(item(45, 900))).toBe(true);
+    expect(inProgress(item(855, 900))).toBe(true);
+  });
+
+  it("respects the completed flag regardless of position", () => {
+    expect(inProgress(item(300, 900, true))).toBe(false);
+  });
+
+  it("keeps a started film whose runtime is unknown rather than losing it to missing metadata", () => {
+    expect(watchedRatio(item(300, null))).toBeNull();
+    expect(inProgress(item(300, null))).toBe(true);
+    expect(inProgress(item(0, null))).toBe(false);
+  });
+
+  it("does not divide by a nonsense runtime", () => {
+    expect(watchedRatio(item(300, 0))).toBeNull();
   });
 });

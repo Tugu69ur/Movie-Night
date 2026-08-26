@@ -53,6 +53,7 @@ export interface ApiClient {
   listFilmCategories(filmId: string): Promise<Category[]>;
 
   getContinueWatching(userId: string, limit?: number): Promise<ContinueWatchingItem[]>;
+  getWatchHistory(userId: string, limit?: number): Promise<ContinueWatchingItem[]>;
   getWatchProgress(userId: string, filmId: string): Promise<WatchProgress | null>;
   saveWatchProgress(userId: string, input: WatchProgressInput): Promise<WatchProgress>;
 
@@ -102,6 +103,7 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
     listFilmCategories: (filmId) => films.listFilmCategories(supabase, filmId),
 
     getContinueWatching: (userId, limit) => progress.getContinueWatching(supabase, userId, limit),
+    getWatchHistory: (userId, limit) => progress.getWatchHistory(supabase, userId, limit),
     getWatchProgress: (userId, filmId) => progress.getWatchProgress(supabase, userId, filmId),
     saveWatchProgress: (userId, input) => progress.saveWatchProgress(supabase, userId, input),
 

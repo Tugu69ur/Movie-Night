@@ -1,5 +1,14 @@
 import { Image } from "expo-image";
+import { cssInterop } from "nativewind";
 import { Text, View } from "react-native";
+
+/**
+ * NativeWind only rewrites `className` into `style` for components it knows about, and
+ * `expo-image`'s `Image` is not one of them — it is a third-party native view. Without this the
+ * class names are dropped silently, the image resolves to zero width and height, and every
+ * poster renders as empty space while the data behind it is perfectly fine.
+ */
+const StyledImage = cssInterop(Image, { className: "style" });
 
 /**
  * A film poster, or something deliberate when there is no art.
@@ -30,13 +39,11 @@ export function Poster({
   }
 
   return (
-    <Image
+    <StyledImage
       source={{ uri }}
       recyclingKey={uri}
       contentFit="cover"
       transition={180}
-      // The placeholder is the card colour, so a slow image fades in rather than flashing white.
-      placeholder={{ blurhash: "L01=,^~q00Rj00WB00of00Rj00WB" }}
       accessibilityIgnoresInvertColors
       alt={`${title} poster`}
       className={`bg-surface-raised overflow-hidden rounded-card ${className}`}

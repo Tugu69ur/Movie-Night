@@ -33,6 +33,7 @@ export const queryKeys = {
       [...queryKeys.progress.all(), "continue", userId] as const,
     forFilm: (userId: string, filmId: string) =>
       [...queryKeys.progress.all(), "film", userId, filmId] as const,
+    history: (userId: string) => [...queryKeys.progress.all(), "history", userId] as const,
   },
 
   favorites: {

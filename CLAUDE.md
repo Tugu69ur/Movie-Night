@@ -138,6 +138,7 @@ pnpm --filter mobile ios | android | start
 
 - **The hoisted node-linker lives in `pnpm-workspace.yaml` as `nodeLinker: hoisted`, not in `.npmrc`.** pnpm 11 does not read `node-linker` from `.npmrc` — `pnpm config get node-linker` returns `undefined` — so the `.npmrc` line is inert and kept only as a signpost. Without the workspace setting the install is symlinked, Metro follows a package to its real path under `.pnpm/` and cannot see that package's own dependencies, and the bundle dies on a deep import such as `@expo/log-box/src/LogBox` from inside `@expo/metro-runtime`. Phase 5 was the first thing to actually run Metro, which is why it went unnoticed for five phases. Do not remove either line.
 - **Mobile jest is pinned to the 29 line.** jest-expo 57 depends on `^29.2.1` throughout; under jest 30 the runtime calls `moduleMocker.clearMocksOnScope`, which only exists in jest-mock 30, and every suite dies before the first test. `apps/mobile/jest.config.js` also rewrites `transformIgnorePatterns` to tolerate pnpm's `.pnpm/` store paths — the stock pattern assumes a flat `node_modules` and leaves every React Native source file untransformed.
+- **NativeWind only rewrites `className` on components it knows.** A third-party native view — `expo-image`'s `Image` is the one that bit — silently drops the class names, so the element resolves to zero width and height and renders as empty space while the data behind it is perfectly fine. Wrap it once with `cssInterop(Component, { className: "style" })`. It looks like a broken image URL or an unsupported format, and it is neither: `expo-image` renders SVG on both platforms.
 - **In RNTL 14, `render`, `renderHook` and `fireEvent` are all async.** An un-awaited `render` leaves `screen` unbound and throws `notImplemented`; an un-awaited `renderHook` destructures a promise and hands you an undefined `result`; a bare `act` produces overlapping act scopes under React 19. Each failure reads like broken application code rather than a broken test.
 - The Supabase CLI needs Docker Desktop (WSL2 on this Windows host). **Not installed on this machine** — see `docs/PLAN.md` §9.2.
 - pnpm 11 approves native build scripts via `allowBuilds:` in `pnpm-workspace.yaml`, not `onlyBuiltDependencies`. Unapproved builds make `pnpm install` exit 1, which fails CI.
@@ -170,7 +171,7 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 
 ## Current state
 
-**Phases 0–4 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
+**Phases 0–5 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
 buckets and seed are checked in as migrations; the pgTAP suite passes 18/18 against real Postgres
 and `pnpm db:verify` proves the same policies against PGlite. `packages/types` holds every Zod schema;
 `packages/api` holds `createApiClient`, the query and mutation functions, `queryKeys`, the TanStack
@@ -183,18 +184,21 @@ dashboard, `/admin/films` with filters, sortable columns and pagination, the `re
 form at `/admin/films/new` and `/admin/films/[id]/edit`, `/admin/categories` CRUD with
 drag-and-keyboard reorder, and `/admin/categories/[id]` for curated order within a category.
 
-123 unit tests pass (51 api, 7 types, 65 web) plus 27 Playwright specs — the viewer acceptance
-path, axe on three public pages **and all four admin surfaces**, the three responsive widths, the
-signed-in resume round trip, the non-admin redirect, and the film and category write paths end to
-end.
+`apps/mobile` is the Expo viewer: four tabs (Home · Categories · Search · Profile), category
+detail as a two-column FlashList grid with the web's sorts and offset paging, debounced search
+over `search_vector`, film detail with a favourite toggle and resume-aware play, the
+`expo-video` player behind the same `VideoProvider` interface, dedicated Favourites and Watch
+history screens, a sign-in modal, and `movienight://` deep links. Tokens live in
+`expo-secure-store`. Verified on an Android emulator; iOS is unverifiable on this Windows host.
 
-**Phase 5 (mobile) is in progress — see `docs/PLAN.md` §10 for what is built and what is not.**
+140 unit tests pass (58 api, 7 types, 10 format, 55 web, 10 mobile) plus 31 Playwright specs —
+the viewer acceptance path, axe on three public pages **and all four admin surfaces**, the three
+responsive widths, the signed-in resume round trip, the non-admin redirect, and the film and
+category write paths end to end.
 
-133 unit tests pass (51 api, 7 types, 10 format, 55 web, 10 mobile). `apps/mobile` bundles and runs
-on an Android emulator against the PGlite fixture. iOS is unverified and unverifiable on this
-Windows host.
+**Phase 6 (search, resume, favorites, view counting, Mux) is next.**
 
-Things Phase 5 inherits and should not relitigate:
+Things Phase 6 inherits and should not relitigate:
 
 - **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
   gets a `:*` prefix, so search-as-you-type works.

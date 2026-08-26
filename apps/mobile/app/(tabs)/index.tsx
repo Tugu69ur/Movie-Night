@@ -1,6 +1,11 @@
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
-import { useCategories, useContinueWatching, useFeaturedFilms } from "@movienight/api";
+import {
+  useCategories,
+  useContinueWatching,
+  useFeaturedFilms,
+  watchedRatio,
+} from "@movienight/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { CategoryRail } from "@/components/category-rail";
 import { FilmRail } from "@/components/film-rail";
@@ -62,8 +67,7 @@ export default function HomeScreen() {
           films={continueWatching.data.map((item) => item.film)}
           progressFor={(film) => {
             const item = continueWatching.data.find((entry) => entry.film.id === film.id);
-            if (item === undefined || item.film.runtime_seconds === null) return undefined;
-            return item.position_seconds / item.film.runtime_seconds;
+            return item === undefined ? undefined : (watchedRatio(item) ?? undefined);
           }}
         />
       )}

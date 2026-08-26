@@ -113,6 +113,27 @@ export function useContinueWatching(
   });
 }
 
+/**
+ * Everything the viewer has watched, finished films included.
+ *
+ * Separate from `useContinueWatching` rather than a flag on it: they answer different questions,
+ * and sharing a cache entry would mean the profile screen and the home rail invalidating each
+ * other for no reason.
+ */
+export function useWatchHistory(
+  userId: string | null,
+  limit = 24,
+  options?: Options<ContinueWatchingItem[]>,
+): UseQueryResult<ContinueWatchingItem[], Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.progress.history(userId ?? "anonymous"),
+    queryFn: () => (userId === null ? Promise.resolve([]) : api.getWatchHistory(userId, limit)),
+    enabled: userId !== null,
+    ...options,
+  });
+}
+
 export function useWatchProgress(
   userId: string | null,
   filmId: string,

@@ -42,6 +42,7 @@ export function useSaveWatchProgress(
       void queryClient.invalidateQueries({
         queryKey: queryKeys.progress.continueWatching(userId),
       });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.progress.history(userId) });
     },
   });
 }

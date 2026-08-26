@@ -3,8 +3,9 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0–4 complete — monorepo and CI, database with proven RLS, the shared Zod types
-plus the typed data client, the web viewer, and the web admin panel. **Phase 5 (mobile) is next.**
+**Status:** Phases 0–5 complete — monorepo and CI, database with proven RLS, the shared Zod types
+plus the typed data client, the web viewer, the web admin panel, and the Expo mobile viewer.
+**Phase 6 (search, resume, favorites, view counting, Mux) is next.**
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -798,77 +799,3 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    the seed only writes `poster_path` values, so every seeded poster 404s against real Supabase. The
    admin film form's poster upload is what starts filling them. The PGlite fixture draws SVG
    placeholders for any requested path, which is why Phases 1–3 looked complete without noticing.
-
----
-
-## 10. Phase 5 progress log
-
-Kept current as Phase 5 is built, so an interrupted session can be resumed without re-deriving
-what is already done. Delete this section when Phase 5 is committed.
-
-### Infrastructure defects found and fixed this phase
-
-All three had been latent since Phase 0. Nothing before Phase 5 ran Metro or a mobile test, so
-nothing surfaced them.
-
-- **`nodeLinker: hoisted` was never in effect.** It lived in `.npmrc`, which pnpm 11 does not read
-  for this setting (`pnpm config get node-linker` → `undefined`). The install was symlinked, so
-  Metro resolved a package to its real path under `.pnpm/` and could not see that package's own
-  dependencies — the bundle died on `@expo/log-box/src/LogBox` imported from inside
-  `@expo/metro-runtime`. Now set in `pnpm-workspace.yaml`; the `.npmrc` line stays as a signpost.
-- **`jest@30.4.2` cannot run jest-expo 57**, which depends on the `^29.2.1` line throughout. Under
-  30 the runtime calls `moduleMocker.clearMocksOnScope`, which exists only in jest-mock 30, and
-  every suite fails to start. Pinned to `29.7.0`, with `@types/jest` added for the globals.
-- **`transformIgnorePatterns` assumed a flat `node_modules`.** The stock pattern anchors on the
-  segment straight after `node_modules/`, which under pnpm is `.pnpm` — so every React Native
-  source file was left untransformed. `apps/mobile/jest.config.js` now allows a store prefix.
-
-### Also corrected
-
-- **`apps/mobile/tailwind.config.js` carried `ink-faint: #71717A`**, the value that failed the
-  Phase 3 axe sweep at 4.06:1 and was replaced on web. Mobile kept the failing grey until now.
-  The full token set from CLAUDE.md is present, including `surface-hover`, `accent-strong` and
-  `danger`, plus the `card` and `pill` radii.
-- **`@expo/metro-runtime` was missing**, an unlisted peer of expo-router.
-
-### Structural changes
-
-- **`packages/format` is new** — `formatRuntime`, `formatCount`, `formatTimecode`, `metaLine`,
-  `formatDate`, `viewerLabel`. Both apps import it; `apps/web/src/lib/format.ts` is gone and its
-  ten tests moved with it. Agreed rather than assumed: the alternative was a second copy in
-  mobile, which is exactly the drift the file's own comment warns about.
-- **`Viewer` moved to `packages/types`** (`viewer.ts`) now that both apps need the shape, per
-  rule 3. `viewerLabel` went to `packages/format` and takes an email rather than a `Viewer`, so
-  the formatting package needs no dependency on the schemas.
-
-### Built so far
-
-| Piece                                                                                        | State                                                              |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `lib/env.ts`, `lib/supabase.ts` (SecureStore adapter), `lib/session.tsx`                     | done                                                               |
-| `components/providers.tsx` — QueryClient, `MovieNightProvider`, session, AppState focus      | done                                                               |
-| Root layout + `(tabs)` navigator — Home · Categories · Search · Profile                      | done                                                               |
-| Home — featured carousel, continue watching, a rail per category, pull-to-refresh            | done                                                               |
-| `/categories`, `/category/[slug]` — 2-col FlashList grid, web's sorts, offset paging         | done                                                               |
-| `/search` — debounced, `search_vector`, recent searches                                      | done                                                               |
-| `/profile` — signed-out pitch, favourites, continue watching, sign out                       | done                                                               |
-| `/film/[slug]` — art, metadata, synopsis, cast, favourite toggle, resume-aware play          | done                                                               |
-| `/player/[id]` — `expo-video`, resume seek, 10s progress write-back, landscape fullscreen    | done                                                               |
-| `/login` modal — `credentialsSchema`, sign in and sign up                                    | done                                                               |
-| Deep links — `movienight://`, iOS `associatedDomains`, Android `intentFilters`, `+not-found` | done                                                               |
-| Jest + RNTL suite — 10 tests                                                                 | done                                                               |
-| **Full watch history (including completed films)**                                           | **not started** — needs a `packages/api` query; §6 Phase 6 owns it |
-| **Favorites as a dedicated screen** rather than a rail on Profile                            | **not started**                                                    |
-| **View counting (30s rule)**                                                                 | out of scope — Phase 6                                             |
-| **iOS simulator**                                                                            | **not possible on this Windows host**                              |
-
-**Verified on an Android emulator** (`Resizable_Experimental`, Expo Go, SDK 57) against the PGlite
-fixture over `adb reverse tcp:54329`: the bundle builds (2124 modules), Home renders the hero,
-the Drama and Comedy rails with real seed titles and runtimes, and the Categories tab lists all
-six seeded categories. Tab navigation works.
-
-**Known rendering gap:** posters are blank on device. `scripts/fixture-server.mjs` serves SVG
-placeholders and `expo-image` does not render SVG, so the `<Poster>` fallback — which only fires
-when the URL is `null` — does not catch it. Against real Supabase, where the bytes are JPEG or
-PNG, this does not arise; on the fixture it needs either raster placeholders or an SVG-aware
-image path. Not yet decided.

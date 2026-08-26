@@ -15,31 +15,54 @@ import { FILM_SUMMARY_COLUMNS } from "./films";
 const PROGRESS_COLUMNS = "user_id,film_id,position_seconds,completed,updated_at";
 
 /**
- * The "continue watching" rail.
+ * What counts as "mid-film" for the continue-watching rail (docs/PLAN.md §6, Phase 6).
  *
- * `userId` is passed in rather than read from the client's session: this package never touches
- * auth, so a server component can fetch one user's rail without a session round-trip, and RLS
- * still rejects the query if that id is not the caller's.
- *
- * Films that have since been unpublished simply drop out — the second query is RLS-filtered, and
- * a row with no visible film is dropped rather than rendered as a hole in the rail.
+ * Exported because both apps draw a progress bar from the same ratio, and a rail that hides a
+ * film at 95% while the card still shows it at 94% would be its own small mystery.
  */
-export async function getContinueWatching(
-  supabase: MovieNightClient,
-  userId: string,
-  limit = 12,
-): Promise<ContinueWatchingItem[]> {
-  const context = "getContinueWatching";
-  const progress = await supabase
-    .from("watch_progress")
-    .select(PROGRESS_COLUMNS)
-    .eq("user_id", userId)
-    .eq("completed", false)
-    .order("updated_at", { ascending: false })
-    .order("film_id", { ascending: true })
-    .limit(limit);
+export const CONTINUE_WATCHING_MIN_RATIO = 0.05;
+export const CONTINUE_WATCHING_MAX_RATIO = 0.95;
 
-  const { rows } = unwrapList(progress, context);
+/** How far through a film a progress row is, or `null` when the runtime is unknown. */
+export function watchedRatio(item: {
+  position_seconds: number;
+  film: { runtime_seconds: number | null };
+}): number | null {
+  const runtime = item.film.runtime_seconds;
+  if (runtime === null || runtime <= 0) return null;
+  return item.position_seconds / runtime;
+}
+
+/**
+ * Whether a row belongs on the rail.
+ *
+ * A film with no runtime has no ratio to judge, and is kept: dropping it would lose a real
+ * half-watched film over missing metadata.
+ */
+export function inProgress(item: {
+  completed: boolean;
+  position_seconds: number;
+  film: { runtime_seconds: number | null };
+}): boolean {
+  if (item.completed) return false;
+  const ratio = watchedRatio(item);
+  if (ratio === null) return item.position_seconds > 0;
+  return ratio >= CONTINUE_WATCHING_MIN_RATIO && ratio <= CONTINUE_WATCHING_MAX_RATIO;
+}
+
+/**
+ * Turns progress rows into items, dropping any whose film the caller cannot see.
+ *
+ * Shared by the rail and the history because they are the same two queries with a different
+ * filter — and because a row whose film has since been unpublished must vanish from both. The
+ * second query is RLS-filtered, so that happens by construction rather than by remembering to
+ * check.
+ */
+async function hydrateProgress(
+  supabase: MovieNightClient,
+  rows: unknown[],
+  context: string,
+): Promise<ContinueWatchingItem[]> {
   const parsed = parseListOrThrow(watchProgressRowSchema, rows, context);
   if (parsed.length === 0) return [];
 
@@ -75,6 +98,67 @@ export async function getContinueWatching(
       ),
     ];
   });
+}
+
+/**
+ * The "continue watching" rail.
+ *
+ * `userId` is passed in rather than read from the client's session: this package never touches
+ * auth, so a server component can fetch one user's rail without a session round-trip, and RLS
+ * still rejects the query if that id is not the caller's.
+ *
+ * Only genuinely mid-film rows qualify: past `CONTINUE_WATCHING_MIN_RATIO` so a film someone
+ * opened and abandoned in the first seconds does not colonise the rail, and below
+ * `CONTINUE_WATCHING_MAX_RATIO` so one they have effectively finished drops off it. Films with
+ * no known runtime are kept — there is no ratio to judge them by, and hiding them would lose the
+ * row entirely.
+ */
+export async function getContinueWatching(
+  supabase: MovieNightClient,
+  userId: string,
+  limit = 12,
+): Promise<ContinueWatchingItem[]> {
+  const context = "getContinueWatching";
+  const progress = await supabase
+    .from("watch_progress")
+    .select(PROGRESS_COLUMNS)
+    .eq("user_id", userId)
+    .eq("completed", false)
+    .order("updated_at", { ascending: false })
+    .order("film_id", { ascending: true })
+    // Over-fetch: the ratio bounds below discard rows, and trimming after that keeps a rail of
+    // `limit` items rather than however many survived.
+    .limit(limit * 3);
+
+  const { rows } = unwrapList(progress, context);
+  const items = await hydrateProgress(supabase, rows, context);
+
+  return items.filter((item) => inProgress(item)).slice(0, limit);
+}
+
+/**
+ * Everything this user has watched, finished films included.
+ *
+ * Distinct from the rail on purpose: the rail answers "what should I resume", the history
+ * answers "what have I seen". Same shape, because a history entry needs exactly the film,
+ * position and completion the rail needs.
+ */
+export async function getWatchHistory(
+  supabase: MovieNightClient,
+  userId: string,
+  limit = 24,
+): Promise<ContinueWatchingItem[]> {
+  const context = "getWatchHistory";
+  const progress = await supabase
+    .from("watch_progress")
+    .select(PROGRESS_COLUMNS)
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .order("film_id", { ascending: true })
+    .limit(limit);
+
+  const { rows } = unwrapList(progress, context);
+  return hydrateProgress(supabase, rows, context);
 }
 
 /** Where this user left off in one film, or `null` if they have not started it. */
