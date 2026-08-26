@@ -22,6 +22,7 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > packages/types/src/database.ts",
     "db:verify": "node scripts/verify-rls.mjs",
+    "db:inspect": "node scripts/inspect-db.mjs",
     "perf": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
