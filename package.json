@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter @movienight/web",
+    "dev:mobile": "pnpm --filter @movienight/mobile start",
     "dev:fixture": "node scripts/fixture-server.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

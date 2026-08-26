@@ -46,7 +46,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 # Two terminals.
 pnpm dev:fixture            # the no-Docker Supabase stand-in on :54329
-pnpm dev --filter web       # http://localhost:3000
+pnpm dev:web       # http://localhost:3000
 ```
 
 Sign in as `admin@movienight.test` / `movienight-dev` to reach `/admin`, or
@@ -78,7 +78,7 @@ database — even though every catalogue page is dynamic and touches Supabase on
 
 ```bash
 pnpm dev                  # every app, through turbo
-pnpm dev --filter web     # just the web app
+pnpm dev:web     # just the web app
 pnpm build                # production builds
 pnpm typecheck            # tsc --noEmit everywhere
 pnpm lint                 # eslint everywhere
@@ -234,8 +234,8 @@ about what ships.
 
 ```bash
 pnpm dev:fixture
-pnpm --filter web exec next build
-pnpm --filter web exec next start --port 3100
+pnpm --filter @movienight/web exec next build
+pnpm --filter @movienight/web exec next start --port 3100
 pnpm perf                          # or: pnpm perf -- --url https://your-staging-url
 ```
 

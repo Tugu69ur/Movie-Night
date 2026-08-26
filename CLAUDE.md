@@ -81,7 +81,7 @@ Singular `/category/` and `/film/`, plural `/categories`. Auth is `/login` and `
 ```bash
 pnpm install              # corepack enable first; pnpm pinned via packageManager
 pnpm dev                  # all apps (turbo)
-pnpm dev --filter web
+pnpm dev:web
 pnpm build · pnpm typecheck · pnpm lint · pnpm test
 pnpm dev:fixture          # local Supabase stand-in on :54329 - PGlite, no Docker
 pnpm test:e2e             # playwright + axe; starts the fixture and a prod build itself

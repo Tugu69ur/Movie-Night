@@ -10,7 +10,7 @@
  * and a score taken from it says nothing about what ships. The usual local sequence is:
  *
  *   pnpm dev:fixture
- *   pnpm --filter web exec next build && pnpm --filter web exec next start --port 3100
+ *   pnpm --filter @movienight/web exec next build && pnpm --filter @movienight/web exec next start --port 3100
  *   pnpm perf
  *
  * Numbers from localhost are optimistic by construction: no DNS, no TLS handshake, no real

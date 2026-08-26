@@ -677,7 +677,7 @@ pnpm --filter mobile android        # Android emulator
 ```bash
 pnpm install
 pnpm dev                  # all apps (turbo)
-pnpm dev --filter web
+pnpm dev:web
 pnpm build · pnpm typecheck · pnpm lint · pnpm test
 pnpm dev:fixture          # local Supabase stand-in on :54329 — PGlite, no Docker (§8.10)
 pnpm test:e2e             # Playwright + axe; starts the fixture and a prod build (stop `pnpm dev` first)
