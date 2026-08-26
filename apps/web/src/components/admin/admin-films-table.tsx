@@ -4,7 +4,7 @@ import type { AdminFilmRow, FilmSort } from "@movienight/types";
 import { PosterFallback } from "@/components/film/poster";
 import { StatusPill } from "./status-pill";
 import { cn } from "@/lib/cn";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount, formatDate } from "@movienight/format";
 import { routes, type AdminFilmsQuery } from "@/lib/routes";
 
 /**

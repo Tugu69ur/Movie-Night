@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDate, formatRuntime, formatTimecode, metaLine } from "./format";
+import { formatCount, formatDate, formatRuntime, formatTimecode, metaLine } from "./index";
 
 describe("formatRuntime", () => {
   it("renders short films in whole minutes", () => {

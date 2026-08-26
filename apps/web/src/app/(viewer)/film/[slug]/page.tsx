@@ -7,7 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
 import { buttonClasses } from "@/components/ui/button";
 import { getServerContext } from "@/lib/api";
-import { formatCount, formatRuntime, metaLine } from "@/lib/format";
+import { formatCount, formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
 import { playbackUrlFor } from "@/lib/video";
 

@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MovieNightProvider } from "@movienight/api";
 import { ToastProvider } from "@/components/ui/toast";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import type { Viewer } from "@/lib/viewer";
+import type { Viewer } from "@movienight/types";
 
 const ViewerContext = createContext<Viewer | null>(null);
 

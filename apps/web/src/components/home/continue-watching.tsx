@@ -8,7 +8,7 @@ import { FilmRail } from "@/components/film/film-rail";
 import { useViewer } from "@/components/providers";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { PosterSkeleton } from "@/components/ui/skeleton";
-import { formatTimecode, metaLine } from "@/lib/format";
+import { formatTimecode, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
 const RAIL_ITEM = "w-[15rem] shrink-0 sm:w-[17rem]";

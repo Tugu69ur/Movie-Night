@@ -5,7 +5,7 @@ import { StatCard } from "@/components/admin/stat-card";
 import { buttonClasses } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { requireAdmin } from "@/lib/admin";
-import { formatCount } from "@/lib/format";
+import { formatCount } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Dashboard" };

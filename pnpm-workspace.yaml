@@ -2,6 +2,15 @@ packages:
   - "apps/*"
   - "packages/*"
 
+# Metro cannot resolve pnpm's symlinked layout: it follows a package to its real path under
+# .pnpm/ and then cannot see that package's own dependencies, so a deep import such as
+# `@expo/log-box/src/LogBox` from inside @expo/metro-runtime fails to resolve and the bundle dies.
+#
+# This lives here rather than in .npmrc because pnpm 11 reads it here. The `node-linker=hoisted`
+# line in .npmrc is inert — `pnpm config get node-linker` returns undefined — which is why the
+# mobile app could not bundle until Phase 5, the first time anything actually ran Metro.
+nodeLinker: hoisted
+
 allowBuilds:
   esbuild: true
   sharp: true

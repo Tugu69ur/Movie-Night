@@ -10,15 +10,42 @@
     "backgroundColor": "#0B0B0F",
     "ios": {
       "bundleIdentifier": "com.movienight.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "associatedDomains": ["applinks:movienight.app"]
     },
     "android": {
       "package": "com.movienight.app",
-      "adaptiveIcon": { "backgroundColor": "#0B0B0F" },
-      "edgeToEdgeEnabled": true
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0B0F"
+      },
+      "edgeToEdgeEnabled": true,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "movienight.app",
+              "pathPrefix": "/film"
+            },
+            {
+              "scheme": "https",
+              "host": "movienight.app",
+              "pathPrefix": "/category"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
-    "web": { "bundler": "metro", "output": "static" },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
     "plugins": ["expo-router", "expo-secure-store", "expo-video"],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

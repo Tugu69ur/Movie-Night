@@ -2,7 +2,7 @@ import "server-only";
 
 import { createApiClient, type ApiClient } from "@movienight/api";
 import { createSupabaseServerClient } from "./supabase/server";
-import type { Viewer } from "./viewer";
+import type { Viewer } from "@movienight/types";
 
 /** The bound data client for one server render. */
 export async function getServerApi(): Promise<ApiClient> {

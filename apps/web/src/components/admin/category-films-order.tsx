@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useReorderFilmsInCategory } from "@movienight/api";
 import type { FilmSummary } from "@movienight/types";
 import { useToast } from "@/components/ui/toast";
-import { formatCount, metaLine } from "@/lib/format";
+import { formatCount, metaLine } from "@movienight/format";
 import { ReorderableList } from "./reorderable-list";
 
 /**

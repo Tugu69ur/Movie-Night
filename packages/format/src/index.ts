@@ -1,6 +1,12 @@
 /**
- * Display formatting. Kept out of components so a runtime rendered as "14 min" in a card and in
- * a detail header cannot drift into "14m" on one of them.
+ * @movienight/format — display formatting shared by web and mobile.
+ *
+ * Kept out of components so a runtime rendered as "14 min" in a card and in a detail header
+ * cannot drift into "14m" on one of them — and kept out of the apps so it cannot drift between
+ * web and mobile either, which is the same failure one level up.
+ *
+ * Runtime-agnostic on purpose: no `next/*`, no `react-native`, no React at all. These are pure
+ * functions over primitives, which is why they can be shared at all.
  */
 
 /** `840` → `"14 min"`. Anything over an hour reads `"1 h 12 min"`. */
@@ -51,4 +57,16 @@ export function formatDate(iso: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+/**
+ * The label shown in an account menu. Emails are long; the local part is enough.
+ *
+ * Takes the email rather than a `Viewer` so this package needs no dependency on the schemas —
+ * both apps call it as `viewerLabel(viewer.email)`.
+ */
+export function viewerLabel(email: string | null): string {
+  if (email === null) return "Account";
+  const [local] = email.split("@");
+  return local === undefined || local === "" ? email : local;
 }

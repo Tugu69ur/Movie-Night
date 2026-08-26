@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { FilmSummary } from "@movienight/types";
 import { Poster } from "@/components/film/poster";
 import { cn } from "@/lib/cn";
-import { formatRuntime, metaLine } from "@/lib/format";
+import { formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
 /** The default `sizes` for a card in the 1 → 2 → 4 → 5 column grid. */

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { buttonClasses } from "@/components/ui/button";
 import { getServerApi } from "@/lib/api";
-import { formatCount } from "@/lib/format";
+import { formatCount } from "@movienight/format";
 import { routes } from "@/lib/routes";
 import { readPage, readSort, type RawSearchParams } from "@/lib/search-params";
 import Link from "next/link";

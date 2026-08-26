@@ -7,7 +7,7 @@ import { useViewer } from "@/components/providers";
 import { buttonClasses } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { routes } from "@/lib/routes";
-import { viewerLabel } from "@/lib/viewer";
+import { viewerLabel } from "@movienight/format";
 
 /**
  * The header's account controls.
@@ -42,7 +42,7 @@ export function AccountArea() {
     <div className="flex items-center gap-3">
       <span className="hidden text-sm text-ink-muted sm:inline">
         <span className="sr-only">Signed in as </span>
-        {viewerLabel(viewer)}
+        {viewerLabel(viewer.email)}
       </span>
       <button
         type="button"

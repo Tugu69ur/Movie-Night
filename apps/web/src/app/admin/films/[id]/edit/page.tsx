@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { FilmForm } from "@/components/admin/film-form";
 import { StatusPill } from "@/components/admin/status-pill";
 import { requireAdmin } from "@/lib/admin";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount, formatDate } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
 interface EditFilmPageProps {

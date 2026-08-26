@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatCount, metaLine } from "@/lib/format";
+import { formatCount, metaLine } from "@movienight/format";
 import type { FilmSummary } from "@movienight/types";
 import { routes } from "@/lib/routes";
 import { StatusPill } from "./status-pill";

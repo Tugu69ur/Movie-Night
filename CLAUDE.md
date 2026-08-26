@@ -15,6 +15,7 @@ decisions change — it is the contract, not a snapshot.
 | `apps/mobile`     | Expo + expo-router, TS strict, NativeWind                           | expo 57.0.16, nativewind 4.2.6, tailwind 3.4.19 |
 | `packages/types`  | Zod schemas — single source of truth, types **inferred**            | zod 4.4.3                                       |
 | `packages/api`    | Typed data client + TanStack Query hooks, shared                    | @tanstack/react-query 5.102.3                   |
+| `packages/format` | Display formatting shared by both apps — no React, no host runtime  | —                                               |
 | `packages/config` | Shared tsconfig, eslint, prettier                                   | typescript 5.9.3                                |
 | Backend           | Supabase — Postgres, Auth, Storage, RLS                             | supabase-js 2.112.4, ssr 0.12.5                 |
 | Video             | HLS behind `VideoProvider`. Stub through Phase 5, Mux from Phase 6. | —                                               |
@@ -135,7 +136,9 @@ pnpm --filter mobile ios | android | start
 
 ### Known gotchas
 
-- `.npmrc` sets `node-linker=hoisted`. Metro cannot resolve symlinked workspace packages without it. Do not remove it.
+- **The hoisted node-linker lives in `pnpm-workspace.yaml` as `nodeLinker: hoisted`, not in `.npmrc`.** pnpm 11 does not read `node-linker` from `.npmrc` — `pnpm config get node-linker` returns `undefined` — so the `.npmrc` line is inert and kept only as a signpost. Without the workspace setting the install is symlinked, Metro follows a package to its real path under `.pnpm/` and cannot see that package's own dependencies, and the bundle dies on a deep import such as `@expo/log-box/src/LogBox` from inside `@expo/metro-runtime`. Phase 5 was the first thing to actually run Metro, which is why it went unnoticed for five phases. Do not remove either line.
+- **Mobile jest is pinned to the 29 line.** jest-expo 57 depends on `^29.2.1` throughout; under jest 30 the runtime calls `moduleMocker.clearMocksOnScope`, which only exists in jest-mock 30, and every suite dies before the first test. `apps/mobile/jest.config.js` also rewrites `transformIgnorePatterns` to tolerate pnpm's `.pnpm/` store paths — the stock pattern assumes a flat `node_modules` and leaves every React Native source file untransformed.
+- **In RNTL 14, `render`, `renderHook` and `fireEvent` are all async.** An un-awaited `render` leaves `screen` unbound and throws `notImplemented`; an un-awaited `renderHook` destructures a promise and hands you an undefined `result`; a bare `act` produces overlapping act scopes under React 19. Each failure reads like broken application code rather than a broken test.
 - The Supabase CLI needs Docker Desktop (WSL2 on this Windows host). **Not installed on this machine** — see `docs/PLAN.md` §9.2.
 - pnpm 11 approves native build scripts via `allowBuilds:` in `pnpm-workspace.yaml`, not `onlyBuiltDependencies`. Unapproved builds make `pnpm install` exit 1, which fails CI.
 - `corepack enable` needs admin rights here (it writes to `C:Program Files
@@ -185,7 +188,11 @@ path, axe on three public pages **and all four admin surfaces**, the three respo
 signed-in resume round trip, the non-admin redirect, and the film and category write paths end to
 end.
 
-**Phase 5 (mobile) is next.**
+**Phase 5 (mobile) is in progress — see `docs/PLAN.md` §10 for what is built and what is not.**
+
+133 unit tests pass (51 api, 7 types, 10 format, 55 web, 10 mobile). `apps/mobile` bundles and runs
+on an Android emulator against the PGlite fixture. iOS is unverified and unverifiable on this
+Windows host.
 
 Things Phase 5 inherits and should not relitigate:
 

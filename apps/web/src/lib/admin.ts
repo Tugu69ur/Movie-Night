@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createApiClient, type ApiClient } from "@movienight/api";
 import { createSupabaseServerClient } from "./supabase/server";
 import { routes } from "./routes";
-import type { Viewer } from "./viewer";
+import type { Viewer } from "@movienight/types";
 
 export interface AdminContext {
   api: ApiClient;

@@ -2,9 +2,11 @@
   "extends": "@movienight/config/tsconfig/expo.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "paths": { "@/*": ["./*"] },
-    "types": ["expo/types", "nativewind/types"]
+    "paths": {
+      "@/*": ["./*"]
+    },
+    "types": ["expo/types", "nativewind/types", "jest"]
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "nativewind-env.d.ts"],
   "exclude": ["node_modules", ".expo"]
 }

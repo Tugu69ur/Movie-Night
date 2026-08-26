@@ -6,7 +6,7 @@ import { PosterFallback } from "@/components/film/poster";
 import { buttonClasses } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
-import { formatRuntime, metaLine } from "@/lib/format";
+import { formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
 /**

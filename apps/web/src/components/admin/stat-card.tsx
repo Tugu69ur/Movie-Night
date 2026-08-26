@@ -1,4 +1,4 @@
-import { formatCount } from "@/lib/format";
+import { formatCount } from "@movienight/format";
 
 /**
  * One number on the dashboard.

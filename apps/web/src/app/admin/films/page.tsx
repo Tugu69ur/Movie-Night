@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { requireAdmin } from "@/lib/admin";
-import { formatCount } from "@/lib/format";
+import { formatCount } from "@movienight/format";
 import { routes, type AdminFilmsQuery } from "@/lib/routes";
 import {
   readCategoryFilter,
