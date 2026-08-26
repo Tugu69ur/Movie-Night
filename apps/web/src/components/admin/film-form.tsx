@@ -1,0 +1,444 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { useForm } from "react-hook-form";
+import {
+  useCreateFilm,
+  useDeleteFilm,
+  useSetFilmCategories,
+  useSlugAvailable,
+  useUpdateFilm,
+} from "@movienight/api";
+import {
+  accessLevelSchema,
+  filmInputSchema,
+  type Category,
+  type FilmDetail,
+  type FilmInput,
+  type FilmStatus,
+} from "@movienight/types";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import { routes } from "@/lib/routes";
+import { slugify } from "@/lib/slug";
+import { CategoryMultiSelect } from "./category-multi-select";
+import { Field, Select, TextArea, TextInput, describedBy } from "./field";
+import { ImageUploadField } from "./image-upload-field";
+import { VideoUploadField, type VideoValue } from "./video-upload-field";
+
+/**
+ * The film form, for both `new` and `edit`.
+ *
+ * One component rather than two: the two screens differ only in what they start from and which
+ * mutation they end in, and duplicating twenty fields to express that is how a create form
+ * quietly loses the field the edit form gained.
+ *
+ * Validation is `filmInputSchema` itself — the same schema `createFilm` parses before it writes —
+ * wired in through `zodResolver`. There is no second, form-shaped copy of the rules to drift
+ * (CLAUDE.md rule 2).
+ */
+export function FilmForm({
+  categories,
+  film,
+}: {
+  categories: readonly Category[];
+  film?: FilmDetail;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const editing = film !== undefined;
+
+  const createFilm = useCreateFilm();
+  const updateFilm = useUpdateFilm();
+  const deleteFilm = useDeleteFilm();
+  const setCategories = useSetFilmCategories();
+
+  const [categoryIds, setCategoryIds] = useState<string[]>(
+    film?.categories.map((category) => category.id) ?? [],
+  );
+  const [posterUrl, setPosterUrl] = useState<string | null>(film?.poster_url ?? null);
+  const [backdropUrl, setBackdropUrl] = useState<string | null>(film?.backdrop_url ?? null);
+  const [slugTouched, setSlugTouched] = useState(editing);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [castText, setCastText] = useState((film?.cast_members ?? []).join(", "));
+
+  const titleId = useId();
+  const slugId = useId();
+  const synopsisId = useId();
+  const runtimeId = useId();
+  const yearId = useId();
+  const directorId = useId();
+  const castId = useId();
+  const languageId = useId();
+  const accessId = useId();
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<FilmInput>({
+    resolver: zodResolver(filmInputSchema),
+    defaultValues: film === undefined ? BLANK : toFormValues(film),
+  });
+
+  const title = watch("title");
+  const slug = watch("slug");
+  const posterPath = watch("poster_path") ?? null;
+  const backdropPath = watch("backdrop_path") ?? null;
+
+  // The slug follows the title until someone edits it, and then it is theirs. Recomputing it
+  // afterwards would silently undo a deliberate choice, and the slug is the film's public URL.
+  useEffect(() => {
+    if (slugTouched) return;
+    setValue("slug", slugify(title), { shouldValidate: title !== "" });
+  }, [title, slugTouched, setValue]);
+
+  const slugQuery = useSlugAvailable(slug, film?.id);
+  const slugTaken = slug !== "" && slugQuery.data === false;
+
+  const video: VideoValue = {
+    assetId: watch("video_asset_id") ?? null,
+    playbackId: watch("playback_id") ?? null,
+    status: watch("video_status") ?? "processing",
+  };
+
+  const busy = isSubmitting || createFilm.isPending || updateFilm.isPending;
+
+  const save = (status: FilmStatus) =>
+    handleSubmit(async (values) => {
+      if (slugTaken) {
+        toast.error("That slug is already taken.");
+        return;
+      }
+
+      const payload: FilmInput = { ...values, status, cast_members: parseCast(castText) };
+
+      try {
+        const saved = editing
+          ? await updateFilm.mutateAsync({ id: film.id, patch: payload })
+          : await createFilm.mutateAsync(payload);
+
+        await setCategories.mutateAsync({
+          filmId: saved.id,
+          assignments: toAssignments(categoryIds),
+        });
+
+        toast.success(
+          status === "published"
+            ? `${saved.title} is published.`
+            : `${saved.title} saved as a draft.`,
+        );
+
+        // A created film lands on its own edit page: the next thing an admin does after creating
+        // one is almost always attach art to it, and the table would cost them a click to return.
+        if (editing) router.refresh();
+        else router.push(routes.adminFilmEdit(saved.id));
+      } catch (cause) {
+        toast.error(cause instanceof Error ? cause.message : "The save failed.");
+      }
+    });
+
+  const remove = async () => {
+    if (!editing) return;
+    try {
+      await deleteFilm.mutateAsync(film.id);
+      toast.success(`${film.title} deleted.`);
+      router.push(routes.adminFilms());
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "The delete failed.");
+      setConfirmingDelete(false);
+    }
+  };
+
+  return (
+    <form className="space-y-10" onSubmit={save(editing ? film.status : "draft")}>
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+        <Field id={titleId} label="Title" required error={errors.title?.message}>
+          <TextInput
+            id={titleId}
+            aria-invalid={errors.title !== undefined}
+            aria-describedby={describedBy(titleId, errors.title?.message)}
+            {...register("title")}
+          />
+        </Field>
+
+        <Field
+          id={slugId}
+          label="Slug"
+          required
+          error={errors.slug?.message ?? (slugTaken ? "That slug is already taken." : undefined)}
+          hint={slug === "" ? "Generated from the title." : `/film/${slug}`}
+        >
+          <TextInput
+            id={slugId}
+            aria-invalid={errors.slug !== undefined || slugTaken}
+            aria-describedby={describedBy(slugId, errors.slug?.message, slug)}
+            {...register("slug", {
+              onChange: () => {
+                setSlugTouched(true);
+              },
+            })}
+          />
+        </Field>
+
+        <Field
+          id={synopsisId}
+          label="Synopsis"
+          error={errors.synopsis?.message}
+          className="lg:col-span-2"
+        >
+          <TextArea
+            id={synopsisId}
+            rows={4}
+            aria-invalid={errors.synopsis !== undefined}
+            {...register("synopsis", { setValueAs: emptyToNull })}
+          />
+        </Field>
+
+        <Field id={directorId} label="Director" error={errors.director?.message}>
+          <TextInput id={directorId} {...register("director", { setValueAs: emptyToNull })} />
+        </Field>
+
+        <Field
+          id={castId}
+          label="Cast"
+          hint="Comma-separated. Stored as a text array, not as people rows."
+        >
+          <TextInput
+            id={castId}
+            value={castText}
+            aria-describedby={describedBy(castId, undefined, true)}
+            onChange={(event) => {
+              setCastText(event.target.value);
+            }}
+          />
+        </Field>
+
+        <Field id={runtimeId} label="Runtime (minutes)" error={errors.runtime_seconds?.message}>
+          <TextInput
+            id={runtimeId}
+            type="number"
+            min={1}
+            inputMode="numeric"
+            defaultValue={secondsToMinutes(film?.runtime_seconds ?? null)}
+            {...register("runtime_seconds", { setValueAs: minutesToSeconds })}
+          />
+        </Field>
+
+        <Field id={yearId} label="Release year" error={errors.release_year?.message}>
+          <TextInput
+            id={yearId}
+            type="number"
+            min={1888}
+            max={2100}
+            inputMode="numeric"
+            {...register("release_year", { setValueAs: emptyToNullNumber })}
+          />
+        </Field>
+
+        <Field
+          id={languageId}
+          label="Language"
+          error={errors.language?.message}
+          hint="The film's audio, not the interface."
+        >
+          <TextInput id={languageId} {...register("language", { setValueAs: emptyToNull })} />
+        </Field>
+
+        <Field id={accessId} label="Access" error={errors.access_level?.message}>
+          <Select id={accessId} {...register("access_level")}>
+            {accessLevelSchema.options.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <div className="lg:col-span-2">
+          <CategoryMultiSelect
+            categories={categories}
+            value={categoryIds}
+            onChange={setCategoryIds}
+          />
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm text-ink-muted lg:col-span-2">
+          <input type="checkbox" className="size-4 accent-accent" {...register("is_featured")} />
+          Feature this film on the home page
+        </label>
+      </div>
+
+      <div className="grid gap-8 border-t border-border pt-8 lg:grid-cols-2">
+        <ImageUploadField
+          label="Poster"
+          bucket="posters"
+          kind="films"
+          slug={slug}
+          value={posterPath}
+          previewUrl={posterUrl}
+          blurb="JPEG, PNG, WebP or AVIF. Up to 5 MB. Portrait, roughly 2:3."
+          onChange={(path, url) => {
+            setValue("poster_path", path, { shouldDirty: true });
+            setPosterUrl(url);
+          }}
+        />
+
+        <ImageUploadField
+          label="Backdrop"
+          bucket="backdrops"
+          kind="films"
+          slug={slug}
+          value={backdropPath}
+          previewUrl={backdropUrl}
+          blurb="JPEG, PNG, WebP or AVIF. Up to 5 MB. Landscape, roughly 16:9."
+          onChange={(path, url) => {
+            setValue("backdrop_path", path, { shouldDirty: true });
+            setBackdropUrl(url);
+          }}
+        />
+
+        <div className="lg:col-span-2">
+          <VideoUploadField
+            slug={slug}
+            value={video}
+            onChange={(next) => {
+              setValue("video_asset_id", next.assetId, { shouldDirty: true });
+              setValue("playback_id", next.playbackId, { shouldDirty: true });
+              setValue("video_status", next.status, { shouldDirty: true });
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-8">
+        <Button type="button" variant="surface" size="md" disabled={busy} onClick={save("draft")}>
+          Save as draft
+        </Button>
+        <Button
+          type="button"
+          variant="accent"
+          size="md"
+          disabled={busy}
+          onClick={save("published")}
+        >
+          {editing && film.status === "published" ? "Save and keep published" : "Publish"}
+        </Button>
+
+        {editing ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            disabled={busy}
+            className="ml-auto text-danger hover:bg-danger/10 hover:text-danger"
+            onClick={() => {
+              setConfirmingDelete(true);
+            }}
+          >
+            Delete
+          </Button>
+        ) : null}
+      </div>
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        title="Delete this film?"
+        body="The row, its category memberships and its watch progress go with it. Uploaded artwork stays in the bucket. This cannot be undone."
+        confirmLabel="Delete"
+        busy={deleteFilm.isPending}
+        onConfirm={() => {
+          void remove();
+        }}
+        onCancel={() => {
+          setConfirmingDelete(false);
+        }}
+      />
+    </form>
+  );
+}
+
+/** A new film starts as a free, unlisted draft — publishing is always a deliberate second act. */
+const BLANK: FilmInput = {
+  title: "",
+  slug: "",
+  synopsis: null,
+  runtime_seconds: null,
+  release_year: null,
+  director: null,
+  cast_members: [],
+  language: null,
+  poster_path: null,
+  backdrop_path: null,
+  video_provider: "stub",
+  video_asset_id: null,
+  playback_id: null,
+  trailer_asset_id: null,
+  trailer_playback_id: null,
+  video_status: "processing",
+  status: "draft",
+  access_level: "free",
+  is_featured: false,
+};
+
+function toFormValues(film: FilmDetail): FilmInput {
+  return {
+    title: film.title,
+    slug: film.slug,
+    synopsis: film.synopsis,
+    runtime_seconds: film.runtime_seconds,
+    release_year: film.release_year,
+    director: film.director,
+    cast_members: film.cast_members,
+    language: film.language,
+    poster_path: film.poster_path,
+    backdrop_path: film.backdrop_path,
+    video_provider: film.video_provider,
+    video_asset_id: film.video_asset_id,
+    playback_id: film.playback_id,
+    trailer_asset_id: film.trailer_asset_id,
+    trailer_playback_id: film.trailer_playback_id,
+    video_status: film.video_status,
+    status: film.status,
+    access_level: film.access_level,
+    is_featured: film.is_featured,
+  };
+}
+
+/** Positions are 1-based and follow the order the admin ticked the boxes in. */
+function toAssignments(ids: readonly string[]): Array<{ categoryId: string; position: number }> {
+  return ids.map((categoryId, index) => ({ categoryId, position: index + 1 }));
+}
+
+function parseCast(text: string): string[] {
+  return text
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+}
+
+/** An empty text input means "no value", which is `null` in the schema — never `""`. */
+function emptyToNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+function emptyToNullNumber(value: unknown): number | null {
+  if (value === "" || value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** The form asks for minutes because that is how runtimes are discussed; the row stores seconds. */
+function minutesToSeconds(value: unknown): number | null {
+  const minutes = emptyToNullNumber(value);
+  return minutes === null ? null : Math.round(minutes * 60);
+}
+
+function secondsToMinutes(seconds: number | null): string {
+  return seconds === null ? "" : String(Math.round(seconds / 60));
+}

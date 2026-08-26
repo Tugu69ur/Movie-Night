@@ -43,3 +43,20 @@ describe("safeNext", () => {
     expect(safeNext(undefined)).toBe("/");
   });
 });
+
+describe("routes.adminFilms", () => {
+  it("is the bare path when nothing is filtered", () => {
+    expect(routes.adminFilms()).toBe("/admin/films");
+    expect(routes.adminFilms({ sort: "newest", page: 1, q: "" })).toBe("/admin/films");
+  });
+
+  it("carries each filter that is actually set", () => {
+    expect(routes.adminFilms({ status: "draft", category: "drama", q: "tram", page: 2 })).toBe(
+      "/admin/films?status=draft&category=drama&q=tram&page=2",
+    );
+  });
+
+  it("encodes an id into the edit path", () => {
+    expect(routes.adminFilmEdit("a b")).toBe("/admin/films/a%20b/edit");
+  });
+});

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import type {
+  Bucket,
   Category,
   CategoryInput,
   CategoryUpdate,
@@ -15,6 +16,7 @@ import type {
 } from "@movienight/types";
 import { useApi } from "../context";
 import { queryKeys } from "../keys";
+import type { UploadedImage } from "../storage";
 
 /**
  * Mutations, each invalidating the smallest set of keys that could now be stale.
@@ -198,5 +200,24 @@ export function useReorderCategories(): UseMutationResult<void, Error, readonly 
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.categories.all() });
     },
+  });
+}
+
+/**
+ * Uploads one image to a bucket.
+ *
+ * Invalidates nothing: the row that will point at this path has not been saved yet, and the
+ * form holds the returned path until it is. An upload that is never saved leaves an orphan in
+ * the bucket, which is the cheaper of the two failure modes — the alternative is a row pointing
+ * at an object that was rolled back.
+ */
+export function useUploadImage(): UseMutationResult<
+  UploadedImage,
+  Error,
+  { bucket: Bucket; path: string; file: Blob }
+> {
+  const api = useApi();
+  return useMutation({
+    mutationFn: ({ bucket, path, file }) => api.uploadImage(bucket, path, file),
   });
 }

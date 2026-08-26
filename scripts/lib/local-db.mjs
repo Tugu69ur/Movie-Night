@@ -11,12 +11,21 @@
  */
 
 import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
-const MIGRATIONS_DIR = "supabase/migrations";
-const SEED_FILE = "supabase/seed.sql";
+/**
+ * Resolved from this module, never from `process.cwd()`.
+ *
+ * Playwright starts the fixture server with its own working directory (apps/web), so a relative
+ * path here made `pnpm test:e2e` die on ENOENT while `pnpm db:verify` from the repo root worked
+ * — the same harness, two answers, depending on who launched it.
+ */
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const MIGRATIONS_DIR = join(REPO_ROOT, "supabase", "migrations");
+const SEED_FILE = join(REPO_ROOT, "supabase", "seed.sql");
 
 export const ADMIN_ID = "a0000000-0000-4000-8000-000000000001";
 export const VIEWER_ID = "a0000000-0000-4000-8000-000000000002";
@@ -44,7 +53,14 @@ create table auth.users (
   raw_app_meta_data  jsonb,
   raw_user_meta_data jsonb,
   created_at         timestamptz default now(),
-  updated_at         timestamptz default now()
+  updated_at         timestamptz default now(),
+  -- Real GoTrue scans these into a Go string, so the seed writes '' rather than leaving them
+  -- NULL (see supabase/seed.sql). They exist here purely so that same seed applies unchanged --
+  -- nothing in this shim reads them.
+  confirmation_token     text default '',
+  recovery_token         text default '',
+  email_change_token_new text default '',
+  email_change           text default ''
 );
 
 create or replace function auth.uid() returns uuid

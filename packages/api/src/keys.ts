@@ -42,6 +42,14 @@ export const queryKeys = {
       [...queryKeys.favorites.all(), "film", userId, filmId] as const,
   },
 
+  admin: {
+    all: () => [...queryKeys.all, "admin"] as const,
+    stats: () => [...queryKeys.admin.all(), "stats"] as const,
+    films: (query: FilmQuery) => [...queryKeys.admin.all(), "films", filmQueryKey(query)] as const,
+    slug: (slug: string, exceptId?: string) =>
+      [...queryKeys.admin.all(), "slug", slug, exceptId ?? null] as const,
+  },
+
   profile: {
     all: () => [...queryKeys.all, "profile"] as const,
     detail: (userId: string) => [...queryKeys.profile.all(), "detail", userId] as const,

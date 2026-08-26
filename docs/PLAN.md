@@ -3,8 +3,8 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0–3 complete — monorepo and CI, database with proven RLS, the shared Zod types
-plus the typed data client, and the web viewer. **Phase 4 (web admin) is next.**
+**Status:** Phases 0–4 complete — monorepo and CI, database with proven RLS, the shared Zod types
+plus the typed data client, the web viewer, and the web admin panel. **Phase 5 (mobile) is next.**
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -768,7 +768,7 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
 
 1. **Expo + pnpm workspaces** requires `node-linker=hoisted` in `.npmrc`. Without it Metro cannot
    resolve symlinked workspace packages. Set in Phase 0, not discovered in Phase 5.
-2. **Windows dev host — confirmed: Docker is not installed here, and neither is a local Postgres.**
+2. **Windows dev host — Docker was absent for Phases 1–3; it is installed and working as of Phase 4.**
    `supabase start` therefore cannot run on this machine. Phase 1 migrations are written and
    proven instead against PGlite (real Postgres compiled to WASM) via `pnpm db:verify`, which
    applies the unmodified migrations and seed and asserts all Phase 1 acceptance criteria. The
@@ -776,8 +776,10 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    Installing Docker Desktop, or pointing at a hosted Supabase branch, closes this gap.
    **Phase 3 update:** `scripts/fixture-server.mjs` (§8.10) now serves that same PGlite database
    over PostgREST, GoTrue and public Storage, so the web app and the Playwright suite have a real
-   database to talk to without Docker. The gap that remains is the one PGlite cannot close:
-   Supabase's own services — Storage writes, email, realtime — and those first matter in Phase 4.
+   database to talk to without Docker. **Phase 4 update:** Docker Desktop now runs here, so
+   `pnpm db:start`, `db:reset`, `db:test` and `db:types` all work against the real local stack, and the
+   pgTAP suite passes 18/18. The fixture stays as the no-Docker path and is what the Playwright
+   suite runs against, so both routes are exercised rather than one being left to rot.
 3. **Tailwind 4 + shadcn/ui + Next 15** and **Expo 57 + NativeWind 4 + React 19.2** are the two
    compatibility seams most likely to cost a day. Both are verified in Phase 0, before any feature
    code depends on them.
@@ -787,3 +789,12 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    analytics-grade number.
 6. **Mux costs real money from Phase 6.** Credentials need to exist by then, or Phase 6 ships with
    the stub provider still wired and Mux slips to Phase 7.
+7. **`service_role` holds no DML or SELECT grant on any `public` table** — only
+   `REFERENCES`/`TRIGGER`/`TRUNCATE`. The migrations grant to `anon` and `authenticated` only, and
+   Supabase no longer auto-exposes new tables to the Data API roles. Promoting an admin "with the
+   service role" therefore works through `psql` but not through PostgREST. Needs a migration; nothing
+   in Phases 0–4 depends on it, and Phase 7 is where the first-admin instructions get written.
+8. **The storage buckets hold no image bytes.** `posters` and `backdrops` exist and are public, but
+   the seed only writes `poster_path` values, so every seeded poster 404s against real Supabase. The
+   admin film form's poster upload is what starts filling them. The PGlite fixture draws SVG
+   placeholders for any requested path, which is why Phases 1–3 looked complete without noticing.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatRuntime, formatTimecode, metaLine } from "./format";
+import { formatCount, formatDate, formatRuntime, formatTimecode, metaLine } from "./format";
 
 describe("formatRuntime", () => {
   it("renders short films in whole minutes", () => {
@@ -41,5 +41,19 @@ describe("metaLine", () => {
 describe("formatCount", () => {
   it("groups thousands", () => {
     expect(formatCount(1842)).toBe("1,842");
+  });
+});
+
+describe("formatDate", () => {
+  it("renders a stable, zone-independent date", () => {
+    expect(formatDate("2026-08-25T13:52:00Z")).toBe("25 Aug 2026");
+  });
+
+  it("does not shift the day for a late-evening UTC timestamp", () => {
+    expect(formatDate("2026-08-25T23:30:00Z")).toBe("25 Aug 2026");
+  });
+
+  it("shows a dash rather than 'Invalid Date' for a value that is not one", () => {
+    expect(formatDate("not a date")).toBe("—");
   });
 });

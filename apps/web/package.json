@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@hookform/resolvers": "5.9.1",
     "@movienight/api": "workspace:*",
     "@movienight/types": "workspace:*",
     "@supabase/ssr": "0.12.5",
@@ -21,6 +22,7 @@
     "next": "15.5.23",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "react-hook-form": "7.86.0",
     "server-only": "0.0.1",
     "zod": "4.4.3"
   },

@@ -150,35 +150,56 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 - Never fire `router.refresh()` alongside a `router.replace()`. The refresh aborts the navigation's RSC request and strands the viewer on the page they were leaving — this is why signing in only navigates, and only signing out refreshes.
 - Next inlines `NEXT_PUBLIC_*` at build time, so `next build` needs both Supabase vars to exist. CI supplies obvious placeholders; real values belong to the deployment environment.
 - `pnpm test:e2e` runs a production build, so **stop `pnpm dev` first**. Two Next processes writing into one `.next` fail with "cannot find module for page", which reads exactly like an application bug. It is a production build rather than `next dev` because a cold dev server compiles each route on first request, which turns parallel workers into parallel thirty-second stalls.
+- **`scripts/fixture-server.mjs` must answer CORS preflights with `access-control-allow-methods`.** Without
+  that header a preflight only ever clears GET, HEAD and POST — those are CORS-safelisted methods,
+  which the Fetch spec lets through when the header is absent. PATCH and DELETE are not, so every
+  browser-side update and delete failed as an opaque `TypeError: Failed to fetch`. Nothing before the
+  admin panel issued either from the client, which is why Phases 1–3 never hit it.
+- **The fixture answers HEAD as well as GET.** supabase-js sends an HTTP HEAD for
+  `select(..., { count: "exact", head: true })`, and the count comes back in `content-range` with no
+  body. The admin dashboard's three film counts are the only caller; before that they fell through
+  to the write switch and surfaced as `unsupported method: HEAD`.
+- **`apps/web/e2e/admin.spec.ts` is `mode: "serial"`.** Its specs assert exact counts (14 films, 2
+  drafts) _and_ create rows, so in parallel they race each other and the failure reads like a
+  counting bug in the dashboard. Anything those specs create is left out of every category, never
+  featured, and — for categories — created inactive, so it stays invisible to the viewer and
+  accessibility specs running against the same database in other workers.
 
 ## Current state
 
-**Phases 0–3 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
-buckets and seed are checked in as migrations; 15/15 RLS proofs pass via `pnpm db:verify`.
-`packages/types` holds every Zod schema; `packages/api` holds `createApiClient`, the query and
-mutation functions, `queryKeys`, the TanStack hooks, `MovieNightProvider` and the `VideoProvider`
-interface with its stub.
+**Phases 0–4 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
+buckets and seed are checked in as migrations; the pgTAP suite passes 18/18 against real Postgres
+and `pnpm db:verify` proves the same policies against PGlite. `packages/types` holds every Zod schema;
+`packages/api` holds `createApiClient`, the query and mutation functions, `queryKeys`, the TanStack
+hooks, `MovieNightProvider` and the `VideoProvider` interface with its stub.
 
-`apps/web` is the finished viewer: home (hero, continue watching, a rail per category),
+`apps/web` is the finished viewer — home (hero, continue watching, a rail per category),
 `/categories`, `/category/[slug]` with sort and pagination, `/film/[slug]` with the HLS player and
-watch-progress write-back, `/search`, and `/login` · `/signup`. 100 unit tests pass (51 api, 7
-types, 42 web) plus 18 Playwright specs — the acceptance path, axe on three pages, the three
-responsive widths, and the signed-in resume round trip.
+watch-progress write-back, `/search`, and `/login` · `/signup` — plus the admin panel: `/admin`
+dashboard, `/admin/films` with filters, sortable columns and pagination, the `react-hook-form` film
+form at `/admin/films/new` and `/admin/films/[id]/edit`, `/admin/categories` CRUD with
+drag-and-keyboard reorder, and `/admin/categories/[id]` for curated order within a category.
 
-**Phase 4 (web admin) is next.**
+123 unit tests pass (51 api, 7 types, 65 web) plus 27 Playwright specs — the viewer acceptance
+path, axe on three public pages **and all four admin surfaces**, the three responsive widths, the
+signed-in resume round trip, the non-admin redirect, and the film and category write paths end to
+end.
 
-Things Phase 4 inherits and should not relitigate:
+**Phase 5 (mobile) is next.**
+
+Things Phase 5 inherits and should not relitigate:
 
 - **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
   gets a `:*` prefix, so search-as-you-type works.
-- **`packages/api` holds an untyped `SupabaseClient`** until `pnpm db:types` can run (§8.9). Zod is
-  the boundary; do not hand-write row types to compensate.
-- **Local development runs against `scripts/fixture-server.mjs`**, not Docker (§8.10). It speaks
-  PostgREST, GoTrue and public Storage over the real migrations and seed with live RLS, so
-  `apps/web` contains no fixture switch — point `NEXT_PUBLIC_SUPABASE_URL` at a hosted project and
-  nothing in the app changes.
+- **`packages/api` holds an untyped `SupabaseClient`** (§8.9). `pnpm db:types` now runs and
+  `packages/types/src/database.ts` exists, but nothing consumes it yet — taking the generic is a
+  deliberate separate change. Zod is the boundary; do not hand-write row types to compensate.
 - **The player uses native `<video controls>`** behind the `VideoProvider` abstraction (§8.11).
-  The browser supplies play/pause, seek, volume, fullscreen and captions, already keyboard-operable
-  and already labelled; the component owns HLS attachment, the pre-roll affordance and progress.
-- **`react-hook-form` is not wired up yet.** Phase 4's film form is its first real use; the two-input
-  auth form validates with `credentialsSchema` and plain state on purpose.
+  Mobile gets `expo-video` behind the same interface; the interface is not up for redesign.
+- **Every admin mutation is unguarded in `packages/api` on purpose.** The check belongs to the
+  database — `is_admin()` in a policy — and a client-side copy would be decoration, since an
+  attacker calls PostgREST directly. A non-admin caller gets 42501 back as
+  `ApiError { code: "forbidden" }`.
+- **Two gaps are logged rather than fixed**, both in `docs/PLAN.md` §9 items 7 and 8: `service_role`
+  has no DML grant on `public` tables, and the storage buckets hold no image bytes. Neither blocks
+  mobile.

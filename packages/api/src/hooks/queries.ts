@@ -2,6 +2,7 @@
 
 import { useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import type {
+  AdminStats,
   Category,
   ContinueWatchingItem,
   FavoriteItem,
@@ -9,6 +10,7 @@ import type {
   FilmQuery,
   FilmSummary,
   Paginated,
+  Profile,
   WatchProgress,
 } from "@movienight/types";
 import { useApi } from "../context";
@@ -152,6 +154,76 @@ export function useIsFavorited(
   return useQuery({
     queryKey: queryKeys.favorites.forFilm(userId ?? "anonymous", filmId),
     queryFn: () => (userId === null ? Promise.resolve(false) : api.isFavorited(userId, filmId)),
+    enabled: userId !== null,
+    ...options,
+  });
+}
+
+/**
+ * The admin dashboard's numbers.
+ *
+ * Kept under its own key namespace rather than reusing `films.list`: an admin list carries
+ * drafts, and a cache entry shared with a viewer-facing list is a draft waiting to be rendered
+ * to someone who may not see it.
+ */
+export function useAdminStats(options?: Options<AdminStats>): UseQueryResult<AdminStats, Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.admin.stats(),
+    queryFn: () => api.getAdminStats(),
+    ...options,
+  });
+}
+
+/** The admin films table. Same `listFilms` underneath; a separate key for the reason above. */
+export function useAdminFilms(
+  query: FilmQuery = {},
+  options?: Options<Paginated<FilmSummary>>,
+): UseQueryResult<Paginated<FilmSummary>, Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.admin.films(query),
+    queryFn: () => api.listFilms(query),
+    ...options,
+  });
+}
+
+/**
+ * Whether a film slug is free.
+ *
+ * Disabled on an empty slug so a half-typed title does not ask the database on every keystroke;
+ * the form debounces on top of that.
+ */
+export function useSlugAvailable(
+  slug: string,
+  exceptId?: string,
+  options?: Options<boolean>,
+): UseQueryResult<boolean, Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.admin.slug(slug, exceptId),
+    queryFn: () => api.isSlugAvailable(slug, exceptId),
+    enabled: slug !== "",
+    ...options,
+  });
+}
+
+/**
+ * One profile.
+ *
+ * Chrome that has to know a role — "is there an Admin link in this header?" — reads it here
+ * rather than from a server prop, because signing in is a client-side navigation and Next reuses
+ * shared layouts across those: a server-rendered answer would stay signed-out until the next full
+ * reload. It decides what is *drawn*; `requireAdmin()` on the server decides what is *reachable*.
+ */
+export function useProfile(
+  userId: string | null,
+  options?: Options<Profile | null>,
+): UseQueryResult<Profile | null, Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.profile.detail(userId ?? "anonymous"),
+    queryFn: () => (userId === null ? Promise.resolve(null) : api.getProfile(userId)),
     enabled: userId !== null,
     ...options,
   });

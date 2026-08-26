@@ -5,9 +5,17 @@
 
 -- Users ------------------------------------------------------------------------
 -- profiles rows are created by the handle_new_user trigger, so only auth.users is inserted.
+--
+-- The four token columns are set to '' rather than left to default, and that is not decoration:
+-- confirmation_token, recovery_token, email_change_token_new and email_change are nullable with
+-- no default, and GoTrue scans them into a Go `string`. A NULL there makes every password grant
+-- fail with "converting NULL to string is unsupported", surfaced to the browser as the far less
+-- helpful "Database error querying schema" — so a seeded user who looks perfect in psql simply
+-- cannot sign in.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
 )
 values
   ('00000000-0000-0000-0000-000000000000',
@@ -15,13 +23,15 @@ values
    'authenticated', 'authenticated', 'admin@movienight.test',
    crypt('movienight-dev', gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}',
-   '{"display_name":"Ada the Admin"}', now(), now()),
+   '{"display_name":"Ada the Admin"}', now(), now(),
+   '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000',
    'a0000000-0000-4000-8000-000000000002',
    'authenticated', 'authenticated', 'viewer@movienight.test',
    crypt('movienight-dev', gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}',
-   '{"display_name":"Vic the Viewer"}', now(), now())
+   '{"display_name":"Vic the Viewer"}', now(), now(),
+   '', '', '', '')
 on conflict (id) do nothing;
 
 -- Promotion happens out of band, exactly as it will in production: service role only.

@@ -47,6 +47,15 @@ minimumReleaseAgeExclude:
   - expo-splash-screen@57.0.8
   - expo@57.0.16
   - typescript-eslint@8.68.0
+  - "@supabase/cli-darwin-arm64@2.116.0-beta.10"
+  - "@supabase/cli-darwin-x64@2.116.0-beta.10"
+  - "@supabase/cli-linux-arm64-musl@2.116.0-beta.10"
+  - "@supabase/cli-linux-arm64@2.116.0-beta.10"
+  - "@supabase/cli-linux-x64-musl@2.116.0-beta.10"
+  - "@supabase/cli-linux-x64@2.116.0-beta.10"
+  - "@supabase/cli-windows-arm64@2.116.0-beta.10"
+  - "@supabase/cli-windows-x64@2.116.0-beta.10"
+  - supabase@2.116.0-beta.10
 
 onlyBuiltDependencies:
   - esbuild

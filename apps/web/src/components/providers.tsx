@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MovieNightProvider } from "@movienight/api";
+import { ToastProvider } from "@/components/ui/toast";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { Viewer } from "@/lib/viewer";
 
@@ -73,7 +74,9 @@ export function Providers({ viewer, children }: { viewer: Viewer | null; childre
   return (
     <QueryClientProvider client={queryClient}>
       <MovieNightProvider supabase={supabase}>
-        <ViewerContext.Provider value={currentViewer}>{children}</ViewerContext.Provider>
+        <ViewerContext.Provider value={currentViewer}>
+          <ToastProvider>{children}</ToastProvider>
+        </ViewerContext.Provider>
       </MovieNightProvider>
     </QueryClientProvider>
   );

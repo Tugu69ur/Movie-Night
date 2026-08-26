@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { filmSortSchema, type FilmSort } from "@movienight/types";
+import {
+  filmSortSchema,
+  filmStatusSchema,
+  slugSchema,
+  type FilmSort,
+  type FilmStatus,
+} from "@movienight/types";
 
 /**
  * Query strings are a boundary, so Zod parses them (CLAUDE.md rule 2).
@@ -38,4 +44,22 @@ export function readQuery(params: RawSearchParams): string {
  */
 export function readNext(params: RawSearchParams): string | null {
   return first(params.next) ?? null;
+}
+
+/**
+ * The admin films table's own filters.
+ *
+ * `status` and `category` fall back to `undefined` rather than to a value: "no filter" is a
+ * distinct state from "filtered to draft", and `.catch()` on an enum cannot express that — hence
+ * the optional wrapper rather than a plain `.catch("published")`.
+ */
+const statusFilterSchema = filmStatusSchema.optional().catch(undefined);
+const slugFilterSchema = slugSchema.optional().catch(undefined);
+
+export function readStatusFilter(params: RawSearchParams): FilmStatus | undefined {
+  return statusFilterSchema.parse(first(params.status));
+}
+
+export function readCategoryFilter(params: RawSearchParams): string | undefined {
+  return slugFilterSchema.parse(first(params.category));
 }

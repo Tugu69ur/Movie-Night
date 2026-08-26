@@ -333,4 +333,4 @@ export async function listFilmCategories(
   });
 }
 
-export { FILM_DETAIL_COLUMNS, FILM_SUMMARY_COLUMNS };
+export { FILM_DETAIL_COLUMNS, FILM_SUMMARY_COLUMNS, toSummaries };

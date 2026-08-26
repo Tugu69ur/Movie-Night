@@ -1,4 +1,7 @@
 import type {
+  AdminFilmRow,
+  AdminStats,
+  Bucket,
   Category,
   CategoryInput,
   CategoryUpdate,
@@ -12,6 +15,8 @@ import type {
   FilmUpdate,
   FilmViewInput,
   Paginated,
+  Profile,
+  Role,
   WatchProgress,
   WatchProgressInput,
 } from "@movienight/types";
@@ -22,6 +27,9 @@ import * as progress from "./progress";
 import * as favorites from "./favorites";
 import * as views from "./views";
 import * as admin from "./admin";
+import * as profiles from "./profiles";
+import * as storage from "./storage";
+import type { UploadedImage } from "./storage";
 
 /**
  * Everything the product can ask the database, bound to one caller-configured Supabase client.
@@ -66,6 +74,16 @@ export interface ApiClient {
   updateCategory(id: string, patch: CategoryUpdate): Promise<Category>;
   deleteCategory(id: string): Promise<void>;
   reorderCategories(categoryIds: readonly string[]): Promise<void>;
+
+  getProfile(userId: string): Promise<Profile | null>;
+  getRole(userId: string): Promise<Role | null>;
+
+  getAdminStats(): Promise<AdminStats>;
+  listAdminFilms(query?: FilmQuery): Promise<Paginated<AdminFilmRow>>;
+  isSlugAvailable(slug: string, exceptId?: string): Promise<boolean>;
+  isCategorySlugAvailable(slug: string, exceptId?: string): Promise<boolean>;
+  uploadImage(bucket: Bucket, path: string, file: Blob): Promise<UploadedImage>;
+  removeImage(bucket: Bucket, path: string): Promise<void>;
 }
 
 /** Binds every query and mutation to one client. */
@@ -105,5 +123,16 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
     updateCategory: (id, patch) => admin.updateCategory(supabase, id, patch),
     deleteCategory: (id) => admin.deleteCategory(supabase, id),
     reorderCategories: (categoryIds) => admin.reorderCategories(supabase, categoryIds),
+
+    getProfile: (userId) => profiles.getProfile(supabase, userId),
+    getRole: (userId) => profiles.getRole(supabase, userId),
+
+    getAdminStats: () => admin.getAdminStats(supabase),
+    listAdminFilms: (query) => admin.listAdminFilms(supabase, query),
+    isSlugAvailable: (slug, exceptId) => admin.isSlugAvailable(supabase, slug, exceptId),
+    isCategorySlugAvailable: (slug, exceptId) =>
+      admin.isCategorySlugAvailable(supabase, slug, exceptId),
+    uploadImage: (bucket, path, file) => storage.uploadImage(supabase, bucket, path, file),
+    removeImage: (bucket, path) => storage.removeImage(supabase, bucket, path),
   };
 }

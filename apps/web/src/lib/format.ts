@@ -34,3 +34,21 @@ export function metaLine(parts: Array<string | number | null | undefined>): stri
     .filter((part): part is string | number => part !== null && part !== undefined && part !== "")
     .join(" · ");
 }
+
+/**
+ * `"2026-08-25T13:52:00Z"` → `"25 Aug 2026"`.
+ *
+ * Fixed to en-GB and UTC so the server and the client render the same string. A date formatted
+ * in the visitor's zone hydrates differently from the one the server sent, and React replaces
+ * the node — which is how a table of timestamps starts flickering on every load.
+ */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}

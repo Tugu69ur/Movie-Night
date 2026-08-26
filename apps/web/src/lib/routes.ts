@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import type { FilmSort } from "@movienight/types";
+import type { FilmSort, FilmStatus } from "@movienight/types";
 
 /**
  * Every internal href the viewer builds, in one place.
@@ -11,6 +11,15 @@ import type { FilmSort } from "@movienight/types";
 const asRoute = (href: string): Route => href as Route;
 
 export interface CategoryQuery {
+  sort?: FilmSort;
+  page?: number;
+}
+
+/** The admin films table's filter state, as it travels in the URL. */
+export interface AdminFilmsQuery {
+  status?: FilmStatus;
+  category?: string;
+  q?: string;
   sort?: FilmSort;
   page?: number;
 }
@@ -34,6 +43,24 @@ export const routes = {
     const encoded = search.toString();
     return asRoute(encoded === "" ? "/search" : `/search?${encoded}`);
   },
+  admin: (): Route => asRoute("/admin"),
+  adminFilms: (query: AdminFilmsQuery = {}): Route => {
+    const search = new URLSearchParams();
+    if (query.status !== undefined) search.set("status", query.status);
+    if (query.category !== undefined && query.category !== "") {
+      search.set("category", query.category);
+    }
+    if (query.q !== undefined && query.q !== "") search.set("q", query.q);
+    if (query.sort !== undefined && query.sort !== "newest") search.set("sort", query.sort);
+    if (query.page !== undefined && query.page > 1) search.set("page", String(query.page));
+    const encoded = search.toString();
+    return asRoute(encoded === "" ? "/admin/films" : `/admin/films?${encoded}`);
+  },
+  adminFilmNew: (): Route => asRoute("/admin/films/new"),
+  adminFilmEdit: (id: string): Route => asRoute(`/admin/films/${encodeURIComponent(id)}/edit`),
+  adminCategories: (): Route => asRoute("/admin/categories"),
+  adminCategory: (id: string): Route => asRoute(`/admin/categories/${encodeURIComponent(id)}`),
+
   login: (next?: string): Route =>
     asRoute(next === undefined ? "/login" : `/login?next=${encodeURIComponent(next)}`),
   signup: (next?: string): Route =>

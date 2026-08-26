@@ -10,12 +10,21 @@ export { createApiClient, type ApiClient } from "./client";
 export { MovieNightProvider, useApi, type MovieNightProviderProps } from "./context";
 export { ApiError, isApiError, type ApiErrorCode } from "./errors";
 export { queryKeys, filmQueryKey } from "./keys";
-export { publicUrl } from "./storage";
+export {
+  publicUrl,
+  uploadImage,
+  removeImage,
+  objectPathFor,
+  IMAGE_MIME_TYPES,
+  MAX_IMAGE_BYTES,
+  type UploadedImage,
+} from "./storage";
 export { buildTsQuery } from "./search";
 export type { MovieNightClient } from "./supabase";
 
 export * from "./categories";
 export * from "./films";
+export * from "./profiles";
 export * from "./progress";
 export * from "./favorites";
 export * from "./views";

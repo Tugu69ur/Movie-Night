@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(16);
+select plan(18);
 
 -- Identities from supabase/seed.sql.
 \set admin_id  '''a0000000-0000-4000-8000-000000000001'''
@@ -76,11 +76,18 @@ select throws_ok(
   'a viewer cannot insert into films'
 );
 
-select throws_ok(
+-- A DELETE is filtered rather than rejected, exactly like the UPDATE below: films_admin_all is
+-- the only policy covering DELETE, so a non-admin matches no rows and Postgres reports DELETE 0.
+-- Expecting 42501 here asserted a behaviour Postgres does not have.
+select lives_ok(
   $$delete from public.films where slug = 'salt-flats'$$,
-  '42501',
-  null,
-  'a viewer cannot delete a film'
+  'a viewer DELETE on films does not raise'
+);
+
+select is(
+  (select count(*) from public.films where slug = 'salt-flats')::int,
+  1,
+  'and the film is still there'
 );
 
 -- An UPDATE is filtered rather than rejected: the policy removes the row from the update set.
@@ -103,7 +110,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  format($$update public.profiles set role = 'admin' where id = %s$$, :viewer_id),
+  format($$update public.profiles set role = 'admin' where id = %L$$, :viewer_id),
   '42501',
   null,
   'a viewer cannot promote themselves to admin'

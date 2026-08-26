@@ -92,6 +92,11 @@ function send(response, status, body, headers = {}) {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "*",
+    // Without this, a preflight only ever clears GET, HEAD and POST: those are CORS-safelisted
+    // methods, which the Fetch spec lets through when Access-Control-Allow-Methods is absent.
+    // PATCH and DELETE are not, so every browser-side update and delete failed as an opaque
+    // "TypeError: Failed to fetch". Nothing before the admin panel issued either from the client.
+    "access-control-allow-methods": "GET, HEAD, POST, PATCH, DELETE, OPTIONS",
     "access-control-expose-headers": "content-range, content-location",
     ...headers,
   });
@@ -199,7 +204,7 @@ async function handleRest(request, response, url) {
   }
 
   try {
-    if (request.method === "GET") {
+    if (request.method === "GET" || request.method === "HEAD") {
       const { rows, count } = await readAs(caller, async () => {
         const statement = buildSelect(table, url.searchParams);
         const result = await db.query(statement.text, statement.params);
@@ -218,6 +223,12 @@ async function handleRest(request, response, url) {
         const to = rows.length === 0 ? from : from + rows.length - 1;
         headers["content-range"] = `${from}-${to}/${count}`;
       }
+
+      // PostgREST answers HEAD with the headers and an empty body, which is the whole point of
+      // supabase-js's `head: true`: the count rides in `content-range` and no rows are sent. The
+      // dashboard's three film counts are the only caller, and without this they fell through to
+      // the write switch and came back as `unsupported method: HEAD`.
+      if (request.method === "HEAD") return send(response, 200, null, headers);
 
       // `single()` asks for one object rather than an array, and 406s when that is not what
       // the query produced. `maybeSingle()` no longer sets this header — it counts rows itself.

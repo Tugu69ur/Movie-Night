@@ -11,6 +11,7 @@ export * from "./profile";
 export * from "./auth";
 export * from "./category";
 export * from "./film";
+export * from "./admin";
 export * from "./progress";
 export * from "./favorite";
 export * from "./view";

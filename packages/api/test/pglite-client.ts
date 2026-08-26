@@ -56,7 +56,13 @@ create table auth.users (
   raw_app_meta_data  jsonb,
   raw_user_meta_data jsonb,
   created_at         timestamptz default now(),
-  updated_at         timestamptz default now()
+  updated_at         timestamptz default now(),
+  -- Present only so supabase/seed.sql applies unchanged; real GoTrue scans these into a Go
+  -- string and rejects NULL. Kept in step with the same block in scripts/lib/local-db.mjs.
+  confirmation_token     text default '',
+  recovery_token         text default '',
+  email_change_token_new text default '',
+  email_change           text default ''
 );
 
 create or replace function auth.uid() returns uuid

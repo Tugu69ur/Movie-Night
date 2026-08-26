@@ -5,18 +5,29 @@ import {
   filmDetailRowSchema,
   filmInputSchema,
   filmUpdateSchema,
+  type AdminFilmRow,
+  type AdminStats,
   type Category,
   type CategoryInput,
   type CategoryUpdate,
   type FilmDetail,
   type FilmInput,
+  type FilmQuery,
+  type FilmStatus,
   type FilmUpdate,
+  type Paginated,
 } from "@movienight/types";
 import { parseOrThrow } from "./parse";
 import { publicUrl } from "./storage";
-import { unwrap, unwrapVoid, type MovieNightClient } from "./supabase";
+import { unwrap, unwrapList, unwrapVoid, type MovieNightClient } from "./supabase";
 import { CATEGORY_COLUMNS } from "./categories";
-import { FILM_DETAIL_COLUMNS, listFilmCategories } from "./films";
+import {
+  FILM_DETAIL_COLUMNS,
+  FILM_SUMMARY_COLUMNS,
+  listFilmCategories,
+  listFilms,
+  toSummaries,
+} from "./films";
 
 /**
  * Admin mutations.
@@ -168,4 +179,160 @@ export async function reorderCategories(
 ): Promise<void> {
   const result = await supabase.rpc("reorder_categories", { p_category_ids: [...categoryIds] });
   unwrapVoid(result, "reorderCategories");
+}
+
+/**
+ * Whether a slug is free.
+ *
+ * The database has the unique constraint and it is what actually decides — this is the check that
+ * lets the form say so in an inline error instead of letting the save round-trip and come back as
+ * SQLSTATE 23505. `exceptId` is what makes an edit that leaves the slug alone still valid.
+ */
+export async function isSlugAvailable(
+  supabase: MovieNightClient,
+  slug: string,
+  exceptId?: string,
+): Promise<boolean> {
+  const context = `isSlugAvailable(${slug})`;
+  let builder = supabase.from("films").select("id").eq("slug", slug);
+  if (exceptId !== undefined) builder = builder.neq("id", exceptId);
+
+  const { rows } = unwrapList(await builder.limit(1), context);
+  return rows.length === 0;
+}
+
+/** Same question for categories, which have their own unique slug. */
+export async function isCategorySlugAvailable(
+  supabase: MovieNightClient,
+  slug: string,
+  exceptId?: string,
+): Promise<boolean> {
+  const context = `isCategorySlugAvailable(${slug})`;
+  let builder = supabase.from("categories").select("id").eq("slug", slug);
+  if (exceptId !== undefined) builder = builder.neq("id", exceptId);
+
+  const { rows } = unwrapList(await builder.limit(1), context);
+  return rows.length === 0;
+}
+
+/**
+ * The dashboard's numbers, in one round of parallel queries.
+ *
+ * The three counts are `head` requests: PostgREST reports the count in a header and sends no
+ * rows, so "how many drafts" costs a request but no payload. Every number here is what the
+ * *caller* may see — an admin session sees drafts because RLS lets it, and the same call from a
+ * viewer session would return the published-only truth rather than leaking a total.
+ */
+export async function getAdminStats(supabase: MovieNightClient): Promise<AdminStats> {
+  const context = "getAdminStats";
+
+  const countOf = async (status?: FilmStatus): Promise<number> => {
+    let builder = supabase.from("films").select("id", { count: "exact", head: true });
+    if (status !== undefined) builder = builder.eq("status", status);
+    const { count } = unwrapList(await builder, `${context} count(${status ?? "all"})`);
+    return count;
+  };
+
+  const [filmsTotal, filmsPublished, filmsDraft, categoryCount, top, recent] = await Promise.all([
+    countOf(),
+    countOf("published"),
+    countOf("draft"),
+    (async () => {
+      const result = await supabase.from("categories").select("id", { count: "exact", head: true });
+      return unwrapList(result, `${context} count(categories)`).count;
+    })(),
+    supabase
+      .from("films")
+      .select(FILM_SUMMARY_COLUMNS)
+      .order("view_count", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(5),
+    supabase
+      .from("films")
+      .select(FILM_SUMMARY_COLUMNS)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(5),
+  ]);
+
+  return {
+    filmsTotal,
+    filmsPublished,
+    filmsDraft,
+    categoriesTotal: categoryCount,
+    topByViews: toSummaries(supabase, unwrapList(top, `${context} top`).rows, `${context} top`),
+    recentlyAdded: toSummaries(
+      supabase,
+      unwrapList(recent, `${context} recent`).rows,
+      `${context} recent`,
+    ),
+  };
+}
+
+/**
+ * A page of the admin films table.
+ *
+ * Delegates every filter, sort and offset decision to `listFilms` rather than restating them:
+ * that function already owns the curated-sort special case, the `id` tiebreaker and the exact
+ * total, and a second copy of that logic here would drift the first time one of them changed.
+ *
+ * What it adds is two lookups for the page's ids — `updated_at`, and the category memberships —
+ * so the table costs three round trips regardless of page size, rather than one per row.
+ */
+export async function listAdminFilms(
+  supabase: MovieNightClient,
+  query: FilmQuery = {},
+): Promise<Paginated<AdminFilmRow>> {
+  const context = "listAdminFilms";
+  const page = await listFilms(supabase, query);
+  if (page.items.length === 0) return { ...page, items: [] };
+
+  const ids = page.items.map((film) => film.id);
+
+  const [timestamps, memberships] = await Promise.all([
+    supabase.from("films").select("id,updated_at").in("id", ids),
+    supabase.from("film_categories").select("film_id,category_id,position").in("film_id", ids),
+  ]);
+
+  const updatedById = new Map(
+    unwrapList(timestamps, `${context} timestamps`).rows.map((row) => {
+      const typed = row as { id: string; updated_at: string };
+      return [typed.id, typed.updated_at];
+    }),
+  );
+
+  const joinRows = unwrapList(memberships, `${context} memberships`).rows.map(
+    (row) => row as { film_id: string; category_id: string; position: number },
+  );
+
+  const categoriesById = new Map<string, Category>();
+  const categoryIds = [...new Set(joinRows.map((row) => row.category_id))];
+
+  if (categoryIds.length > 0) {
+    const result = await supabase.from("categories").select(CATEGORY_COLUMNS).in("id", categoryIds);
+    for (const row of unwrapList(result, `${context} categories`).rows) {
+      const category = toCategory(supabase, row, context);
+      categoriesById.set(category.id, category);
+    }
+  }
+
+  const byFilm = new Map<string, Category[]>();
+  for (const row of [...joinRows].sort((a, b) => a.position - b.position)) {
+    const category = categoriesById.get(row.category_id);
+    if (category === undefined) continue;
+    const existing = byFilm.get(row.film_id);
+    if (existing === undefined) byFilm.set(row.film_id, [category]);
+    else existing.push(category);
+  }
+
+  return {
+    ...page,
+    items: page.items.map((film) => ({
+      ...film,
+      // A row always has an `updated_at`; the fallback keeps the shape honest if the second
+      // query raced a delete rather than inventing a timestamp that looks real.
+      updated_at: updatedById.get(film.id) ?? film.published_at ?? new Date(0).toISOString(),
+      categories: byFilm.get(film.id) ?? [],
+    })),
+  };
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { readNext, readPage, readQuery, readSort } from "./search-params";
+import {
+  readCategoryFilter,
+  readNext,
+  readPage,
+  readQuery,
+  readSort,
+  readStatusFilter,
+} from "./search-params";
 
 describe("readPage", () => {
   it("reads a valid page", () => {
@@ -40,5 +47,27 @@ describe("readNext", () => {
   it("passes the raw value through — validation belongs to safeNext", () => {
     expect(readNext({ next: "/film/salt-flats" })).toBe("/film/salt-flats");
     expect(readNext({})).toBeNull();
+  });
+});
+
+describe("readStatusFilter", () => {
+  it("reads a valid status", () => {
+    expect(readStatusFilter({ status: "draft" })).toBe("draft");
+  });
+
+  it("is undefined — not a default status — when absent or nonsense", () => {
+    expect(readStatusFilter({})).toBeUndefined();
+    expect(readStatusFilter({ status: "banana" })).toBeUndefined();
+  });
+});
+
+describe("readCategoryFilter", () => {
+  it("reads a slug", () => {
+    expect(readCategoryFilter({ category: "drama" })).toBe("drama");
+  });
+
+  it("rejects anything that is not slug-shaped rather than passing it to PostgREST", () => {
+    expect(readCategoryFilter({ category: "Not A Slug!" })).toBeUndefined();
+    expect(readCategoryFilter({})).toBeUndefined();
   });
 });
