@@ -24,6 +24,8 @@ export const queryKeys = {
     detail: (slug: string) => [...queryKeys.films.all(), "detail", slug] as const,
     byId: (id: string) => [...queryKeys.films.all(), "byId", id] as const,
     featured: (limit: number) => [...queryKeys.films.all(), "featured", limit] as const,
+    related: (filmId: string, limit: number) =>
+      [...queryKeys.films.all(), "related", filmId, limit] as const,
     categoriesOf: (filmId: string) => [...queryKeys.films.all(), "categories", filmId] as const,
   },
 

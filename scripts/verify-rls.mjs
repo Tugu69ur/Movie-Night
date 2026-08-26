@@ -177,6 +177,56 @@ async function main() {
     `${before.rows[0].n} -> ${after.rows[0].n}`,
   );
 
+  // The Phase 6 rules. Both are enforced in the database because a client-side guard is one
+  // devtools call away from being bypassed, and view_count is what the catalogue sorts by.
+  const countOf = async () =>
+    (await db.query("select view_count::int as n from public.films where slug = 'the-last-tram'"))
+      .rows[0].n;
+
+  const beforeShort = await countOf();
+  await db.query(
+    `select public.record_film_view(
+       (select id from public.films where slug = 'the-last-tram'), 'sess-short', 29)`,
+  );
+  record(
+    "a watch under 30 seconds does not count as a view",
+    (await countOf()) === beforeShort,
+    `29s watched, count stayed at ${beforeShort}`,
+  );
+
+  const beforeRepeat = await countOf();
+  await db.query(
+    `select public.record_film_view(
+       (select id from public.films where slug = 'the-last-tram'), 'sess-2', 120)`,
+  );
+  record(
+    "a second report from the same session does not count twice",
+    (await countOf()) === beforeRepeat,
+    `sess-2 already counted, count stayed at ${beforeRepeat}`,
+  );
+
+  const longest = await db.query(
+    `select watched_seconds::int as n from public.film_views
+      where session_id = 'sess-2'
+        and film_id = (select id from public.films where slug = 'the-last-tram')`,
+  );
+  record(
+    "the repeat report keeps the longer watch time",
+    longest.rows.length === 1 && longest.rows[0].n === 120,
+    `one row, watched_seconds now ${longest.rows[0]?.n}`,
+  );
+
+  const beforeOther = await countOf();
+  await db.query(
+    `select public.record_film_view(
+       (select id from public.films where slug = 'the-last-tram'), 'sess-3', 45)`,
+  );
+  record(
+    "a different session does count again",
+    (await countOf()) === beforeOther + 1,
+    `${beforeOther} -> ${await countOf()}`,
+  );
+
   const profiles = await db.query(
     "select count(*)::int as n from public.profiles where role = 'viewer'",
   );

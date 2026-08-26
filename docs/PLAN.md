@@ -3,9 +3,11 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0–5 complete — monorepo and CI, database with proven RLS, the shared Zod types
-plus the typed data client, the web viewer, the web admin panel, and the Expo mobile viewer.
-**Phase 6 (search, resume, favorites, view counting, Mux) is next.**
+**Status:** Phases 0–6 complete except the Mux provider — monorepo and CI, database with proven
+RLS, the shared Zod types plus the typed data client, the web viewer, the web admin panel, the
+Expo mobile viewer, and Phase 6's favorites, related films, continue-watching bounds and
+server-enforced view counting. **`MuxVideoProvider` has slipped to Phase 7 per §9 item 6: there
+are no credentials yet, so the stub provider stays wired.** Phase 7 is next.
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -789,7 +791,12 @@ supplies obvious placeholders pointed at `placeholder.supabase.co`. No secret is
    30-second + session-id rule and Phase 7 rate limiting reduce it to noise; it will never be an
    analytics-grade number.
 6. **Mux costs real money from Phase 6.** Credentials need to exist by then, or Phase 6 ships with
-   the stub provider still wired and Mux slips to Phase 7.
+   the stub provider still wired and Mux slips to Phase 7. **This is what happened.** No Mux
+   account exists, so `StubVideoProvider` remains the only implementation and every film plays the
+   same public test stream. Sign-up is free and needs no card; the free tier (100k delivery
+   minutes a month, a $20 monthly credit) covers this catalogue many times over, so the blocker is
+   a decision rather than a budget. Swapping it in is one file per app — `apps/web/src/lib/video.ts`
+   and `apps/mobile/lib/video.ts` are the only modules allowed to name an implementation.
 7. **`service_role` holds no DML or SELECT grant on any `public` table** — only
    `REFERENCES`/`TRIGGER`/`TRUNCATE`. The migrations grant to `anon` and `authenticated` only, and
    Supabase no longer auto-exposes new tables to the Data API roles. Promoting an admin "with the

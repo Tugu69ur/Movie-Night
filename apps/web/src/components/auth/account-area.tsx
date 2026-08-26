@@ -40,6 +40,12 @@ export function AccountArea() {
 
   return (
     <div className="flex items-center gap-3">
+      <Link
+        href={routes.favorites()}
+        className="text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+      >
+        Favourites
+      </Link>
       <span className="hidden text-sm text-ink-muted sm:inline">
         <span className="sr-only">Signed in as </span>
         {viewerLabel(viewer.email)}

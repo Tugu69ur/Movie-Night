@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(18);
+select plan(22);
 
 -- Identities from supabase/seed.sql.
 \set admin_id  '''a0000000-0000-4000-8000-000000000001'''
@@ -159,6 +159,51 @@ select is(
   (select count(*) from public.films where status = 'draft')::int,
   2,
   'an admin can read the two draft films'
+);
+
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Phase 6 view counting: 30 seconds, and once per session.
+--
+-- Enforced in record_film_view() rather than the player, because a client-side guard is one
+-- devtools call away and view_count is what the catalogue sorts by.
+-- ---------------------------------------------------------------------------
+set local role anon;
+
+select is(
+  (select public.view_threshold_seconds()),
+  30,
+  'the view threshold is 30 seconds'
+);
+
+select public.record_film_view(
+  (select id from public.films where slug = 'the-last-tram'), 'pgtap-short', 29
+);
+
+select is(
+  (select count(*) from public.film_views where session_id = 'pgtap-short')::int,
+  0,
+  'a watch under 30 seconds records no view at all'
+);
+
+select public.record_film_view(
+  (select id from public.films where slug = 'the-last-tram'), 'pgtap-session', 60
+);
+select public.record_film_view(
+  (select id from public.films where slug = 'the-last-tram'), 'pgtap-session', 140
+);
+
+select is(
+  (select count(*) from public.film_views where session_id = 'pgtap-session')::int,
+  1,
+  'a session counts once however many times it reports'
+);
+
+select is(
+  (select watched_seconds from public.film_views where session_id = 'pgtap-session'),
+  140,
+  'the repeat report keeps the longer watch time'
 );
 
 reset role;

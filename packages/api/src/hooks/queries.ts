@@ -70,6 +70,21 @@ export function useFeaturedFilms(
   });
 }
 
+/** Other films in the same categories. Disabled until there is a film id to ask about. */
+export function useRelatedFilms(
+  filmId: string | null,
+  limit = 6,
+  options?: Options<FilmSummary[]>,
+): UseQueryResult<FilmSummary[], Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.films.related(filmId ?? "none", limit),
+    queryFn: () => (filmId === null ? Promise.resolve([]) : api.getRelatedFilms(filmId, limit)),
+    enabled: filmId !== null,
+    ...options,
+  });
+}
+
 export function useFilm(
   slug: string,
   options?: Options<FilmDetail | null>,

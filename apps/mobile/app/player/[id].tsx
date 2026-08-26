@@ -3,9 +3,16 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFilmById, useSaveWatchProgress, useWatchProgress } from "@movienight/api";
+import {
+  useFilmById,
+  useRecordFilmView,
+  useSaveWatchProgress,
+  useWatchProgress,
+  VIEW_THRESHOLD_SECONDS,
+} from "@movienight/api";
 import { ErrorState, LoadingState } from "@/components/screen-state";
 import { useViewer } from "@/lib/session";
+import { getSessionId } from "@/lib/session-id";
 import { playbackUrlFor } from "@/lib/video";
 
 /** How often a playing film writes its position back. Matches the web player. */
@@ -29,6 +36,13 @@ export default function PlayerScreen() {
   const film = useFilmById(id);
   const progress = useWatchProgress(viewer?.id ?? null, id, { enabled: viewer !== null });
   const saveProgress = useSaveWatchProgress(viewer?.id ?? "");
+
+  // Anonymous viewers watch by design, so anonymous viewers register views. The database
+  // re-checks the 30 seconds and the once-per-session rule; nothing here is trusted.
+  const recordView = useRecordFilmView();
+  const { mutate: reportView } = recordView;
+  const watched = useRef(0);
+  const reported = useRef(false);
 
   const url = film.data === null || film.data === undefined ? null : playbackUrlFor(film.data);
   const resumeAt = progress.data?.position_seconds ?? 0;
@@ -62,6 +76,16 @@ export default function PlayerScreen() {
    * The player is created before `useWatchProgress` has answered, so the setup callback above
    * only catches the case where it was already cached. This is the cold path.
    */
+  /**
+   * The last position and duration the player reported while it was alive.
+   *
+   * `useVideoPlayer` releases the native player during unmount, and reading `currentTime` or
+   * `duration` off a released shared object throws — "Cannot use shared object that was already
+   * released", which surfaces as a red screen every time a viewer leaves a film. So the flush on
+   * the way out uses what was last observed rather than asking the corpse.
+   */
+  const lastKnown = useRef({ position: 0, duration: 0 });
+
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current || resumeAt <= 0 || player === null) return;
@@ -72,20 +96,44 @@ export default function PlayerScreen() {
   useEffect(() => {
     if (player === null) return;
 
+    const observe = () => {
+      lastKnown.current = { position: player.currentTime, duration: player.duration };
+    };
+
     const timer = setInterval(() => {
-      if (player.playing) saveRef.current(player.currentTime, false);
+      if (!player.playing) return;
+      observe();
+      saveRef.current(player.currentTime, false);
     }, SAVE_EVERY_MS);
+
+    // Playback accumulates in its own, faster tick: a view is earned by watching, not by
+    // seeking, so this counts elapsed wall time while the player reports itself playing rather
+    // than differencing `currentTime`, which a scrub would inflate.
+    const viewTimer = setInterval(() => {
+      if (!player.playing) return;
+      observe();
+      watched.current += 1;
+      if (reported.current || watched.current < VIEW_THRESHOLD_SECONDS) return;
+      reported.current = true;
+      reportView({
+        film_id: id,
+        session_id: getSessionId(),
+        watched_seconds: Math.floor(watched.current),
+      });
+    }, 1000);
 
     return () => {
       clearInterval(timer);
+      clearInterval(viewTimer);
       // One last write on the way out, which is the one that actually makes "resume" work: a
-      // viewer who leaves eight seconds after the last tick would otherwise lose them.
-      const duration = player.duration;
-      const position = player.currentTime;
+      // viewer who leaves eight seconds after the last tick would otherwise lose them. Read from
+      // `lastKnown` rather than the player: by now it may already be released. Nor is there a
+      // `pause()` here — releasing the player stops playback, and calling into it would throw
+      // for the same reason.
+      const { position, duration } = lastKnown.current;
       saveRef.current(position, duration > 0 && position / duration >= 0.95);
-      player.pause();
     };
-  }, [player]);
+  }, [player, id, reportView]);
 
   if (film.isPending) return <LoadingState label="Loading film" />;
   if (film.error !== null) {

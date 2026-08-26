@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSaveWatchProgress } from "@movienight/api";
+import { useRecordFilmView, useSaveWatchProgress, VIEW_THRESHOLD_SECONDS } from "@movienight/api";
 import { PlayGlyph } from "@/components/film/film-card";
 import { useViewer } from "@/components/providers";
 import { cn } from "@/lib/cn";
+import { getSessionId } from "@/lib/session-id";
 
 /** How often playback position is written back, in seconds of media time. */
 const SAVE_INTERVAL_SECONDS = 10;
@@ -45,6 +46,15 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
   // fires without a viewer, so the empty id is never sent anywhere.
   const saveProgress = useSaveWatchProgress(viewer?.id ?? "");
   const { mutate } = saveProgress;
+
+  // View counting is anonymous-friendly: anyone may watch, so anyone may register a view. The
+  // database re-checks the 30 seconds and the once-per-session rule, so nothing here is trusted.
+  const recordView = useRecordFilmView();
+  const { mutate: reportView } = recordView;
+
+  /** Seconds of actual playback this mount has seen, and whether it has been reported. */
+  const watched = useRef(0);
+  const reported = useRef(false);
 
   /** The last position written, so a paused player does not re-send the same second forever. */
   const lastSaved = useRef(startAt);
@@ -145,6 +155,44 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
       if (video.currentTime > 0 && !video.ended) save(video.currentTime, false);
     };
   }, [save, viewer]);
+
+  // ── view counting ───────────────────────────────────────────────────────────
+  //
+  // Separate from watch progress because it applies to everyone: anonymous visitors watch by
+  // design (docs/PLAN.md §1), so they register views too. Progress is the thing an account buys.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video === null) return;
+
+    let last = video.currentTime;
+
+    const onTimeUpdate = () => {
+      const delta = video.currentTime - last;
+      last = video.currentTime;
+
+      // Only forward, only small steps: a seek produces a jump, and counting it would let
+      // anyone earn a view by dragging the scrubber. This measures playback, not position.
+      if (delta <= 0 || delta > 2) return;
+      watched.current += delta;
+
+      if (reported.current || watched.current < VIEW_THRESHOLD_SECONDS) return;
+
+      const sessionId = getSessionId();
+      if (sessionId === null) return;
+
+      // Once per mount. The database enforces once per session across mounts and tabs, and
+      // re-checks the threshold, so this flag is a courtesy to the network rather than the rule.
+      reported.current = true;
+      reportView({
+        film_id: filmId,
+        session_id: sessionId,
+        watched_seconds: Math.floor(watched.current),
+      });
+    };
+
+    video.addEventListener("timeupdate", onTimeUpdate);
+    return () => video.removeEventListener("timeupdate", onTimeUpdate);
+  }, [filmId, reportView]);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-card bg-black">

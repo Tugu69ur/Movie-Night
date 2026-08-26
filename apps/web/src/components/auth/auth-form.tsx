@@ -87,7 +87,11 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    // `method="post"` matters even though nothing serves a POST here. Submitting before React
+    // has hydrated falls back to a native submit, and a form with no method defaults to GET —
+    // which puts the password in the query string, the address bar and browser history. POST
+    // fails harmlessly instead.
+    <form onSubmit={onSubmit} method="post" noValidate className="flex flex-col gap-5">
       <Field
         id={emailId}
         name="email"

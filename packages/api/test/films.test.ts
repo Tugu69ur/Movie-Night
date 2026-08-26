@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestClient, ADMIN_ID, VIEWER_ID, type TestClient } from "./pglite-client";
-import { getFeaturedFilms, getFilmBySlug, listFilms } from "../src/films";
+import { getFeaturedFilms, getFilmBySlug, getRelatedFilms, listFilms } from "../src/films";
 import { isApiError } from "../src/errors";
 
 /**
@@ -315,5 +315,101 @@ describe("as a signed-in viewer and as an admin", () => {
     } finally {
       await client.actAs("anon");
     }
+  });
+});
+
+/**
+ * Phase 6 acceptance: every sort correct at page 2 and beyond.
+ *
+ * The failure this guards against is specific. Offset pagination re-runs the query per page, so
+ * any sort whose key ties across rows can return the same film on two pages and drop another
+ * entirely — the row order within a tie is not stable between queries unless something breaks
+ * it. Every sort therefore carries an `id` tiebreaker (docs/PLAN.md §8.4), and this is what
+ * proves it: walking a list in small pages must reconstruct exactly the list fetched whole.
+ *
+ * `most_viewed` and `curated` are the ones that matter most — view counts collide readily, and
+ * the seed gives several films the same `position`.
+ */
+describe("listFilms — page 2 and beyond, per sort", () => {
+  const CASES = [
+    { sort: "newest" as const, query: {} },
+    { sort: "oldest" as const, query: {} },
+    { sort: "title_asc" as const, query: {} },
+    { sort: "most_viewed" as const, query: {} },
+    // Curated only means anything inside a category, and refuses to run without one.
+    { sort: "curated" as const, query: { categorySlug: "drama" } },
+  ];
+
+  for (const { sort, query } of CASES) {
+    it(`${sort} paginates without dropping or repeating a film`, async () => {
+      const whole = await listFilms(client.supabase, { ...query, sort, pageSize: 100 });
+      const expected = slugs(whole);
+
+      // Two per page, so a twelve-film list is six pages: enough that a wrong offset or an
+      // unstable tie shows up rather than hiding inside a single page.
+      const pageSize = 2;
+      const collected: string[] = [];
+      for (let page = 1; page <= Math.ceil(expected.length / pageSize); page += 1) {
+        const slice = await listFilms(client.supabase, { ...query, sort, page, pageSize });
+        expect(slice.page).toBe(page);
+        collected.push(...slugs(slice));
+      }
+
+      expect(collected).toEqual(expected);
+      expect(new Set(collected).size).toBe(expected.length);
+    });
+  }
+
+  it("reports the same total on every page, so the pager cannot disagree with itself", async () => {
+    for (let page = 1; page <= 6; page += 1) {
+      const slice = await listFilms(client.supabase, { sort: "most_viewed", page, pageSize: 2 });
+      expect(slice.total).toBe(12);
+      expect(slice.pageCount).toBe(6);
+      expect(slice.hasMore).toBe(page < 6);
+    }
+  });
+});
+
+describe("getRelatedFilms", () => {
+  it("suggests films sharing a category, never the film itself", async () => {
+    const tram = await getFilmBySlug(client.supabase, "the-last-tram");
+    expect(tram).not.toBeNull();
+
+    const related = await getRelatedFilms(client.supabase, tram?.id ?? "");
+
+    expect(related.length).toBeGreaterThan(0);
+    expect(related.map((film) => film.slug)).not.toContain("the-last-tram");
+
+    // Drama's other published members. The draft in that category must not surface as a
+    // recommendation — RLS filters the query, so this is a policy result, not a fixture.
+    for (const film of related) {
+      expect(film.status).toBe("published");
+    }
+  });
+
+  it("ranks by view count, with a stable tiebreaker", async () => {
+    const tram = await getFilmBySlug(client.supabase, "the-last-tram");
+    const related = await getRelatedFilms(client.supabase, tram?.id ?? "");
+
+    const counts = related.map((film) => film.view_count);
+    expect([...counts].sort((a, b) => b - a)).toEqual(counts);
+
+    // Asked twice, answered identically — the property offset pagination depends on.
+    const again = await getRelatedFilms(client.supabase, tram?.id ?? "");
+    expect(again.map((film) => film.id)).toEqual(related.map((film) => film.id));
+  });
+
+  it("honours the limit", async () => {
+    const tram = await getFilmBySlug(client.supabase, "the-last-tram");
+    const related = await getRelatedFilms(client.supabase, tram?.id ?? "", 2);
+
+    expect(related).toHaveLength(2);
+  });
+
+  it("returns nothing for a film in no category, rather than dressing up popular films", async () => {
+    // A uuid that matches no film has no memberships, which is the same code path.
+    const related = await getRelatedFilms(client.supabase, "00000000-0000-0000-0000-000000000000");
+
+    expect(related).toEqual([]);
   });
 });

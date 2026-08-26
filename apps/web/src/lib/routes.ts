@@ -61,6 +61,8 @@ export const routes = {
   adminCategories: (): Route => asRoute("/admin/categories"),
   adminCategory: (id: string): Route => asRoute(`/admin/categories/${encodeURIComponent(id)}`),
 
+  favorites: (): Route => asRoute("/favorites"),
+
   login: (next?: string): Route =>
     asRoute(next === undefined ? "/login" : `/login?next=${encodeURIComponent(next)}`),
   signup: (next?: string): Route =>

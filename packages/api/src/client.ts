@@ -48,6 +48,7 @@ export interface ApiClient {
 
   listFilms(query?: FilmQuery): Promise<Paginated<FilmSummary>>;
   getFeaturedFilms(limit?: number): Promise<FilmSummary[]>;
+  getRelatedFilms(filmId: string, limit?: number): Promise<FilmSummary[]>;
   getFilmBySlug(slug: string): Promise<FilmDetail | null>;
   getFilmById(id: string): Promise<FilmDetail | null>;
   listFilmCategories(filmId: string): Promise<Category[]>;
@@ -98,6 +99,7 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
 
     listFilms: (query) => films.listFilms(supabase, query),
     getFeaturedFilms: (limit) => films.getFeaturedFilms(supabase, limit),
+    getRelatedFilms: (filmId, limit) => films.getRelatedFilms(supabase, filmId, limit),
     getFilmBySlug: (slug) => films.getFilmBySlug(supabase, slug),
     getFilmById: (id) => films.getFilmById(supabase, id),
     listFilmCategories: (filmId) => films.listFilmCategories(supabase, filmId),

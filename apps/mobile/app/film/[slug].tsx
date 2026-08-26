@@ -1,7 +1,14 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useFilm, useIsFavorited, useToggleFavorite, useWatchProgress } from "@movienight/api";
+import {
+  useFilm,
+  useIsFavorited,
+  useRelatedFilms,
+  useToggleFavorite,
+  useWatchProgress,
+} from "@movienight/api";
 import { formatCount, formatRuntime, formatTimecode, metaLine } from "@movienight/format";
+import { FilmRail } from "@/components/film-rail";
 import { Poster } from "@/components/poster";
 import { ErrorState, LoadingState } from "@/components/screen-state";
 import { useViewer } from "@/lib/session";
@@ -25,6 +32,7 @@ export default function FilmScreen() {
     enabled: viewer !== null && film.data !== undefined,
   });
   const toggleFavorite = useToggleFavorite(viewer?.id ?? "");
+  const related = useRelatedFilms(film.data?.id ?? null, 12);
 
   if (film.isPending) return <LoadingState />;
   if (film.error !== null) {
@@ -142,6 +150,8 @@ export default function FilmScreen() {
             ))}
           </View>
         )}
+
+        <FilmRail title="More like this" films={related.data ?? []} />
       </ScrollView>
     </>
   );

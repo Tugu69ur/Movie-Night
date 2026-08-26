@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FilmPlayer } from "@/components/player/film-player";
 import { Poster } from "@/components/film/poster";
+import { FavoriteButton } from "@/components/film/favorite-button";
+import { FilmCard } from "@/components/film/film-card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
 import { buttonClasses } from "@/components/ui/button";
@@ -48,6 +51,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
   // Where this viewer left off. Anonymous viewers watch from the start — progress is one of the
   // two things an account buys (docs/PLAN.md §1).
   const progress = viewer === null ? null : await api.getWatchProgress(viewer.id, film.id);
+  const related = await api.getRelatedFilms(film.id, 5);
   const playbackUrl = playbackUrlFor(film);
 
   return (
@@ -78,6 +82,10 @@ export default async function FilmPage({ params }: FilmPageProps) {
               `${formatCount(film.view_count)} views`,
             ])}
           </p>
+
+          <div className="mt-6">
+            <FavoriteButton filmId={film.id} title={film.title} />
+          </div>
 
           {film.categories.length > 0 ? (
             <ul className="mt-6 flex flex-wrap gap-2">
@@ -123,6 +131,19 @@ export default async function FilmPage({ params }: FilmPageProps) {
           </div>
         </aside>
       </Container>
+
+      {related.length > 0 ? (
+        <Container className="mt-20">
+          <SectionHeading title="More like this" />
+          <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
+            {related.map((other) => (
+              <li key={other.id}>
+                <FilmCard film={other} />
+              </li>
+            ))}
+          </ul>
+        </Container>
+      ) : null}
     </article>
   );
 }

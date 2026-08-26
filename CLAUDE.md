@@ -171,7 +171,7 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
 
 ## Current state
 
-**Phases 0–5 complete.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
+**Phases 0–6 complete, bar the Mux provider.** Monorepo, tooling and CI scaffolded. Schema, RLS, triggers, RPCs, storage
 buckets and seed are checked in as migrations; the pgTAP suite passes 18/18 against real Postgres
 and `pnpm db:verify` proves the same policies against PGlite. `packages/types` holds every Zod schema;
 `packages/api` holds `createApiClient`, the query and mutation functions, `queryKeys`, the TanStack
@@ -191,14 +191,24 @@ over `search_vector`, film detail with a favourite toggle and resume-aware play,
 history screens, a sign-in modal, and `movienight://` deep links. Tokens live in
 `expo-secure-store`. Verified on an Android emulator; iOS is unverifiable on this Windows host.
 
-140 unit tests pass (58 api, 7 types, 10 format, 55 web, 10 mobile) plus 31 Playwright specs —
-the viewer acceptance path, axe on three public pages **and all four admin surfaces**, the three
-responsive widths, the signed-in resume round trip, the non-admin redirect, and the film and
-category write paths end to end.
+Phase 6 added favourites end to end on both platforms, related films on both detail screens,
+the 5–95% continue-watching bounds as shared tested rules, and view counting enforced in the
+database: `record_film_view()` ignores anything under thirty seconds and a partial unique index
+holds a session to one view per film.
 
-**Phase 6 (search, resume, favorites, view counting, Mux) is next.**
+150 unit tests pass (68 api, 7 types, 10 format, 55 web, 10 mobile) plus 34 Playwright specs and
+19/19 `pnpm db:verify` proofs — the viewer acceptance path, axe on three public pages **and all
+four admin surfaces**, the three responsive widths, the signed-in resume round trip, the
+non-admin redirect, the film and category write paths, favourites end to end, and thirty seconds
+of real playback registering exactly one view.
 
-Things Phase 6 inherits and should not relitigate:
+**`MuxVideoProvider` is the one Phase 6 item not built** — there are no credentials, so
+`StubVideoProvider` stays wired and every film plays the same public test stream (`docs/PLAN.md`
+§9 item 6). Swapping it in is one file per app; nothing else changes.
+
+**Phase 7 (hardening and deploy) is next.**
+
+Things Phase 7 inherits and should not relitigate:
 
 - **Search already uses `films.search_vector`**, not `ILIKE` (`docs/PLAN.md` §8.7). The last term
   gets a `:*` prefix, so search-as-you-type works.

@@ -334,3 +334,65 @@ export async function listFilmCategories(
 }
 
 export { FILM_DETAIL_COLUMNS, FILM_SUMMARY_COLUMNS, toSummaries };
+
+/**
+ * Other films worth watching next: same categories, never this one.
+ *
+ * Two queries rather than a join, for the same reason `listAdminFilms` uses two — PostgREST's
+ * embedded resources cannot express "films sharing any of these categories, ranked" without an
+ * awkward filter, and two indexed lookups are cheaper to reason about than one clever one.
+ *
+ * Ranked by view count so the suggestion is the well-watched neighbour rather than whichever row
+ * came back first, with the usual `id` tiebreaker so page order is stable (§8.4). RLS filters the
+ * second query, so a draft never surfaces as a recommendation.
+ */
+export async function getRelatedFilms(
+  supabase: MovieNightClient,
+  filmId: string,
+  limit = 6,
+): Promise<FilmSummary[]> {
+  const context = `getRelatedFilms(${filmId})`;
+
+  const memberships = await supabase
+    .from("film_categories")
+    .select("category_id")
+    .eq("film_id", filmId);
+
+  const categoryIds = [
+    ...new Set(
+      unwrapList(memberships, `${context} categories`).rows.map(
+        (row) => (row as { category_id: string }).category_id,
+      ),
+    ),
+  ];
+
+  // A film in no category has no neighbours. Falling back to "anything popular" would dress an
+  // absence of information up as a recommendation.
+  if (categoryIds.length === 0) return [];
+
+  const siblings = await supabase
+    .from("film_categories")
+    .select("film_id")
+    .in("category_id", categoryIds);
+
+  const siblingIds = [
+    ...new Set(
+      unwrapList(siblings, `${context} siblings`).rows.map(
+        (row) => (row as { film_id: string }).film_id,
+      ),
+    ),
+  ].filter((id) => id !== filmId);
+
+  if (siblingIds.length === 0) return [];
+
+  const result = await supabase
+    .from("films")
+    .select(FILM_SUMMARY_COLUMNS)
+    .in("id", siblingIds)
+    .order("view_count", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(limit);
+
+  const { rows } = unwrapList(result, context);
+  return toSummaries(supabase, rows, context);
+}
