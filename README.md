@@ -292,12 +292,67 @@ The SEO 91 on home is one audit: Next 15 streams metadata, so on a page that ope
 boundary the `<title>` and `<meta name="description">` arrive after `</head>` and React hoists
 them client-side. Crawlers that execute JavaScript see them; Lighthouse's DOM check does not.
 
+## Video
+
+Every film records which provider owns its ids in `films.video_provider`, so the two can be mixed in
+one catalogue. `stub` (the default) plays a public test stream and stores no bytes. `bunny` uploads to
+Bunny Stream and plays its HLS.
+
+To enable Bunny, add these to `apps/web/.env.local`:
+
+```bash
+VIDEO_PROVIDER=bunny
+BUNNY_API_KEY=...          # bunny.net → Stream → library → API key (full access)
+BUNNY_READ_ONLY_KEY=...    # the same page's read-only key; this signs webhooks
+BUNNY_LIBRARY_ID=...       # digits only
+# NEXT_PUBLIC_BUNNY_CDN_BASE_URL=...  # only if the library has its own pull zone
+```
+
+Then point the library's **webhook URL** at `https://<your-app>/api/video/webhook`. Without it a film
+sits at `processing` until the admin form's own poll happens to see it finish; with it the film becomes
+playable on its own, which is what you want for a batch uploaded from a script.
+
+### One video, from the admin
+
+`/admin/films/new` accepts `.mp4`, `.mov` and `.webm` up to 2 GiB. The browser uploads straight to
+Bunny in resumable 5 MiB chunks; the server only signs the destination.
+
+### A whole folder
+
+```bash
+pnpm seed:video                       # %LOCALAPPDATA%\CapCut\Videos by default
+pnpm seed:video -- --dir "D:\clips"
+pnpm seed:video -- --posters          # also grabs a frame for the poster (needs ffmpeg)
+pnpm seed:video -- --dry-run          # list what it would do, upload nothing
+pnpm seed:video -- --force            # re-upload films that are already `ready`
+```
+
+It creates a film per video file, keyed on the filename. A film that is already `ready` is skipped,
+and one left in `processing` or `errored` — which is what an interrupted run leaves behind — is
+uploaded again, so re-running the command is how you recover.
+
+**Videos that fail to play in a browser are almost always a codec problem, not an upload problem.**
+CapCut exports at 4K/60 in HEVC or ProRes, which Chrome and Safari on many platforms will not decode
+in an `<video>` tag. Bunny transcodes to HLS correctly either way, but re-encode first if you want a
+smaller file and a predictable result:
+
+```bash
+ffmpeg -i input.mov -c:v libx264 -crf 21 -preset slow -c:a aac -b:a 160k \
+       -pix_fmt yuv420p -movflags +faststart output.mp4
+```
+
+`-pix_fmt yuv420p` and `-movflags +faststart` are the two that matter: without the first, older
+hardware decodes the H.264 in software or not at all; without the second the browser cannot start
+playing until the whole file has arrived. Shutter Encoder and HandBrake do the same thing with a
+graphical interface if you would rather not use a command line.
+
 ## Known limitations
 
-- **`StubVideoProvider` is still the only video provider.** There is no Mux account, so every film
-  plays the same public test stream. `apps/web/src/lib/video.ts` and `apps/mobile/lib/video.ts` are
-  the only modules allowed to name an implementation; swapping in Mux is one file per app
-  (`docs/PLAN.md` §9 item 6).
+- **Bunny is opt-in and untested against a live account.** The provider, its webhook verification and
+  the TUS uploader are unit-tested against fixtures, but no Bunny credentials have been run through
+  this deployment yet, so the first real upload is still the first thing to prove. `apps/web/src/lib/video.ts`,
+  `apps/web/src/lib/video.server.ts` and `apps/mobile/lib/video.ts` are the only modules allowed to
+  name an implementation.
 - **The seeded key art is generated, not photographic.** `pnpm seed:artwork` draws a typographic
   title card per film rather than leaving the buckets empty (§9 item 8). Real posters go in
   through the admin film form's uploader, which overwrites them.

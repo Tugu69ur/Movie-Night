@@ -44,9 +44,16 @@ import { VideoUploadField, type VideoValue } from "./video-upload-field";
 export function FilmForm({
   categories,
   film,
+  videoProvider = "stub",
 }: {
   categories: readonly Category[];
   film?: FilmDetail;
+  /**
+   * Which provider this deployment uploads through, read on the server and passed down because a
+   * Client Component cannot read `process.env`. It decides the upload field's copy and what a new
+   * film's `video_provider` starts as; an existing film keeps whatever it was uploaded with.
+   */
+  videoProvider?: FilmInput["video_provider"];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -84,7 +91,7 @@ export function FilmForm({
     formState: { errors, isSubmitting },
   } = useForm<FilmInput>({
     resolver: zodResolver(filmInputSchema),
-    defaultValues: film === undefined ? BLANK : toFormValues(film),
+    defaultValues: film === undefined ? blank(videoProvider) : toFormValues(film),
   });
 
   const title = watch("title");
@@ -308,10 +315,17 @@ export function FilmForm({
           <VideoUploadField
             slug={slug}
             value={video}
+            provider={videoProvider}
             onChange={(next) => {
               setValue("video_asset_id", next.assetId, { shouldDirty: true });
               setValue("playback_id", next.playbackId, { shouldDirty: true });
               setValue("video_status", next.status, { shouldDirty: true });
+              // The provider is recorded per film, so a catalogue can hold films uploaded through
+              // different providers at once. It changes only when a video is actually attached —
+              // touching a draft's provider on its own would rewrite a row that was never touched.
+              if (next.assetId !== null && next.provider !== undefined) {
+                setValue("video_provider", next.provider, { shouldDirty: true });
+              }
             }}
           />
         </div>
@@ -365,27 +379,29 @@ export function FilmForm({
 }
 
 /** A new film starts as a free, unlisted draft — publishing is always a deliberate second act. */
-const BLANK: FilmInput = {
-  title: "",
-  slug: "",
-  synopsis: null,
-  runtime_seconds: null,
-  release_year: null,
-  director: null,
-  cast_members: [],
-  language: null,
-  poster_path: null,
-  backdrop_path: null,
-  video_provider: "stub",
-  video_asset_id: null,
-  playback_id: null,
-  trailer_asset_id: null,
-  trailer_playback_id: null,
-  video_status: "processing",
-  status: "draft",
-  access_level: "free",
-  is_featured: false,
-};
+function blank(videoProvider: FilmInput["video_provider"]): FilmInput {
+  return {
+    title: "",
+    slug: "",
+    synopsis: null,
+    runtime_seconds: null,
+    release_year: null,
+    director: null,
+    cast_members: [],
+    language: null,
+    poster_path: null,
+    backdrop_path: null,
+    video_provider: videoProvider,
+    video_asset_id: null,
+    playback_id: null,
+    trailer_asset_id: null,
+    trailer_playback_id: null,
+    video_status: "processing",
+    status: "draft",
+    access_level: "free",
+    is_featured: false,
+  };
+}
 
 function toFormValues(film: FilmDetail): FilmInput {
   return {

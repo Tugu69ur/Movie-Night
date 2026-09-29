@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FilmForm } from "@/components/admin/film-form";
 import { StatusPill } from "@/components/admin/status-pill";
 import { requireAdmin } from "@/lib/admin";
+import { getConfiguredVideoProvider } from "@/lib/video.server";
 import { formatCount, formatDate } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
@@ -43,7 +44,11 @@ export default async function EditFilmPage({ params }: EditFilmPageProps) {
           )}
         </p>
       </header>
-      <FilmForm categories={categories} film={film} />
+      <FilmForm
+        categories={categories}
+        film={film}
+        videoProvider={getConfiguredVideoProvider()}
+      />
     </div>
   );
 }

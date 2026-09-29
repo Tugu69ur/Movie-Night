@@ -8,18 +8,18 @@ decisions change — it is the contract, not a snapshot.
 
 ## Stack
 
-| Layer             | Choice                                                              | Pinned                                          |
-| ----------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
-| Monorepo          | pnpm workspaces + Turborepo                                         | turbo 2.10.11                                   |
-| `apps/web`        | Next.js App Router, TS strict, Tailwind, shadcn/ui                  | next 15.5.23, react 19.2.3, tailwind 4.3.3      |
-| `apps/mobile`     | Expo + expo-router, TS strict, NativeWind                           | expo 57.0.16, nativewind 4.2.6, tailwind 3.4.19 |
-| `packages/types`  | Zod schemas — single source of truth, types **inferred**            | zod 4.4.3                                       |
-| `packages/api`    | Typed data client + TanStack Query hooks, shared                    | @tanstack/react-query 5.102.3                   |
-| `packages/format` | Display formatting shared by both apps — no React, no host runtime  | —                                               |
-| `packages/config` | Shared tsconfig, eslint, prettier                                   | typescript 5.9.3                                |
-| Backend           | Supabase — Postgres, Auth, Storage, RLS                             | supabase-js 2.112.4, ssr 0.12.5                 |
-| Video             | HLS behind `VideoProvider`. Stub through Phase 5, Mux from Phase 6. | —                                               |
-| Tests             | Vitest + RTL (web), Jest + RNTL (mobile), Playwright, pgTAP         | vitest 4.1.11, playwright 1.62.1                |
+| Layer             | Choice                                                                              | Pinned                                          |
+| ----------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Monorepo          | pnpm workspaces + Turborepo                                                         | turbo 2.10.11                                   |
+| `apps/web`        | Next.js App Router, TS strict, Tailwind, shadcn/ui                                  | next 15.5.23, react 19.2.3, tailwind 4.3.3      |
+| `apps/mobile`     | Expo + expo-router, TS strict, NativeWind                                           | expo 57.0.16, nativewind 4.2.6, tailwind 3.4.19 |
+| `packages/types`  | Zod schemas — single source of truth, types **inferred**                            | zod 4.4.3                                       |
+| `packages/api`    | Typed data client + TanStack Query hooks, shared                                    | @tanstack/react-query 5.102.3                   |
+| `packages/format` | Display formatting shared by both apps — no React, no host runtime                  | —                                               |
+| `packages/config` | Shared tsconfig, eslint, prettier                                                   | typescript 5.9.3                                |
+| Backend           | Supabase — Postgres, Auth, Storage, RLS                                             | supabase-js 2.112.4, ssr 0.12.5                 |
+| Video             | HLS behind `VideoProvider`. Stub default; Bunny Stream when `VIDEO_PROVIDER=bunny`. | —                                               |
+| Tests             | Vitest + RTL (web), Jest + RNTL (mobile), Playwright, pgTAP                         | vitest 4.1.11, playwright 1.62.1                |
 
 Three pins deliberately trail "latest". **Next 15.5.23** — latest is 16.3.2, but the brief fixed
 Next 15. **TypeScript 5.9.3** — latest is 7.0.2, the native port, held back for toolchain
@@ -136,7 +136,7 @@ pnpm --filter mobile ios | android | start
 - Components are named exports; files are `kebab-case.tsx`.
 - **Every internal href comes from `apps/web/src/lib/routes.ts`.** `typedRoutes` cannot check a path assembled with a query string at runtime, so exactly one file asserts `as Route` and a renamed route breaks four functions instead of thirty call sites. `safeNext()` there is the only thing allowed to decide a `?next=` is safe to follow.
 - **Query strings are parsed with Zod and always `.catch()`.** `?page=banana` is a bad link, not an exceptional condition; `apps/web/src/lib/search-params.ts` answers it with page 1. Loud rejection is for data we produced.
-- **`apps/web/src/lib/video.ts` is the only module that may name a `VideoProvider` implementation.** Pages, the player and the Phase 4 upload form ask for the interface. Phase 6's Mux swap happens there and nowhere else.
+- **`apps/web/src/lib/video.ts` is the only client module that may name a `VideoProvider` implementation**, and `apps/web/src/lib/video.server.ts` the only server-side one. Pages, the player and the upload form ask for the interface. Both resolve a row's provider from `films.video_provider`, so a film uploaded through Bunny plays from Bunny and a stub film still plays the test stream — the swap is per-film and neither app's UI knows which is which.
 - The session is server-rendered into `Providers` and then kept in client state. Signing in is a client-side navigation and Next reuses shared layouts across those, so the account area and the home rails read `useViewer()` rather than a server prop.
 - Commits are conventional, scoped by workspace: `feat(web):`, `feat(mobile):`, `feat(db):`, `chore:`.
 
@@ -174,10 +174,35 @@ odejs`). pnpm is installed with `npm i -g pnpm@11` into the user prefix instead.
   counting bug in the dashboard. Anything those specs create is left out of every category, never
   featured, and — for categories — created inactive, so it stays invisible to the viewer and
   accessibility specs running against the same database in other workers.
+- **The Bunny webhook body must be read as `request.text()` and verified before any parsing.** Bunny
+  signs the exact bytes it sent, so `await request.json()` followed by a re-serialisation changes
+  whitespace and key order and every signature stops matching — the handler then 401s on a delivery
+  Bunny considers successful. Most framework examples of this route get it wrong.
+- **`VideoProvider.verifyWebhook` is synchronous, and that is why `sha256.ts` exists.** Changing it to
+  `async` would redesign an interface that is not up for redesign, and the only built-in that is
+  both sync and available is none: `globalThis.crypto.subtle` is promise-based. So HMAC-SHA256 is
+  hand-rolled in `packages/api/src/video/sha256.ts` and checked against RFC 4231 vectors. In it, the
+  round constants are written into a buffer by hand rather than read from a `Uint32Array` — a typed
+  array stores each value in the platform's byte order while the algorithm specifies big-endian, so
+  `getUint32(0, false)` over `new Uint32Array([0x428a2f98])` returns `0x982f8a42` and every digest
+  is wrong in a way that looks like an arithmetic bug rather than an endianness one.
+- **Bunny authenticates with an `AccessKey` header, not `Authorization: Bearer`.** Its `204` responses
+  carry no body, so `response.json()` on them throws `SyntaxError: Unexpected end of JSON input` —
+  `deleteAsset` treats a 204 as success without reading it.
+- **The TUS signature is only needed to _create_ the upload, and it expires (one hour by default).**
+  `/api/video/upload` returns it already signed and the browser replays it on the creation POST; the
+  many PATCHes that follow need only `Tus-Resumable` and `Upload-Offset`. An upload that starts within
+  the window is fine however long it runs, but a `location` from an expired signature 403s on the
+  first PATCH with a message that says nothing about expiry.
+- **`films.video_provider` is per-film, not per-deployment.** A `bunny` film and a `stub` film coexist
+  in one catalogue; both apps read the column per row. The `('stub','mux')` CHECK became
+  `('stub','bunny')` in `20260827120000_video_provider_bunny.sql`, which drops and recreates the
+  constraint rather than editing the original migration, and `packages/types/src/enums.test.ts` proves
+  the two lists still agree.
 
 ## Current state
 
-**Phases 0–7 complete, bar the Mux provider.** Monorepo, tooling and CI scaffolded. Schema, RLS,
+**Phases 0–7 complete, with Bunny Stream as the real provider.** Monorepo, tooling and CI scaffolded. Schema, RLS,
 triggers, RPCs, storage buckets and seed are checked in as migrations; the pgTAP suite passes
 28/28 against real Postgres and `pnpm db:verify` proves the same properties (25 assertions)
 against PGlite. `packages/types` holds every Zod schema; `packages/api` holds `createApiClient`,
@@ -223,9 +248,12 @@ Lighthouse (`pnpm perf`, production build on the fixture): home 92/100/100/91, c
 art — Chrome excludes the fixture's low-entropy SVG placeholders from LCP candidacy, so locally
 the largest paint is a paragraph of text (`docs/PLAN.md` §9 item 8).
 
-**`MuxVideoProvider` is the one thing not built** — there are no credentials, so
-`StubVideoProvider` stays wired and every film plays the same public test stream (`docs/PLAN.md`
-§9 item 6). Swapping it in is one file per app; nothing else changes.
+**`BunnyVideoProvider` is built and wired; whether it is _enabled_ is an env decision.** With
+`VIDEO_PROVIDER` unset — the default, and what CI and every `.env.example` ship — `StubVideoProvider`
+stays selected and every film plays the same public test stream. Set `VIDEO_PROVIDER=bunny` with the
+four `BUNNY_*` values and uploads go browser → Bunny over TUS with the admin route only minting the
+signature, and the Bunny webhook is what moves a film from `processing` to `ready` once the form is
+closed. `pnpm seed:video` is the bulk path for a folder of files.
 
 **Everything the plan called for is delivered except the deployed staging URL**, which needs a
 Supabase project and a Vercel account only you can create. `README.md` has the steps.

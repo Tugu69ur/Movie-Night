@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FilmForm } from "@/components/admin/film-form";
 import { requireAdmin } from "@/lib/admin";
+import { getConfiguredVideoProvider } from "@/lib/video.server";
 
 export const metadata: Metadata = { title: "New film" };
 
@@ -16,7 +17,7 @@ export default async function NewFilmPage() {
           Saved as a draft until you publish it. Nothing here is visible to viewers before then.
         </p>
       </header>
-      <FilmForm categories={categories} />
+      <FilmForm categories={categories} videoProvider={getConfiguredVideoProvider()} />
     </div>
   );
 }

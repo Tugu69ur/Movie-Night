@@ -37,3 +37,28 @@ export async function requireAdmin(): Promise<AdminContext> {
 
   return { api, viewer: { id: data.user.id, email: data.user.email ?? null } };
 }
+
+export type AdminAuthorisation = { ok: true; api: ApiClient } | { ok: false; status: 401 | 403 };
+
+/**
+ * The same two questions as `requireAdmin`, asked of a route handler.
+ *
+ * `requireAdmin` cannot be reused here because it answers with `redirect()`, and a 307 out of a
+ * `fetch` is a body the caller has to guess the meaning of. A route handler owes its caller a
+ * status code, so this returns one.
+ *
+ * Same caveat as above, and it is the whole point: RLS is what stops a non-admin writing a film
+ * row. What this stops is a non-admin spending Bunny's bandwidth asking what state an upload is in.
+ */
+export async function authoriseAdminRequest(): Promise<AdminAuthorisation> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+
+  // 401 rather than 403 for "who are you": an expired session is a client problem it can fix.
+  if (error !== null || data.user === null) return { ok: false, status: 401 };
+
+  const api = createApiClient(supabase);
+  if ((await api.getRole(data.user.id)) !== "admin") return { ok: false, status: 403 };
+
+  return { ok: true, api };
+}

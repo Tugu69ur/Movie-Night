@@ -24,9 +24,27 @@ export interface CreateUploadInput {
   reference?: string;
 }
 
+/** How the browser is expected to move the bytes to `uploadUrl`. */
+export type UploadProtocol = "put" | "tus";
+
 export interface DirectUpload {
   uploadUrl: string;
   assetId: string;
+  /**
+   * Which protocol `uploadUrl` speaks. Resumable chunked TUS is the default for large files; a
+   * single `PUT` is all a provider with no resumable endpoint needs. The upload field branches on
+   * this rather than on the provider name, so a second resumable provider needs no change here.
+   */
+  protocol?: UploadProtocol;
+  /**
+   * Headers to send on the upload request.
+   *
+   * These must be *signatures*, never secrets: the provider mints them server-side and the browser
+   * replays them. A header that grants standing access does not belong in this object.
+   */
+  headers?: Record<string, string>;
+  /** TUS `Upload-Metadata` fields. Ignored when `protocol` is `put`. */
+  metadata?: Record<string, string>;
 }
 
 /** A normalised provider webhook. `null` from `verifyWebhook` means "not ours, or not authentic". */

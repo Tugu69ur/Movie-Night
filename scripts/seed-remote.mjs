@@ -38,7 +38,7 @@ const ansi = {
   reset: "[0m",
 };
 
-const LOCAL_URL = "http://127.0.0.1:54321";
+const LOCAL_URL = "http://127.0.0.1:54329";
 const LOCAL_SERVICE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
   "eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0." +
@@ -79,8 +79,19 @@ if (adminPassword.length < 12) {
 }
 
 const sourceUrl = process.env.SOURCE_SUPABASE_URL ?? LOCAL_URL;
+// Host comparison, not string equality — `127.0.0.1:54329` and `localhost:54329` are the same
+// server, and the second form would otherwise be read as a hosted project and demand a key that
+// does not exist. See the same helper in `seed-artwork.mjs` and `bulk-upload-videos.mjs`.
+const isLocalSource = (() => {
+  try {
+    const host = new URL(sourceUrl).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
+  } catch {
+    return false;
+  }
+})();
 const sourceKey =
-  process.env.SOURCE_SERVICE_ROLE_KEY ?? (sourceUrl === LOCAL_URL ? LOCAL_SERVICE_KEY : undefined);
+  process.env.SOURCE_SERVICE_ROLE_KEY ?? (isLocalSource ? LOCAL_SERVICE_KEY : undefined);
 
 if (sourceKey === undefined) fail("SOURCE_SERVICE_ROLE_KEY is required for a non-local source.");
 

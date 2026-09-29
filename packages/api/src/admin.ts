@@ -16,7 +16,9 @@ import {
   type FilmStatus,
   type FilmUpdate,
   type Paginated,
+  type VideoStatus,
 } from "@movienight/types";
+import { ApiError } from "./errors";
 import { parseOrThrow } from "./parse";
 import { publicUrl } from "./storage";
 import { unwrap, unwrapList, unwrapVoid, type MovieNightClient } from "./supabase";
@@ -86,6 +88,40 @@ export async function updateFilm(
 
 export async function deleteFilm(supabase: MovieNightClient, id: string): Promise<void> {
   unwrapVoid(await supabase.from("films").delete().eq("id", id), `deleteFilm(${id})`);
+}
+
+/**
+ * Records a video provider's verdict on a film, keyed by the asset id the row already holds.
+ *
+ * The one write that does not come from an admin form. A webhook has no session, so this runs on
+ * the service role, and the asset id is the only thing tying the two sides together — which is why
+ * the upload form writes `video_asset_id` the moment the bytes are on their way and not when the
+ * encode finishes.
+ *
+ * Returns how many rows moved rather than throwing when nothing matched. A webhook arrives for
+ * every video in the library, including ones uploaded through Bunny's own dashboard, and "no film
+ * here has that asset" is the expected answer for those. An error would make Bunny retry forever.
+ */
+export async function recordVideoEvent(
+  supabase: MovieNightClient,
+  event: { assetId: string; status: VideoStatus; playbackId: string | null },
+): Promise<number> {
+  const context = `recordVideoEvent(${event.assetId})`;
+  const patch = {
+    video_status: event.status,
+    // A null playback id is a correction, not a no-op: a film that failed to encode must not keep
+    // a manifest id pointing at a rendition Bunny never produced.
+    playback_id: event.playbackId,
+  };
+
+  const result = await supabase
+    .from("films")
+    .update(patch)
+    .eq("video_asset_id", event.assetId)
+    .select("id");
+
+  if (result.error !== null) throw ApiError.fromPostgrest(result.error, context);
+  return result.data?.length ?? 0;
 }
 
 /**

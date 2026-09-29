@@ -34,8 +34,15 @@ export * from "./hooks";
 export type {
   CreateUploadInput,
   DirectUpload,
+  UploadProtocol,
   VideoAsset,
   VideoProvider,
   WebhookEvent,
 } from "./video/provider";
 export { createStubVideoProvider, type StubVideoProviderOptions } from "./video/stub";
+export {
+  createBunnyVideoProvider,
+  BUNNY_VIDEO_MIME_TYPES,
+  MAX_VIDEO_BYTES,
+  type BunnyVideoProviderOptions,
+} from "./video/bunny";

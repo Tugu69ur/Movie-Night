@@ -79,11 +79,18 @@ function callerOf(request) {
   if (token === null) return { role: "anon", userId: null };
 
   const claims = readJwt(token);
-  if (claims === null || typeof claims.sub !== "string") return { role: "anon", userId: null };
+  if (claims === null) return { role: "anon", userId: null };
   if (typeof claims.exp === "number" && claims.exp * 1000 < Date.now()) {
     return { role: "anon", userId: null, expired: true };
   }
-  return { role: "authenticated", userId: claims.sub };
+
+  // `sub` is deliberately not required. A service-role key is a machine identity and carries no
+  // user: the local demo JWT is `{"iss","role","exp"}` with no `sub` at all, so demanding one here
+  // silently downgraded every service-role call to `anon` and RLS refused the write. `role` is the
+  // claim that actually decides access, and `sub` only ever names a human to act as.
+  const userId = typeof claims.sub === "string" ? claims.sub : null;
+  const role = claims.role === "service_role" ? "service_role" : "authenticated";
+  return { role, userId };
 }
 
 function send(response, status, body, headers = {}) {
@@ -518,18 +525,131 @@ function posterSvg(path) {
 </svg>`;
 }
 
-function handleStorage(response, url) {
-  const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/public/".length));
-  const [, ...rest] = path.split("/");
-  if (rest.length === 0) return send(response, 404, { message: "not found" });
+/**
+ * Objects that were genuinely uploaded, keyed `${bucket}/${path}`.
+ *
+ * The fixture's read path synthesises artwork for any path it is asked for, which is what keeps the
+ * seeded catalogue legible — but it is a lie about what exists, and `pnpm seed:artwork` discovered
+ * that the hard way: every one of its 24 uploads failed with "no route for
+ * /storage/v1/object/posters/…". A documented command that cannot run against the default local
+ * backend is a bug, not a known limitation, so the write side is here too.
+ *
+ * In memory, on purpose. It has to survive nothing: `pnpm db:reset` is the reset for this stack, and
+ * a fixture that wrote to disk would leave a `posters/` tree behind that outlives the database and
+ * makes the next reset look like it half-worked.
+ */
+const storedObjects = new Map();
 
-  response.writeHead(200, {
-    "content-type": "image/svg+xml; charset=utf-8",
+function objectKey(bucket, path) {
+  return `${bucket}/${path}`;
+}
+
+/** A byte-exact reply. `send` is for the JSON envelope; this is for image bytes. */
+function sendBytes(response, status, body, contentType) {
+  response.writeHead(status, {
+    "content-type": contentType,
+    "content-length": body.length,
     "cache-control": "public, max-age=3600",
     "access-control-allow-origin": "*",
   });
-  response.end(posterSvg(rest.join("/")));
+  if (response.req.method === "HEAD") response.end();
+  else response.end(body);
 }
+
+/**
+ * A stored object if one was uploaded, otherwise a generated card.
+ *
+ * The fallback is why the 13 seeded films render art with nothing in the buckets. It only applies
+ * to paths nothing has written, so a real upload always wins.
+ */
+function handleStorage(response, url) {
+  const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/public/".length));
+  const [, bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+
+  const stored = storedObjects.get(objectKey(bucket, rest.join("/")));
+  if (stored !== undefined) return sendBytes(response, 200, stored.body, stored.contentType);
+
+  return sendBytes(
+    response,
+    200,
+    Buffer.from(posterSvg(rest.join("/")), "utf8"),
+    "image/svg+xml; charset=utf-8",
+  );
+}
+
+/**
+ * `GET /storage/v1/object/list/{bucket}?prefix=…`
+ *
+ * `seed-artwork.mjs` calls this to decide whether a file is already there before uploading, so an
+ * empty list is a legitimate answer that must not be an error — without it every run re-uploads
+ * 24 files and `--force` stops meaning anything.
+ */
+function handleStorageList(response, url) {
+  const bucket = decodeURIComponent(url.pathname.slice("/storage/v1/object/list/".length));
+  const prefix = url.searchParams.get("prefix") ?? "";
+
+  const entries = [];
+  for (const [key, value] of storedObjects) {
+    const [entryBucket, entryPath] = [key.slice(0, key.indexOf("/")), key.slice(key.indexOf("/") + 1)];
+    if (entryBucket !== bucket || !entryPath.startsWith(prefix)) continue;
+    entries.push({
+      name: entryPath.slice(prefix.length),
+      id: key,
+      bucket_id: bucket,
+      updated_at: value.uploadedAt,
+      created_at: value.uploadedAt,
+      last_accessed_at: value.uploadedAt,
+      metadata: { mimetype: value.contentType, size: value.body.length, cacheControl: "3600" },
+    });
+  }
+
+  // Directories, as the real listing returns them, so a client walking a prefix sees folders too.
+  const folders = new Set();
+  for (const entry of entries) {
+    const slash = entry.name.indexOf("/");
+    if (slash !== -1) folders.add(entry.name.slice(0, slash));
+  }
+  for (const folder of folders) {
+    entries.push({ name: folder, id: null, bucket_id: bucket, metadata: { mimetype: null, size: 0 } });
+  }
+
+  return send(response, 200, entries);
+}
+
+/** `POST|PUT /storage/v1/object/{bucket}/{path}` — `x-upsert: true` overwrites, otherwise it 409s. */
+async function handleStorageWrite(request, response, url) {
+  const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
+  const [, bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+
+  const objectPath = rest.join("/");
+  const key = objectKey(bucket, objectPath);
+  if (request.headers["x-upsert"] !== "true" && storedObjects.has(key)) {
+    return send(response, 409, { message: "The resource already exists", error: "Duplicate" });
+  }
+
+  const body = await readBody(request);
+  const contentType = String(request.headers["content-type"] ?? "application/octet-stream");
+  storedObjects.set(key, { body, contentType, uploadedAt: new Date().toISOString() });
+
+  return send(response, 200, { Key: objectPath, Path: objectPath });
+}
+
+/** `DELETE /storage/v1/object/{bucket}/{path}` — removes the object and any parent folders. */
+function handleStorageDelete(response, url) {
+  const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
+  const [, bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+
+  const objectPath = rest.join("/");
+  const key = objectKey(bucket, objectPath);
+  const existed = storedObjects.delete(key);
+  if (!existed) return send(response, 404, { message: "The resource does not exist" });
+
+  return send(response, 200, { message: "Successfully deleted" });
+}
+
 
 // ── server ─────────────────────────────────────────────────────────────────────
 
@@ -542,6 +662,13 @@ const server = createServer((request, response) => {
   if (url.pathname.startsWith("/rest/v1/")) return void handleRest(request, response, url);
   if (url.pathname.startsWith("/auth/v1")) return void handleAuth(request, response, url);
   if (url.pathname.startsWith("/storage/v1/object/public/")) return handleStorage(response, url);
+  if (url.pathname.startsWith("/storage/v1/object/list/")) return handleStorageList(response, url);
+  if (url.pathname.startsWith("/storage/v1/object/")) {
+    if (request.method === "DELETE") return handleStorageDelete(response, url);
+    if (request.method === "POST" || request.method === "PUT") {
+      return void handleStorageWrite(request, response, url);
+    }
+  }
 
   return send(response, 404, { message: `no route for ${url.pathname}` });
 });

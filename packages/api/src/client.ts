@@ -17,6 +17,7 @@ import type {
   Paginated,
   Profile,
   Role,
+  VideoStatus,
   WatchProgress,
   WatchProgressInput,
 } from "@movienight/types";
@@ -67,6 +68,11 @@ export interface ApiClient {
   createFilm(input: FilmInput): Promise<FilmDetail>;
   updateFilm(id: string, patch: FilmUpdate): Promise<FilmDetail>;
   deleteFilm(id: string): Promise<void>;
+  recordVideoEvent(event: {
+    assetId: string;
+    status: VideoStatus;
+    playbackId: string | null;
+  }): Promise<number>;
   setFilmCategories(
     filmId: string,
     assignments: ReadonlyArray<{ categoryId: string; position?: number }>,
@@ -119,6 +125,7 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
     createFilm: (input) => admin.createFilm(supabase, input),
     updateFilm: (id, patch) => admin.updateFilm(supabase, id, patch),
     deleteFilm: (id) => admin.deleteFilm(supabase, id),
+    recordVideoEvent: (event) => admin.recordVideoEvent(supabase, event),
     setFilmCategories: (filmId, assignments) =>
       admin.setFilmCategories(supabase, filmId, assignments),
     reorderFilmsInCategory: (categoryId, filmIds) =>

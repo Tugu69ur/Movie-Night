@@ -31,17 +31,34 @@ const ansi = {
   reset: "[0m",
 };
 
-/** The CLI's fixed local demo keys. Identical on every machine, and not secrets. */
-const LOCAL_URL = "http://127.0.0.1:54321";
+/** `scripts/fixture-server.mjs`'s default port, which is what `pnpm dev:fixture` binds. */
+const LOCAL_URL = "http://127.0.0.1:54329";
 const LOCAL_SERVICE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
   "eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0." +
   "EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU";
 
+/**
+ * Is this the local stack?
+ *
+ * Host comparison, not string equality: `127.0.0.1:54329` and `localhost:54329` are one server, and
+ * an equality test reads the second as a hosted project — which then demands a service-role key
+ * that does not exist and fails with a message pointing at a dashboard. The fixture and the
+ * Supabase CLI differ in port, so neither is the only accepted answer.
+ */
+function isLocal(target) {
+  try {
+    const host = new URL(target).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
 const force = process.argv.includes("--force");
 const url = process.env.SUPABASE_URL ?? LOCAL_URL;
 const serviceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ?? (url === LOCAL_URL ? LOCAL_SERVICE_KEY : undefined);
+  process.env.SUPABASE_SERVICE_ROLE_KEY ?? (isLocal(url) ? LOCAL_SERVICE_KEY : undefined);
 
 if (serviceKey === undefined) {
   console.error(

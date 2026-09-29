@@ -10,7 +10,7 @@ import { z } from "zod";
 export const roleSchema = z.enum(["viewer", "admin"]);
 export const filmStatusSchema = z.enum(["draft", "published"]);
 export const videoStatusSchema = z.enum(["processing", "ready", "errored"]);
-export const videoProviderSchema = z.enum(["stub", "mux"]);
+export const videoProviderSchema = z.enum(["stub", "bunny"]);
 export const accessLevelSchema = z.enum(["free", "members", "paid"]);
 
 /**

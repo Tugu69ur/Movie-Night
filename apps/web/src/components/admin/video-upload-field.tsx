@@ -1,39 +1,48 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { describeError } from "@movienight/api";
-import type { VideoStatus } from "@movienight/types";
+import { describeError, MAX_VIDEO_BYTES } from "@movienight/api";
+import { videoProviderSchema, type VideoStatus } from "@movienight/types";
 import { Button } from "@/components/ui/button";
-import { getVideoProvider } from "@/lib/video";
 import { Field } from "./field";
+import { fetchVideoStatus, requestDirectUpload } from "@/lib/video-api";
+import { uploadWithPut, uploadWithTus } from "@/lib/tus-upload";
 
 export interface VideoValue {
   assetId: string | null;
   playbackId: string | null;
   status: VideoStatus;
+  /** Which provider produced these ids. Defaults to the row's existing value. */
+  provider?: ReturnType<typeof videoProviderSchema.parse>;
 }
 
 /**
  * Attaches a video to a film.
  *
- * The bytes go browser → provider and never touch the Next.js server (CLAUDE.md rule 6): the
- * provider hands back a direct-upload URL, the browser PUTs to it, and only the resulting ids are
- * saved on the row.
+ * The bytes go browser → provider and never touch the Next.js server (CLAUDE.md rule 6). The only
+ * thing that travels through the server is a *signature* — `/api/video/upload` mints a Bunny TUS
+ * grant that expires in a day and carries no standing access, and the browser replays it. That is
+ * why this component no longer calls `provider.createDirectUpload` itself: the method needs a
+ * credential, and a credential in a Client Component is a credential in a network tab.
  *
- * The stub provider is the one case that cannot do that. Its upload URL is deliberately
- * unroutable — "there is nowhere for the bytes to go, which is the one thing this stub cannot
- * pretend about" — so PUTting to it would fail by design and look like a bug. The stub path
- * therefore records the asset id and polls, and says plainly on screen that nothing was
- * transferred. When Mux lands in Phase 6, `lib/video.ts` returns a different provider and the
- * real branch below is the one that runs, unchanged.
+ * So the flow is three steps, and the middle one is the file:
+ *
+ *   ask the route handler where to put it → TUS the bytes to Bunny → poll until it is transcoded
+ *
+ * The poll is bounded rather than open-ended. A film that never settles is a provider problem, and
+ * a form that polls forever is how a tab ends up making requests all afternoon. A film saved as a
+ * draft picks its status up later from the webhook, which is the path that works with this tab
+ * closed.
  */
 export function VideoUploadField({
   slug,
   value,
+  provider = "stub",
   onChange,
 }: {
   slug: string;
   value: VideoValue;
+  provider?: ReturnType<typeof videoProviderSchema.parse>;
   onChange: (next: VideoValue) => void;
 }) {
   const id = useId();
@@ -41,8 +50,7 @@ export function VideoUploadField({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
-  const provider = getVideoProvider();
-  const isStub = provider.name === "stub";
+  const [polling, setPolling] = useState(false);
 
   const attach = async (file: File) => {
     setError(undefined);
@@ -50,37 +58,59 @@ export function VideoUploadField({
     setProgress(null);
 
     try {
-      const upload = await provider.createDirectUpload({
-        reference: slug === "" ? undefined : slug,
-        corsOrigin: window.location.origin,
-      });
-
-      if (!isStub) {
-        await putWithProgress(upload.uploadUrl, file, setProgress);
+      if (file.size > MAX_VIDEO_BYTES) {
+        throw new Error(
+          `That file is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_VIDEO_BYTES)}.`,
+        );
       }
 
-      onChange({ assetId: upload.assetId, playbackId: null, status: "processing" });
+      const upload = await requestDirectUpload(slug);
 
+      const send =
+        upload.protocol === "tus"
+          ? (onProgress: (bytes: number, total: number) => void) =>
+              uploadWithTus(upload, file, ({ bytesSent, bytesTotal }) => {
+                onProgress(bytesSent, bytesTotal);
+              })
+          : (onProgress: (bytes: number, total: number) => void) =>
+              uploadWithPut(upload, file, ({ bytesSent, bytesTotal }) => {
+                onProgress(bytesSent, bytesTotal);
+              });
+
+      await send((bytesSent, bytesTotal) => {
+        setProgress(bytesTotal === 0 ? 0 : (bytesSent / bytesTotal) * 100);
+      });
+
+      // Written before the poll, and not after: the asset id is how a webhook, a later page load
+      // and this form all find the same video, and a row saved mid-encode is the normal case. The
+      // provider rides along here rather than waiting for the poll, because a film saved while the
+      // encode is still running would otherwise be a Bunny asset id on a row claiming `stub` — a
+      // film nothing can ever play, and one the webhook has no way to repair.
+      onChange({ assetId: upload.assetId, playbackId: null, status: "processing", provider });
+
+      setProgress(null);
+      setPolling(true);
       const asset = await pollUntilSettled(upload.assetId);
-      onChange({ assetId: asset.assetId, playbackId: asset.playbackId, status: asset.status });
+      onChange({
+        assetId: asset.assetId,
+        playbackId: asset.playbackId,
+        status: asset.status,
+        provider,
+      });
     } catch (cause) {
       setError(describeError(cause, "The upload failed."));
       onChange({ assetId: null, playbackId: null, status: "errored" });
     } finally {
       setBusy(false);
       setProgress(null);
+      setPolling(false);
     }
   };
 
-  /**
-   * Polls until the asset is out of `processing`, or gives up.
-   *
-   * Bounded rather than open-ended: an asset that never settles is a provider problem, and a
-   * form that polls forever is how a tab ends up making requests all afternoon.
-   */
+  /** 40 attempts at 3s is two minutes, which is a generous encode for a short film. */
   const pollUntilSettled = async (assetId: string) => {
     for (let attempt = 0; attempt < 40; attempt++) {
-      const asset = await provider.getAsset(assetId);
+      const asset = await fetchVideoStatus(assetId);
       if (asset.status !== "processing") return asset;
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }
@@ -93,9 +123,9 @@ export function VideoUploadField({
       label="Video"
       error={error}
       hint={
-        isStub
-          ? "The stub provider accepts no bytes — it records an asset id and reports it ready, and the player falls back to the shared test stream. Real uploads start with Mux in Phase 6."
-          : "The file uploads straight to the video provider; it never passes through this server."
+        provider === "stub"
+          ? "This deployment has VIDEO_PROVIDER=stub, so uploads are not stored. Set VIDEO_PROVIDER=bunny with a Bunny library to attach real video."
+          : "The file uploads straight to the video provider; it never passes through this server. MP4, MOV or WebM, up to 2 GB."
       }
     >
       <div className="space-y-2">
@@ -103,7 +133,7 @@ export function VideoUploadField({
           id={id}
           ref={inputRef}
           type="file"
-          accept="video/*"
+          accept="video/mp4,video/quicktime,video/webm"
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -122,7 +152,7 @@ export function VideoUploadField({
             {value.assetId === null ? "Attach video" : "Replace video"}
           </Button>
 
-          <VideoStatusLabel busy={busy} progress={progress} value={value} />
+          <VideoStatusLabel busy={busy} polling={polling} progress={progress} value={value} />
         </div>
 
         {value.assetId === null ? null : (
@@ -135,45 +165,31 @@ export function VideoUploadField({
 
 function VideoStatusLabel({
   busy,
+  polling,
   progress,
   value,
 }: {
   busy: boolean;
+  polling: boolean;
   progress: number | null;
   value: VideoValue;
 }) {
-  if (busy) {
+  if (busy && progress !== null) {
     return (
-      <span className="text-sm text-ink-muted">
-        {progress === null ? "Processing…" : `Uploading… ${String(Math.round(progress))}%`}
-      </span>
+      <span className="text-sm text-ink-muted">Uploading… {String(Math.round(progress))}%</span>
     );
   }
+  if (busy) return <span className="text-sm text-ink-muted">Uploading…</span>;
+  if (polling) return <span className="text-sm text-ink-muted">Transcoding…</span>;
   if (value.assetId === null) return <span className="text-sm text-ink-faint">No video</span>;
   if (value.status === "ready") return <span className="text-sm text-ink-muted">Ready</span>;
   if (value.status === "errored") return <span className="text-sm text-danger">Failed</span>;
   return <span className="text-sm text-ink-muted">Processing</span>;
 }
 
-/** A PUT with upload progress. `fetch` cannot report it, which is the only reason this is XHR. */
-function putWithProgress(
-  url: string,
-  file: File,
-  onProgress: (percent: number) => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("PUT", url);
-    request.upload.addEventListener("progress", (event) => {
-      if (event.lengthComputable) onProgress((event.loaded / event.total) * 100);
-    });
-    request.addEventListener("load", () => {
-      if (request.status >= 200 && request.status < 300) resolve();
-      else reject(new Error(`The provider rejected the upload (${String(request.status)}).`));
-    });
-    request.addEventListener("error", () => {
-      reject(new Error("The upload could not reach the video provider."));
-    });
-    request.send(file);
-  });
+/** A byte count a person can judge, since the alternative is "2147483648". */
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
+  return `${Math.round(bytes / 1024)} KB`;
 }
