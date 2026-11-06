@@ -7,6 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
 import { formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
+import { thumbnailUrlFor } from "@/lib/video";
 
 /**
  * The featured film, full-bleed.
@@ -25,6 +26,7 @@ export function Hero({ film }: { film: FilmDetail }) {
             degrades to the same typographic stand-in the cards use instead of a broken icon. */}
         <Poster
           src={art}
+          fallbackSrc={thumbnailUrlFor(film)}
           title={film.title}
           sizes="100vw"
           priority

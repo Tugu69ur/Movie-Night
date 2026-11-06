@@ -10,7 +10,7 @@
  * and supabase/seed.sql is applied unmodified; nothing is skipped or rewritten.
  */
 
-import { readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
@@ -96,8 +96,18 @@ grant insert, update, delete on storage.objects to authenticated;
  * Boots Postgres, applies the shim, every migration in order, and the seed.
  * @param {(message: string) => void} [log] called once per applied file
  */
-export async function createSeededDb(log = () => {}) {
-  const db = await PGlite.create({ extensions: { pgcrypto } });
+export async function createSeededDb(log = () => {}, dataDir = undefined) {
+  if (dataDir !== undefined) await mkdir(dataDir, { recursive: true });
+  const db = await PGlite.create(
+    ...(dataDir === undefined ? [] : [dataDir]),
+    { extensions: { pgcrypto } },
+  );
+
+  // Test and inspection scripts deliberately use an in-memory database and need a clean seed
+  // every time. The fixture server supplies a data directory, where applying the migrations again
+  // would duplicate seed rows and erase the catalogue an admin just created.
+  const existing = await db.query("select to_regclass('public.films') as films_table");
+  if (existing.rows[0]?.films_table !== null) return db;
 
   await db.exec(SUPABASE_SHIM);
   log("supabase shim applied (auth, storage, roles)");

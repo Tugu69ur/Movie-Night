@@ -37,7 +37,9 @@ export const clientEnvSchema = z.object({
  * client that knew the deployment uploaded real video would show admin-only copy.
  */
 export const serverEnvSchema = clientEnvSchema.extend({
-  supabaseServiceRoleKey: z.string().min(20),
+  // Only Bunny's signed webhook writes without an admin session. Uploading or looking up a
+  // Bunny asset must not require this Supabase-only secret.
+  supabaseServiceRoleKey: z.string().min(20).optional(),
   videoProvider: videoProviderSchema.default("stub"),
   bunnyApiKey: z.string().min(1).optional(),
   bunnyReadOnlyKey: z.string().min(1).optional(),

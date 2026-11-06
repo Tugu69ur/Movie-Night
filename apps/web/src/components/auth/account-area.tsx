@@ -7,6 +7,7 @@ import { useViewer } from "@/components/providers";
 import { buttonClasses } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { routes } from "@/lib/routes";
+import { describeError } from "@movienight/api";
 import { viewerLabel } from "@movienight/format";
 
 /**
@@ -21,6 +22,7 @@ export function AccountArea() {
   const viewer = useViewer();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
 
   if (viewer === null) {
     return (
@@ -55,17 +57,31 @@ export function AccountArea() {
         disabled={busy}
         onClick={() => {
           setBusy(true);
+          setError(undefined);
           // `router.refresh()` is the important half: the page was server-rendered as the
           // previous session, and clearing the cookie alone leaves all of it on screen.
+          //
+          // `.catch` is not optional here. Without it a failed sign-out was an unhandled rejection,
+          // `.finally` re-enabled the button, and the viewer was told nothing at all while their
+          // session stayed live — the button simply appeared to blink. `describeError` keeps the
+          // message in the shared vocabulary rather than surfacing the raw `AuthError`.
           void getSupabaseBrowserClient()
             .auth.signOut()
             .then(() => router.refresh())
+            .catch((cause) => setError(describeError(cause, "Could not sign you out.")))
             .finally(() => setBusy(false));
         }}
         className="text-sm font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
       >
         {busy ? "Signing out…" : "Sign out"}
       </button>
+      {/* `role="status"` rather than `role="alert"`: this is the result of a deliberate click, so
+          it should be announced politely rather than interrupting whatever is being read. */}
+      {error !== undefined ? (
+        <span role="status" className="text-sm text-danger">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }

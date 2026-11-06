@@ -82,6 +82,9 @@ export function FilmForm({
   const castId = useId();
   const languageId = useId();
   const accessId = useId();
+  const seriesTitleId = useId();
+  const seriesSlugId = useId();
+  const episodeNumberId = useId();
 
   const {
     register,
@@ -108,6 +111,9 @@ export function FilmForm({
 
   const slugQuery = useSlugAvailable(slug, film?.id);
   const slugTaken = slug !== "" && slugQuery.data === false;
+  // One source of truth for both the rendered message and `aria-describedby`, so they cannot
+  // disagree about which of the two slug states is in effect.
+  const slugError = errors.slug?.message ?? (slugTaken ? "That slug is already taken." : undefined);
 
   const video: VideoValue = {
     assetId: watch("video_asset_id") ?? null,
@@ -179,13 +185,19 @@ export function FilmForm({
           id={slugId}
           label="Slug"
           required
-          error={errors.slug?.message ?? (slugTaken ? "That slug is already taken." : undefined)}
+          error={slugError}
           hint={slug === "" ? "Generated from the title." : `/film/${slug}`}
         >
           <TextInput
             id={slugId}
             aria-invalid={errors.slug !== undefined || slugTaken}
-            aria-describedby={describedBy(slugId, errors.slug?.message, slug)}
+            // Must be `slugError`, not `errors.slug?.message`. The two are different states: a
+            // validation failure sets `errors.slug`, while a duplicate slug only sets `slugTaken`,
+            // which `Field` renders from its own `error` prop. Pointing `aria-describedby` at the
+            // narrower one made the input `aria-invalid` with a description pointing at the hint —
+            // and `Field` omits the hint while an error is showing, so the id referenced an element
+            // that was not in the DOM. Screen readers announce nothing.
+            aria-describedby={describedBy(slugId, slugError, slug)}
             {...register("slug", {
               onChange: () => {
                 setSlugTouched(true);
@@ -257,6 +269,44 @@ export function FilmForm({
         >
           <TextInput id={languageId} {...register("language", { setValueAs: emptyToNull })} />
         </Field>
+
+        <div className="rounded-card border border-border bg-surface p-5 lg:col-span-2">
+          <p className="font-display text-base font-semibold text-ink">Short drama episode</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Fill all three fields to put this video into a 20-episode drama. Leave all empty for a
+            standalone film.
+          </p>
+          <div className="mt-5 grid gap-6 lg:grid-cols-3">
+            <Field id={seriesTitleId} label="Series name" error={errors.series_title?.message}>
+              <TextInput
+                id={seriesTitleId}
+                placeholder="Жишээ: Хувь тавилангийн учрал"
+                {...register("series_title", { setValueAs: emptyToNull })}
+              />
+            </Field>
+            <Field
+              id={seriesSlugId}
+              label="Series URL"
+              hint="All episodes use the same URL, for example huvi-tavilan."
+            >
+              <TextInput
+                id={seriesSlugId}
+                placeholder="huvi-tavilan"
+                {...register("series_slug", { setValueAs: emptyToNull })}
+              />
+            </Field>
+            <Field id={episodeNumberId} label="Episode number">
+              <TextInput
+                id={episodeNumberId}
+                type="number"
+                min={1}
+                inputMode="numeric"
+                placeholder="1"
+                {...register("episode_number", { setValueAs: emptyToNullNumber })}
+              />
+            </Field>
+          </div>
+        </div>
 
         <Field id={accessId} label="Access" error={errors.access_level?.message}>
           <Select id={accessId} {...register("access_level")}>
@@ -389,6 +439,9 @@ function blank(videoProvider: FilmInput["video_provider"]): FilmInput {
     director: null,
     cast_members: [],
     language: null,
+    series_title: null,
+    series_slug: null,
+    episode_number: null,
     poster_path: null,
     backdrop_path: null,
     video_provider: videoProvider,
@@ -413,6 +466,9 @@ function toFormValues(film: FilmDetail): FilmInput {
     director: film.director,
     cast_members: film.cast_members,
     language: film.language,
+    series_title: film.series_title,
+    series_slug: film.series_slug,
+    episode_number: film.episode_number,
     poster_path: film.poster_path,
     backdrop_path: film.backdrop_path,
     video_provider: film.video_provider,

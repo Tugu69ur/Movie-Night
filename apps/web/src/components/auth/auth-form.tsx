@@ -164,7 +164,7 @@ function Field({
         autoComplete={autoComplete}
         aria-invalid={error !== undefined}
         aria-describedby={error === undefined ? undefined : errorId}
-        className="h-11 rounded-card bg-surface-raised px-4 text-sm text-ink outline-none placeholder:text-ink-faint"
+        className="h-11 rounded-card bg-surface-raised px-4 text-sm text-ink placeholder:text-ink-faint"
       />
       {error !== undefined ? (
         <p id={errorId} className="text-sm text-danger">

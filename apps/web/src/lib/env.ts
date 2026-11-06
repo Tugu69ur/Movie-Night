@@ -42,7 +42,7 @@ export function clientEnv(): ClientEnv {
 }
 
 /**
- * The server-only half: the service role key and the video provider's credentials.
+ * The server-only half: optional service-role and video-provider credentials.
  *
  * Lazy and cached for the same reason as `clientEnv`, and the *second* reason matters more here —
  * a `next build` prerender must not need a Bunny account. Only the `/api/video` route handlers
@@ -72,9 +72,8 @@ export function serverEnv(): ServerEnv {
 
   if (!parsed.success) {
     throw new Error(
-      "Server environment missing or invalid. Set SUPABASE_SERVICE_ROLE_KEY, and for Bunny set " +
-        "VIDEO_PROVIDER=bunny with BUNNY_API_KEY, BUNNY_LIBRARY_ID and BUNNY_READ_ONLY_KEY — see " +
-        "apps/web/.env.example.",
+      "Server environment is invalid. For Bunny set VIDEO_PROVIDER=bunny with BUNNY_API_KEY, " +
+        "BUNNY_LIBRARY_ID and BUNNY_READ_ONLY_KEY — see apps/web/.env.example.",
     );
   }
 

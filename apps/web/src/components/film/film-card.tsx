@@ -4,6 +4,7 @@ import { Poster } from "@/components/film/poster";
 import { cn } from "@/lib/cn";
 import { formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
+import { thumbnailUrlFor } from "@/lib/video";
 
 /** The default `sizes` for a card in the 1 → 2 → 4 → 5 column grid. */
 export const CARD_SIZES =
@@ -15,15 +16,24 @@ export const CARD_SIZES =
  * The entire card is a single link. Splitting the poster and the title into two links would put
  * every film in the tab order twice and announce the same destination twice, which is the most
  * common way a grid like this becomes unusable with a keyboard.
+ *
+ * `headingLevel` exists because the card appears under two different parents. On the home page it
+ * sits inside a rail under a `SectionHeading`, so `h3` is right. On `/category/[slug]`,
+ * `/search` and `/favorites` the grid follows the page's `h1` with nothing in between, so `h3`
+ * skips a level — and axe does not catch it, because `heading-order` is tagged `best-practice`
+ * rather than `wcag2aa`, which is the only tag set the accessibility specs filter on. The caller
+ * passes what its own heading structure needs; there is no value that is correct everywhere.
  */
 export function FilmCard({
   film,
   sizes = CARD_SIZES,
   priority = false,
+  headingLevel: Heading = "h3",
 }: {
   film: FilmSummary;
   sizes?: string;
   priority?: boolean;
+  headingLevel?: "h2" | "h3";
 }) {
   const meta = metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
 
@@ -33,6 +43,7 @@ export function FilmCard({
         <div className="relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised">
           <Poster
             src={film.poster_url}
+            fallbackSrc={thumbnailUrlFor(film)}
             title={film.title}
             sizes={sizes}
             priority={priority}
@@ -60,9 +71,9 @@ export function FilmCard({
           ) : null}
         </div>
 
-        <h3 className="mt-3 font-display text-[0.9375rem] leading-snug font-semibold text-balance text-ink transition-colors group-hover:text-accent">
+        <Heading className="mt-3 font-display text-[0.9375rem] leading-snug font-semibold text-balance text-ink transition-colors group-hover:text-accent">
           {film.title}
-        </h3>
+        </Heading>
         {meta !== "" ? <p className="mt-1 text-xs text-ink-faint">{meta}</p> : null}
       </Link>
     </article>

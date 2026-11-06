@@ -70,3 +70,22 @@ export function playbackUrlFor(film: {
   if (film.playback_id === null || film.video_status !== "ready") return null;
   return getVideoProvider(videoProviderName(film.video_provider)).getPlaybackUrl(film.playback_id);
 }
+
+/** A public still supplied by the video host when no custom poster has been uploaded yet. */
+export function thumbnailUrlFor(film: {
+  playback_id?: string | null;
+  video_status?: string;
+  video_provider?: string | null;
+}): string | null {
+  if (
+    film.playback_id === null ||
+    film.playback_id === undefined ||
+    film.video_status !== "ready"
+  ) {
+    return null;
+  }
+  return getVideoProvider(videoProviderName(film.video_provider)).getThumbnailUrl(
+    film.playback_id,
+    0,
+  );
+}

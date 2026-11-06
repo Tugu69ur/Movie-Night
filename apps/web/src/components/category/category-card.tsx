@@ -27,9 +27,9 @@ export function CategoryCard({ category }: { category: Category }) {
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-t from-ground via-ground/45 to-transparent"
           />
-          <h3 className="absolute right-5 bottom-4 left-5 font-display text-section font-semibold text-balance text-ink transition-colors group-hover:text-accent">
+          <h2 className="absolute right-5 bottom-4 left-5 font-display text-section font-semibold text-balance text-ink transition-colors group-hover:text-accent">
             {category.name}
-          </h3>
+          </h2>
           {!category.is_active ? (
             <span className="absolute top-3 left-3 rounded-pill bg-ground/85 px-2.5 py-1 text-[0.625rem] font-bold tracking-widest text-accent uppercase">
               Hidden

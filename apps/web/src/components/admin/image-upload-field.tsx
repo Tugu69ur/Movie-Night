@@ -2,7 +2,13 @@
 
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
-import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES, objectPathFor, useUploadImage } from "@movienight/api";
+import {
+  describeError,
+  IMAGE_MIME_TYPES,
+  MAX_IMAGE_BYTES,
+  objectPathFor,
+  useUploadImage,
+} from "@movienight/api";
 import type { Bucket } from "@movienight/types";
 import { Button } from "@/components/ui/button";
 import { Field } from "./field";
@@ -80,7 +86,7 @@ export function ImageUploadField({
         },
         onError: (cause) => {
           setLocalPreview(null);
-          setError(cause.message);
+          setError(describeError(cause, "The image could not be uploaded."));
         },
       },
     );

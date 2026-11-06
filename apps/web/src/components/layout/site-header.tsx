@@ -33,6 +33,9 @@ export function SiteHeader() {
             <li>
               <HeaderLink href={routes.categories()}>Categories</HeaderLink>
             </li>
+            <li>
+              <HeaderLink href={routes.pricing()}>Багцууд</HeaderLink>
+            </li>
             <AdminLink />
           </ul>
         </nav>

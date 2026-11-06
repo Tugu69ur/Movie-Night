@@ -46,7 +46,7 @@ export default async function FavoritesPage() {
         <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
           {page.items.map((item) => (
             <li key={item.film.id}>
-              <FilmCard film={item.film} />
+              <FilmCard film={item.film} headingLevel="h2" />
             </li>
           ))}
         </ul>

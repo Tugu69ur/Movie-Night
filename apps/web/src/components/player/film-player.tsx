@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useRecordFilmView, useSaveWatchProgress, VIEW_THRESHOLD_SECONDS } from "@movienight/api";
 import { PlayGlyph } from "@/components/film/film-card";
 import { useViewer } from "@/components/providers";
@@ -12,6 +13,15 @@ const SAVE_INTERVAL_SECONDS = 10;
 /** Below this, a resume point is noise; within this of the end, it is a replay. */
 const RESUME_EDGE_SECONDS = 15;
 
+/**
+ * Calling `play()` is asynchronous. React can replace this player during navigation before the
+ * browser has fulfilled that request, in which case the browser rejects it with AbortError. That
+ * is expected cleanup, not a stream failure, and logging it makes a normal navigation look broken.
+ */
+function isInterruptedPlay(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 export interface FilmPlayerProps {
   filmId: string;
   title: string;
@@ -20,6 +30,8 @@ export interface FilmPlayerProps {
   posterUrl: string | null;
   /** Where this viewer left off, in seconds. `0` for anonymous viewers and first plays. */
   startAt?: number;
+  /** The next episode's viewer URL. The player navigates when this video completes. */
+  nextEpisodeHref?: string;
 }
 
 /**
@@ -36,7 +48,15 @@ export interface FilmPlayerProps {
  * HLS is loaded through `hls.js` only where the browser cannot play a manifest itself — Safari
  * and iOS play it natively, and attaching hls.js there is both wasteful and worse.
  */
-export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmPlayerProps) {
+export function FilmPlayer({
+  filmId,
+  title,
+  src,
+  posterUrl,
+  startAt = 0,
+  nextEpisodeHref,
+}: FilmPlayerProps) {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -83,22 +103,32 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
     let destroy: (() => void) | undefined;
     let cancelled = false;
 
-    void import("hls.js").then(({ default: Hls }) => {
-      if (cancelled || videoRef.current === null) return;
-      if (!Hls.isSupported()) {
-        setFailed(true);
-        return;
-      }
+    // `.catch` is load-bearing. This dynamic import is the code-split hls.js bundle, and a failed
+    // chunk load — offline, or a redeploy that swaps the build hash mid-session — rejects it.
+    // `void` discards that promise, so the rejection became unhandled and never reached
+    // `setFailed`, which left the play overlay up over a permanently dead player and no error
+    // anywhere. A viewer who went offline mid-navigation could not tell the film from a broken page.
+    void import("hls.js")
+      .then(({ default: Hls }) => {
+        if (cancelled || videoRef.current === null) return;
+        if (!Hls.isSupported()) {
+          setFailed(true);
+          return;
+        }
 
-      const hls = new Hls({ enableWorker: true });
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        // Only a fatal error is worth telling the viewer about; hls.js recovers from the rest.
-        if (data.fatal) setFailed(true);
+        const hls = new Hls({ enableWorker: true });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          // Only a fatal error is worth telling the viewer about; hls.js recovers from the rest.
+          if (data.fatal) setFailed(true);
+        });
+        hls.loadSource(src);
+        hls.attachMedia(videoRef.current);
+        destroy = () => hls.destroy();
+      })
+      .catch((cause) => {
+        console.error("hls.js failed to load", cause);
+        if (!cancelled) setFailed(true);
       });
-      hls.loadSource(src);
-      hls.attachMedia(videoRef.current);
-      destroy = () => hls.destroy();
-    });
 
     return () => {
       cancelled = true;
@@ -156,6 +186,18 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
     };
   }, [save, viewer]);
 
+  // A short drama is designed to flow into the next 3–5 minute episode. Navigation happens
+  // only after the browser's `ended` event, so a failed stream or a user pausing near the end
+  // cannot skip an episode.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video === null || nextEpisodeHref === undefined) return;
+
+    const goToNextEpisode = () => router.push(nextEpisodeHref);
+    video.addEventListener("ended", goToNextEpisode);
+    return () => video.removeEventListener("ended", goToNextEpisode);
+  }, [nextEpisodeHref, router]);
+
   // ── view counting ───────────────────────────────────────────────────────────
   //
   // Separate from watch progress because it applies to everyone: anonymous visitors watch by
@@ -195,6 +237,11 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
   }, [filmId, reportView]);
 
   return (
+    // `bg-black`, not `bg-ground`: the ground token is `#0b0b0f`, which is deliberately *not* pure
+    // black, whereas a letterbox around a 16:9 frame inside a 16:9 box is meant to read as the
+    // absence of image rather than as a near-black surface. Using the token here would tint the
+    // bars a visible off-black against the video. This is the one deliberate exception to the
+    // "no literal colours in components" rule.
     <div className="relative aspect-video w-full overflow-hidden rounded-card bg-black">
       <video
         ref={videoRef}
@@ -214,7 +261,21 @@ export function FilmPlayer({ filmId, title, src, posterUrl, startAt = 0 }: FilmP
       {!started && !failed ? (
         <button
           type="button"
-          onClick={() => void videoRef.current?.play()}
+          // `play()` rejects whenever the browser refuses to start — an unplayable manifest, or an
+          // autoplay policy. Discarding that promise left the overlay sitting there looking inert,
+          // so a failed play was indistinguishable from a button that had not been pressed yet.
+          onClick={() => {
+            const video = videoRef.current;
+            if (video === null) return;
+
+            void video.play().catch((cause: unknown) => {
+              // A route change or a source replacement can interrupt the request after the click.
+              // The player is gone in that case, so there is no error state to show.
+              if (isInterruptedPlay(cause)) return;
+              console.error("playback was refused", cause);
+              setFailed(true);
+            });
+          }}
           className={cn(
             "group absolute inset-0 flex items-center justify-center bg-ground/35 transition-colors",
             "hover:bg-ground/20",

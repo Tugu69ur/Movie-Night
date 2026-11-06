@@ -31,6 +31,18 @@ function imagePatterns(): RemotePatterns {
     // An unparseable URL is the env schema's problem to report, not this file's.
   }
 
+  const bunnyCdn = process.env.NEXT_PUBLIC_BUNNY_CDN_BASE_URL;
+  if (bunnyCdn !== undefined) {
+    try {
+      const parsed = new URL(bunnyCdn);
+      if (parsed.protocol === "https:") {
+        patterns.push({ protocol: "https", hostname: parsed.hostname, pathname: "/**" });
+      }
+    } catch {
+      // The deployment's environment validation reports malformed CDN URLs.
+    }
+  }
+
   return patterns;
 }
 

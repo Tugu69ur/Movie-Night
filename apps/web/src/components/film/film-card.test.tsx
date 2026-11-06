@@ -41,4 +41,23 @@ describe("FilmCard", () => {
     render(<FilmCard film={filmSummary()} />);
     expect(screen.queryByText("Draft")).not.toBeInTheDocument();
   });
+
+  // `heading-order` is axe `best-practice`, not `wcag2aa`, so it is invisible to the specs the
+  // project gates on. These two tests are what keeps the card honest instead.
+  it("renders an h3 by default, for the home rails that sit under an h2 section heading", () => {
+    render(<FilmCard film={filmSummary()} />);
+    expect(screen.getByRole("heading", { level: 3, name: "The Last Tram" })).toBeInTheDocument();
+  });
+
+  it("can render an h2 for grids that follow the page h1 directly", () => {
+    render(<FilmCard film={filmSummary()} headingLevel="h2" />);
+    expect(screen.getByRole("heading", { level: 2, name: "The Last Tram" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  it("still names the film once when the level changes", () => {
+    render(<FilmCard film={filmSummary()} headingLevel="h2" />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByAltText("The Last Tram")).not.toBeInTheDocument();
+  });
 });

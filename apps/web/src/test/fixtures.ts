@@ -20,6 +20,13 @@ export function filmSummary(overrides: Partial<FilmSummary> = {}): FilmSummary {
     status: "published",
     access_level: "free",
     published_at: "2024-05-01T00:00:00.000Z",
+    // A standalone film, so every series field is null. The read schema requires these keys to be
+    // present rather than merely permitted, because `FILM_SUMMARY_COLUMNS` always selects them and
+    // PostgREST therefore always returns them — a missing key would mean the query changed, not
+    // that the film has no series. `overrides` still wins, so a test can make this a real episode.
+    series_title: null,
+    series_slug: null,
+    episode_number: null,
     ...overrides,
   });
 }

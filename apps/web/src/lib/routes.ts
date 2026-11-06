@@ -36,6 +36,7 @@ export const routes = {
     return asRoute(`/category/${encodeURIComponent(slug)}${suffix}`);
   },
   film: (slug: string): Route => asRoute(`/film/${encodeURIComponent(slug)}`),
+  series: (slug: string): Route => asRoute(`/series/${encodeURIComponent(slug)}`),
   search: (query?: string, page?: number): Route => {
     const search = new URLSearchParams();
     if (query !== undefined && query !== "") search.set("q", query);
@@ -62,6 +63,13 @@ export const routes = {
   adminCategory: (id: string): Route => asRoute(`/admin/categories/${encodeURIComponent(id)}`),
 
   favorites: (): Route => asRoute("/favorites"),
+
+  /**
+   * The price ladder. Reached signed out from the header and from any locked film, so it is a
+   * viewer route rather than an account page — an entitlement is attached to a user, and the user
+   * does not exist yet at the point someone decides they want one.
+   */
+  pricing: (): Route => asRoute("/pricing"),
 
   login: (next?: string): Route =>
     asRoute(next === undefined ? "/login" : `/login?next=${encodeURIComponent(next)}`),

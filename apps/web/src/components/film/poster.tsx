@@ -20,36 +20,47 @@ import { cn } from "@/lib/cn";
  */
 export function Poster({
   src,
+  fallbackSrc = null,
   title,
   sizes,
   priority = false,
   className,
 }: {
   src: string | null;
+  /** Provider-generated artwork used when a film has no editor-uploaded image. */
+  fallbackSrc?: string | null;
   title: string;
   sizes: string;
   priority?: boolean;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [useFallback, setUseFallback] = useState(src === null);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
 
   // A new film in the same slot — a rail paging, a grid re-sorting — must not inherit the
   // previous one's failure, so the flag resets when the source does.
   useEffect(() => {
-    setFailed(false);
-  }, [src]);
+    setUseFallback(src === null);
+    setFallbackFailed(false);
+  }, [src, fallbackSrc]);
 
-  if (src === null || failed) return <PosterFallback title={title} className={className} />;
+  const activeSrc = useFallback ? fallbackSrc : src;
+  if (activeSrc === null || fallbackFailed)
+    return <PosterFallback title={title} className={className} />;
 
   return (
     <Image
-      src={src}
+      src={activeSrc}
       alt=""
       fill
       sizes={sizes}
       priority={priority}
+      // Bunny thumbnails are already CDN images. Loading this one directly lets it keep working
+      // when the local Next process has no outbound network permission.
+      unoptimized={useFallback}
       onError={() => {
-        setFailed(true);
+        if (!useFallback && fallbackSrc !== null) setUseFallback(true);
+        else setFallbackFailed(true);
       }}
       className={cn("object-cover", className)}
     />

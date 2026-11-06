@@ -28,6 +28,14 @@ export const filmSummaryRowSchema = z.object({
   status: filmStatusSchema,
   access_level: accessLevelSchema,
   published_at: timestampSchema.nullable(),
+  /** These three values are either all null (a standalone film) or describe one episode. */
+  series_title: z.string().nullable(),
+  series_slug: slugSchema.nullable(),
+  episode_number: z.number().int().positive().nullable(),
+  /** Present for video-backed cards so they can fall back to the provider's thumbnail. */
+  video_provider: videoProviderSchema.optional(),
+  playback_id: z.string().nullable().optional(),
+  video_status: videoStatusSchema.optional(),
 });
 
 export const filmSummarySchema = filmSummaryRowSchema.extend({
@@ -64,7 +72,7 @@ export const filmDetailSchema = filmDetailRowSchema.extend({
  * database-owned and therefore absent: a client that could write `view_count` is a vandalism
  * vector (docs/PLAN.md §5).
  */
-export const filmInputSchema = z.object({
+const filmFields = z.object({
   title: z.string().trim().min(1).max(200),
   slug: slugSchema,
   synopsis: z.string().trim().max(4000).nullable().default(null),
@@ -73,6 +81,9 @@ export const filmInputSchema = z.object({
   director: z.string().trim().max(120).nullable().default(null),
   cast_members: z.array(z.string().trim().min(1)).default([]),
   language: z.string().trim().max(20).nullable().default(null),
+  series_title: z.string().trim().min(1).max(200).nullable().default(null),
+  series_slug: slugSchema.nullable().default(null),
+  episode_number: z.number().int().positive().nullable().default(null),
   poster_path: storagePathSchema.nullable().default(null),
   backdrop_path: storagePathSchema.nullable().default(null),
   video_provider: videoProviderSchema.default("stub"),
@@ -86,7 +97,27 @@ export const filmInputSchema = z.object({
   is_featured: z.boolean().default(false),
 });
 
-export const filmUpdateSchema = filmInputSchema.partial();
+function validateEpisodeGroup(
+  value: {
+    series_title?: string | null;
+    series_slug?: string | null;
+    episode_number?: number | null;
+  },
+  context: z.RefinementCtx,
+) {
+  const fields = [value.series_title, value.series_slug, value.episode_number];
+  const present = fields.filter((field) => field !== null && field !== undefined).length;
+  if (present === 0 || present === 3) return;
+
+  context.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: ["series_title"],
+    message: "Series name, series slug and episode number must be filled in together.",
+  });
+}
+
+export const filmInputSchema = filmFields.superRefine(validateEpisodeGroup);
+export const filmUpdateSchema = filmFields.partial().superRefine(validateEpisodeGroup);
 
 /**
  * Query parameters for `listFilms`. Offset pagination throughout, justified in docs/PLAN.md §8.4;

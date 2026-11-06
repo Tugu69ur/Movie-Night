@@ -38,6 +38,12 @@ const FILM_SUMMARY_COLUMNS = [
   "status",
   "access_level",
   "published_at",
+  "series_title",
+  "series_slug",
+  "episode_number",
+  "video_provider",
+  "playback_id",
+  "video_status",
 ].join(",");
 
 const FILM_DETAIL_COLUMNS = [
@@ -47,12 +53,9 @@ const FILM_DETAIL_COLUMNS = [
   "cast_members",
   "language",
   "backdrop_path",
-  "video_provider",
   "video_asset_id",
-  "playback_id",
   "trailer_asset_id",
   "trailer_playback_id",
-  "video_status",
   "created_by",
   "created_at",
   "updated_at",
@@ -290,6 +293,28 @@ export async function getFilmById(
   const row = unwrapMaybe(result, context);
   if (row === null) return null;
   return withDerived(supabase, parseOrThrow(filmDetailRowSchema, row, context), context);
+}
+
+/**
+ * All viewable episodes in a short drama, in the order a viewer should watch them.
+ *
+ * The series is deliberately derived from episode rows: one video is still one film row, so
+ * existing video upload, entitlement and watch-progress code needs no special case.
+ */
+export async function getSeriesEpisodes(
+  supabase: MovieNightClient,
+  seriesSlug: string,
+): Promise<FilmSummary[]> {
+  const context = `getSeriesEpisodes(${seriesSlug})`;
+  const result = await supabase
+    .from("films")
+    .select(FILM_SUMMARY_COLUMNS)
+    .eq("series_slug", seriesSlug)
+    .order("episode_number", { ascending: true })
+    .order("id", { ascending: true });
+
+  const { rows } = unwrapList(result, context);
+  return toSummaries(supabase, rows, context);
 }
 
 async function withDerived(

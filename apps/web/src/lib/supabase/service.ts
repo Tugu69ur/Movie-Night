@@ -20,7 +20,7 @@ export function createSupabaseServiceClient(): SupabaseClient {
   if (cached !== null) return cached;
 
   const env = serverEnv();
-  if (env.supabaseServiceRoleKey.length < 20) {
+  if (env.supabaseServiceRoleKey === undefined || env.supabaseServiceRoleKey.length < 20) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set.");
   }
 

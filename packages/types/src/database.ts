@@ -195,7 +195,10 @@ export type Database = {
           release_year: number | null
           runtime_seconds: number | null
           search_vector: unknown
+          series_slug: string | null
+          series_title: string | null
           slug: string
+          episode_number: number | null
           status: string
           synopsis: string | null
           title: string
@@ -223,7 +226,10 @@ export type Database = {
           release_year?: number | null
           runtime_seconds?: number | null
           search_vector?: unknown
+          series_slug?: string | null
+          series_title?: string | null
           slug: string
+          episode_number?: number | null
           status?: string
           synopsis?: string | null
           title: string
@@ -251,7 +257,10 @@ export type Database = {
           release_year?: number | null
           runtime_seconds?: number | null
           search_vector?: unknown
+          series_slug?: string | null
+          series_title?: string | null
           slug?: string
+          episode_number?: number | null
           status?: string
           synopsis?: string | null
           title?: string

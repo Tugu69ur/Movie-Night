@@ -109,6 +109,21 @@ export function useFilmById(
   });
 }
 
+/** Episodes are a series rail, ordered by their one-based episode number. */
+export function useSeriesEpisodes(
+  seriesSlug: string | null,
+  options?: Options<FilmSummary[]>,
+): UseQueryResult<FilmSummary[], Error> {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.films.seriesEpisodes(seriesSlug ?? "none"),
+    queryFn: () =>
+      seriesSlug === null ? Promise.resolve([]) : api.getSeriesEpisodes(seriesSlug),
+    enabled: seriesSlug !== null,
+    ...options,
+  });
+}
+
 /**
  * Signed-in-only rails take the user id as an argument rather than reading a session: this
  * package never touches auth. Pass `null` while the session is still loading and the query

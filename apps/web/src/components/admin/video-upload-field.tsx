@@ -51,6 +51,7 @@ export function VideoUploadField({
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   const [polling, setPolling] = useState(false);
+  const [existingAssetId, setExistingAssetId] = useState("");
 
   const attach = async (file: File) => {
     setError(undefined);
@@ -107,6 +108,36 @@ export function VideoUploadField({
     }
   };
 
+  /**
+   * Bunny videos uploaded in its own dashboard already have a GUID. Looking that GUID up through
+   * the authenticated status route lets an admin add it to the catalogue without uploading the
+   * same video a second time.
+   */
+  const attachExisting = async () => {
+    const assetId = existingAssetId.trim();
+    if (assetId === "") {
+      setError("Paste the Bunny video ID first.");
+      return;
+    }
+
+    setError(undefined);
+    setBusy(true);
+    try {
+      const asset = await fetchVideoStatus(assetId);
+      onChange({
+        assetId: asset.assetId,
+        playbackId: asset.playbackId,
+        status: asset.status,
+        provider,
+      });
+      setExistingAssetId("");
+    } catch (cause) {
+      setError(describeError(cause, "That Bunny video could not be found."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** 40 attempts at 3s is two minutes, which is a generous encode for a short film. */
   const pollUntilSettled = async (assetId: string) => {
     for (let attempt = 0; attempt < 40; attempt++) {
@@ -154,6 +185,34 @@ export function VideoUploadField({
 
           <VideoStatusLabel busy={busy} polling={polling} progress={progress} value={value} />
         </div>
+
+        {provider === "bunny" ? (
+          <div className="flex flex-wrap items-end gap-3 rounded-card bg-surface p-3">
+            <label className="min-w-64 flex-1 text-sm text-ink-muted">
+              <span className="mb-1 block font-medium text-ink">Existing Bunny video ID</span>
+              <input
+                value={existingAssetId}
+                disabled={busy}
+                placeholder="Paste the Video ID from Bunny Stream"
+                className="w-full rounded-card border border-border bg-ground px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+                onChange={(event) => {
+                  setExistingAssetId(event.target.value);
+                }}
+              />
+            </label>
+            <Button
+              type="button"
+              variant="surface"
+              size="sm"
+              disabled={busy || existingAssetId.trim() === ""}
+              onClick={() => {
+                void attachExisting();
+              }}
+            >
+              Use existing video
+            </Button>
+          </div>
+        ) : null}
 
         {value.assetId === null ? null : (
           <p className="font-mono text-xs break-all text-ink-faint">{value.assetId}</p>

@@ -18,7 +18,10 @@
  */
 
 import { createHmac, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { as, ansi, createSeededDb } from "./lib/local-db.mjs";
 import {
   buildCount,
@@ -123,10 +126,9 @@ function sendPgError(response, error) {
 }
 
 async function readBody(request) {
-  const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
-  if (chunks.length === 0) return null;
-  const text = Buffer.concat(chunks).toString("utf8");
+  const bytes = await readBytes(request);
+  if (bytes === null || bytes.length === 0) return null;
+  const text = bytes.toString("utf8");
   if (text === "") return null;
   try {
     return JSON.parse(text);
@@ -135,9 +137,31 @@ async function readBody(request) {
   }
 }
 
+/**
+ * The request body as bytes.
+ *
+ * Separate from `readBody` because that one is JSON-only: it runs the buffer through `JSON.parse`
+ * and returns `null` on anything unparseable, which is the correct answer for a PostgREST payload
+ * and the wrong one for a JPEG. Reusing it for storage uploads meant the handler stored `null` and
+ * then threw on `null.length`, taking the whole fixture down — so an image upload was a denial of
+ * service, not a failed request.
+ */
+async function readBytes(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  if (chunks.length === 0) return null;
+  return Buffer.concat(chunks);
+}
+
 // ── boot ───────────────────────────────────────────────────────────────────────
 
-const db = await createSeededDb((message) => console.warn(`${ansi.dim}  ${message}${ansi.reset}`));
+const FIXTURE_DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".pgdata", "fixture");
+const FIXTURE_STORAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".pgdata", "storage");
+const WEB_ENV_FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "web", ".env.local");
+const db = await createSeededDb(
+  (message) => console.warn(`${ansi.dim}  ${message}${ansi.reset}`),
+  FIXTURE_DATA_DIR,
+);
 
 /**
  * PGlite is one connection, so requests are serialised.
@@ -534,14 +558,29 @@ function posterSvg(path) {
  * /storage/v1/object/posters/…". A documented command that cannot run against the default local
  * backend is a bug, not a known limitation, so the write side is here too.
  *
- * In memory, on purpose. It has to survive nothing: `pnpm db:reset` is the reset for this stack, and
- * a fixture that wrote to disk would leave a `posters/` tree behind that outlives the database and
- * makes the next reset look like it half-worked.
+ * A memory cache backed by `.pgdata/storage`. The database is persistent in development, so local
+ * artwork must survive a fixture restart too; otherwise a published film keeps a path to an image
+ * that silently turns into a placeholder after every restart.
  */
 const storedObjects = new Map();
 
 function objectKey(bucket, path) {
   return `${bucket}/${path}`;
+}
+
+function objectFile(bucket, path) {
+  // Storage paths originate from the app, but do not let a malformed HTTP request escape its root.
+  const safe = path.split("/").filter((part) => part !== "" && part !== "." && part !== "..");
+  return join(FIXTURE_STORAGE_DIR, bucket, ...safe);
+}
+
+function contentTypeFor(path) {
+  const extension = path.split(".").pop()?.toLowerCase();
+  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+  if (extension === "png") return "image/png";
+  if (extension === "webp") return "image/webp";
+  if (extension === "avif") return "image/avif";
+  return "application/octet-stream";
 }
 
 /** A byte-exact reply. `send` is for the JSON envelope; this is for image bytes. */
@@ -562,13 +601,35 @@ function sendBytes(response, status, body, contentType) {
  * The fallback is why the 13 seeded films render art with nothing in the buckets. It only applies
  * to paths nothing has written, so a real upload always wins.
  */
-function handleStorage(response, url) {
+async function handleStorage(_request, response, url) {
   const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/public/".length));
-  const [, bucket, ...rest] = path.split("/");
-  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+  const [bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0)
+    return send(response, 404, { message: "not found" });
 
   const stored = storedObjects.get(objectKey(bucket, rest.join("/")));
   if (stored !== undefined) return sendBytes(response, 200, stored.body, stored.contentType);
+
+  const file = objectFile(bucket, rest.join("/"));
+  if (existsSync(file)) return sendBytes(response, 200, readFileSync(file), contentTypeFor(file));
+
+  const bunnyThumbnail = await bunnyThumbnailFor(bucket, rest.join("/"));
+  if (bunnyThumbnail !== null) {
+    try {
+      const upstream = await fetch(bunnyThumbnail);
+      if (upstream.ok) {
+        const body = Buffer.from(await upstream.arrayBuffer());
+        const contentType = upstream.headers.get("content-type") ?? "image/jpeg";
+        const generated = { body, contentType, uploadedAt: new Date().toISOString() };
+        storedObjects.set(objectKey(bucket, rest.join("/")), generated);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, body);
+        return sendBytes(response, 200, body, contentType);
+      }
+    } catch {
+      // The generated artwork below remains a usable fallback if the CDN is temporarily offline.
+    }
+  }
 
   return sendBytes(
     response,
@@ -579,22 +640,78 @@ function handleStorage(response, url) {
 }
 
 /**
+ * An uploaded Bunny film should still have useful art before an editor chooses custom artwork.
+ * This applies only to paths with no local object: real Poster/Backdrop uploads always win.
+ */
+async function bunnyThumbnailFor(bucket, path) {
+  if (bucket !== "posters" && bucket !== "backdrops") return null;
+
+  const column = bucket === "posters" ? "poster_path" : "backdrop_path";
+  const result = await serialise(() =>
+    db.query(
+      `select playback_id from films
+       where ${column} = $1 and video_provider = 'bunny' and video_status = 'ready'
+         and playback_id is not null
+       limit 1`,
+      [path],
+    ),
+  );
+  const playbackId = result.rows[0]?.playback_id;
+  if (typeof playbackId !== "string") return null;
+
+  // The CDN hostname is public. Only read this one non-secret value from the web app's local env.
+  const env = existsSync(WEB_ENV_FILE) ? readFileSync(WEB_ENV_FILE, "utf8") : "";
+  const configured = /^NEXT_PUBLIC_BUNNY_CDN_BASE_URL=(.+)$/m.exec(env)?.[1]?.trim();
+  const cdnBase = configured?.replace(/^['"]|['"]$/g, "") ?? "https://cdn.bunnycdn.net/Assets";
+  return `${cdnBase.replace(/\/$/, "")}/${encodeURIComponent(playbackId)}/thumbnail.jpg`;
+}
+
+/**
  * `GET /storage/v1/object/list/{bucket}?prefix=…`
  *
  * `seed-artwork.mjs` calls this to decide whether a file is already there before uploading, so an
  * empty list is a legitimate answer that must not be an error — without it every run re-uploads
  * 24 files and `--force` stops meaning anything.
  */
-function handleStorageList(response, url) {
+/**
+ * `POST /storage/v1/object/list/{bucket}` with a JSON body — `prefix`, `search`, `limit`, `offset`,
+ * `sortOrder`.
+ *
+ * Not a GET, and the folder is not in the path. supabase-js's `list(bucket, folder, options)`
+ * POSTs `{prefix, search, limit, offset, sortOrder}` to the bucket's own URL, so reading a `prefix`
+ * query parameter answered every folder listing with the bucket root — which made
+ * `seed-artwork.mjs` re-upload all 26 files on every run and made `--force` mean nothing.
+ *
+ * An empty list is a legitimate answer, never an error: this is exactly how `exists()` learns a
+ * file is already there.
+ */
+async function handleStorageList(request, response, url) {
   const bucket = decodeURIComponent(url.pathname.slice("/storage/v1/object/list/".length));
-  const prefix = url.searchParams.get("prefix") ?? "";
+  const options = (await readBody(request)) ?? {};
+  const raw = typeof options.prefix === "string" ? options.prefix : "";
+  const prefix = raw === "" ? "" : raw.endsWith("/") ? raw : `${raw}/`;
+  const search = typeof options.search === "string" ? options.search : "";
+  const descending = options.sortOrder?.order === "desc";
 
   const entries = [];
+  const folders = new Set();
   for (const [key, value] of storedObjects) {
-    const [entryBucket, entryPath] = [key.slice(0, key.indexOf("/")), key.slice(key.indexOf("/") + 1)];
+    const cut = key.indexOf("/");
+    const entryBucket = key.slice(0, cut);
+    const entryPath = key.slice(cut + 1);
     if (entryBucket !== bucket || !entryPath.startsWith(prefix)) continue;
+
+    const relative = entryPath.slice(prefix.length);
+    const innerSlash = relative.indexOf("/");
+    // Deeper than the requested folder — report the folder, not the leaf, so a client walking a
+    // prefix tree does not see phantom files at the wrong depth.
+    if (innerSlash !== -1) {
+      folders.add(relative.slice(0, innerSlash));
+      continue;
+    }
+
     entries.push({
-      name: entryPath.slice(prefix.length),
+      name: relative,
       id: key,
       bucket_id: bucket,
       updated_at: value.uploadedAt,
@@ -604,24 +721,37 @@ function handleStorageList(response, url) {
     });
   }
 
-  // Directories, as the real listing returns them, so a client walking a prefix sees folders too.
-  const folders = new Set();
-  for (const entry of entries) {
-    const slash = entry.name.indexOf("/");
-    if (slash !== -1) folders.add(entry.name.slice(0, slash));
-  }
   for (const folder of folders) {
-    entries.push({ name: folder, id: null, bucket_id: bucket, metadata: { mimetype: null, size: 0 } });
+    entries.push({
+      name: folder,
+      id: null,
+      bucket_id: bucket,
+      metadata: { mimetype: null, size: 0 },
+    });
   }
 
-  return send(response, 200, entries);
+  entries.sort((a, b) =>
+    descending ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name),
+  );
+  // `search` is applied server-side by the real service; doing it here keeps the client from
+  // having to know that, and `seed-artwork` relies on the filtered result.
+  const matched = search === "" ? entries : entries.filter((entry) => entry.name.includes(search));
+
+  const offset = Number(options.offset ?? 0);
+  const limit = Number(options.limit ?? matched.length);
+  return send(
+    response,
+    200,
+    matched.slice(offset, limit === matched.length ? undefined : offset + limit),
+  );
 }
 
 /** `POST|PUT /storage/v1/object/{bucket}/{path}` — `x-upsert: true` overwrites, otherwise it 409s. */
 async function handleStorageWrite(request, response, url) {
   const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
-  const [, bucket, ...rest] = path.split("/");
-  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+  const [bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0)
+    return send(response, 404, { message: "not found" });
 
   const objectPath = rest.join("/");
   const key = objectKey(bucket, objectPath);
@@ -629,27 +759,101 @@ async function handleStorageWrite(request, response, url) {
     return send(response, 409, { message: "The resource already exists", error: "Duplicate" });
   }
 
-  const body = await readBody(request);
-  const contentType = String(request.headers["content-type"] ?? "application/octet-stream");
-  storedObjects.set(key, { body, contentType, uploadedAt: new Date().toISOString() });
+  const body = await readBytes(request);
+  if (body === null) return send(response, 400, { message: "empty upload" });
+
+  const requestContentType = String(request.headers["content-type"] ?? "application/octet-stream");
+  const uploaded = multipartFile(body, requestContentType);
+  const stored = {
+    body: uploaded?.body ?? body,
+    contentType: uploaded?.contentType ?? requestContentType,
+    uploadedAt: new Date().toISOString(),
+  };
+  storedObjects.set(key, stored);
+  const file = objectFile(bucket, objectPath);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, stored.body);
 
   return send(response, 200, { Key: objectPath, Path: objectPath });
+}
+
+/**
+ * Supabase Storage can send browser Files as multipart/form-data. The fixture only needs the
+ * single uploaded file, but storing the whole MIME envelope makes an image URL return
+ * `multipart/form-data` and browsers quite reasonably refuse to render it as artwork.
+ */
+function multipartFile(body, requestContentType) {
+  const match = /boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(requestContentType);
+  const boundary = match?.[1] ?? match?.[2];
+  if (boundary === undefined) return null;
+
+  const marker = Buffer.from(`--${boundary}`);
+  const headerEnd = Buffer.from("\r\n\r\n");
+  let cursor = 0;
+
+  while (true) {
+    const boundaryAt = body.indexOf(marker, cursor);
+    if (boundaryAt === -1) return null;
+
+    // `--boundary--` closes the form. Every ordinary part starts after its trailing CRLF.
+    const partAt = boundaryAt + marker.length;
+    if (body.subarray(partAt, partAt + 2).equals(Buffer.from("--"))) return null;
+    const contentAt = partAt + 2;
+    const nextBoundary = body.indexOf(marker, contentAt);
+    if (nextBoundary === -1) return null;
+
+    const part = body.subarray(contentAt, nextBoundary - 2);
+    const headersAt = part.indexOf(headerEnd);
+    if (headersAt !== -1) {
+      const headers = part.subarray(0, headersAt).toString("utf8");
+      // Supabase sends cacheControl before the file. Only the part with a filename is artwork.
+      if (/\bfilename=/i.test(headers)) {
+        const type = /\r\ncontent-type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim();
+        return {
+          body: part.subarray(headersAt + headerEnd.length),
+          contentType: type ?? "application/octet-stream",
+        };
+      }
+    }
+
+    cursor = nextBoundary;
+  }
 }
 
 /** `DELETE /storage/v1/object/{bucket}/{path}` — removes the object and any parent folders. */
 function handleStorageDelete(response, url) {
   const path = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
-  const [, bucket, ...rest] = path.split("/");
-  if (bucket === undefined || rest.length === 0) return send(response, 404, { message: "not found" });
+  const [bucket, ...rest] = path.split("/");
+  if (bucket === undefined || rest.length === 0)
+    return send(response, 404, { message: "not found" });
 
   const objectPath = rest.join("/");
   const key = objectKey(bucket, objectPath);
   const existed = storedObjects.delete(key);
-  if (!existed) return send(response, 404, { message: "The resource does not exist" });
+  const file = objectFile(bucket, objectPath);
+  const persisted = existsSync(file);
+  if (persisted) unlinkSync(file);
+  if (!existed && !persisted)
+    return send(response, 404, { message: "The resource does not exist" });
 
   return send(response, 200, { message: "Successfully deleted" });
 }
 
+/**
+ * Runs an async handler so one bad request cannot take the fixture down.
+ *
+ * Every handler here is `void`-ed, which discards its promise. A rejection with no handler is an
+ * unhandled rejection, and Node exits on that — so a single malformed request used to kill the
+ * process and take every page to a 500 with it. `handleRest` already had this wrapped by hand;
+ * this is the same guard, applied uniformly.
+ */
+function guard(handler) {
+  return (...args) =>
+    Promise.resolve(handler(...args)).catch((error) => {
+      console.warn(`${ansi.red}  request failed${ansi.reset}  ${error?.stack ?? error}`);
+      send(args[1], 500, { message: String(error?.message ?? error), code: "P0001" });
+    });
+}
 
 // ── server ─────────────────────────────────────────────────────────────────────
 
@@ -658,15 +862,20 @@ const server = createServer((request, response) => {
 
   if (request.method === "OPTIONS") return send(response, 204, null);
   if (url.pathname === "/health") return send(response, 200, { status: "ok" });
-  if (url.pathname.startsWith("/rest/v1/rpc/")) return void handleRpc(request, response, url);
-  if (url.pathname.startsWith("/rest/v1/")) return void handleRest(request, response, url);
-  if (url.pathname.startsWith("/auth/v1")) return void handleAuth(request, response, url);
-  if (url.pathname.startsWith("/storage/v1/object/public/")) return handleStorage(response, url);
-  if (url.pathname.startsWith("/storage/v1/object/list/")) return handleStorageList(response, url);
+  if (url.pathname.startsWith("/rest/v1/rpc/"))
+    return void guard(handleRpc)(request, response, url);
+  if (url.pathname.startsWith("/rest/v1/")) return void guard(handleRest)(request, response, url);
+  if (url.pathname.startsWith("/auth/v1")) return void guard(handleAuth)(request, response, url);
+  if (url.pathname.startsWith("/storage/v1/object/public/")) {
+    return void guard(handleStorage)(request, response, url);
+  }
+  if (url.pathname.startsWith("/storage/v1/object/list/")) {
+    return void guard(handleStorageList)(request, response, url);
+  }
   if (url.pathname.startsWith("/storage/v1/object/")) {
     if (request.method === "DELETE") return handleStorageDelete(response, url);
     if (request.method === "POST" || request.method === "PUT") {
-      return void handleStorageWrite(request, response, url);
+      return void guard(handleStorageWrite)(request, response, url);
     }
   }
 

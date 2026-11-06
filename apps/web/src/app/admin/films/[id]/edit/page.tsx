@@ -44,11 +44,7 @@ export default async function EditFilmPage({ params }: EditFilmPageProps) {
           )}
         </p>
       </header>
-      <FilmForm
-        categories={categories}
-        film={film}
-        videoProvider={getConfiguredVideoProvider()}
-      />
+      <FilmForm categories={categories} film={film} videoProvider={getConfiguredVideoProvider()} />
     </div>
   );
 }

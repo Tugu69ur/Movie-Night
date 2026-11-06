@@ -27,11 +27,9 @@
   --color-danger: #f87171;
 
   --font-display:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-body:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   /* Editorial scale: display sizes are tight, body copy is generous. */
   --text-hero: clamp(2.25rem, 7vw, 3.25rem);
@@ -65,11 +63,21 @@
   }
 
   /* Accessibility is part of done (CLAUDE.md rule 8): focus is always visible, and it is the
-     accent colour so that focus and the play affordance read as the same system. */
+     accent colour so that focus and the play affordance read as the same system.
+
+     No `border-radius` here on purpose. Setting it on the focused element overrides the element's
+     own radius for the duration of the focus, so a `rounded-pill` input snapped to 2px while
+     focused — a layout jump, not just an outline shape. Browsers already follow the element's
+     border-radius when painting an outline, so leaving it alone gives the pill a pill outline and
+     the cards their card outline.
+
+     `:focus-visible` has the same specificity as Tailwind's `.outline-none` utility, and
+     `@import "tailwindcss"` declares `utilities` after `base`, so any element carrying
+     `outline-none` loses this ring entirely. An input with no other focus indicator is then
+     invisible to a keyboard user, which is how the search box and the auth fields got here. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
-    border-radius: 2px;
   }
 
   ::selection {

@@ -29,6 +29,23 @@ describe("routes.search", () => {
   });
 });
 
+describe("routes.pricing", () => {
+  it("is a viewer route, reachable before an account exists", () => {
+    expect(routes.pricing()).toBe("/pricing");
+  });
+
+  // The ladder's call to action sends someone to sign up and back. A `next` that survives the
+  // round trip is what makes the flow feel like one step instead of two.
+  it("round-trips through signup without losing itself", () => {
+    expect(routes.signup(routes.pricing())).toBe("/signup?next=%2Fpricing");
+  });
+
+  it("produces a next value safeNext would accept", () => {
+    const next = new URL(routes.signup(routes.pricing()), "http://x").searchParams.get("next");
+    expect(safeNext(next)).toBe("/pricing");
+  });
+});
+
 describe("safeNext", () => {
   it("keeps a same-origin path", () => {
     expect(safeNext("/film/the-last-tram")).toBe("/film/the-last-tram");

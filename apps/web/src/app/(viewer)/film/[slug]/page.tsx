@@ -51,7 +51,16 @@ export default async function FilmPage({ params }: FilmPageProps) {
   // Where this viewer left off. Anonymous viewers watch from the start — progress is one of the
   // two things an account buys (docs/PLAN.md §1).
   const progress = viewer === null ? null : await api.getWatchProgress(viewer.id, film.id);
-  const related = await api.getRelatedFilms(film.id, 5);
+  const [related, episodes] = await Promise.all([
+    api.getRelatedFilms(film.id, 5),
+    film.series_slug === null ? Promise.resolve([]) : api.getSeriesEpisodes(film.series_slug),
+  ]);
+  const episodeIndex = episodes.findIndex((episode) => episode.id === film.id);
+  const previousEpisode = episodeIndex > 0 ? (episodes[episodeIndex - 1] ?? null) : null;
+  const nextEpisode =
+    episodeIndex >= 0 && episodeIndex < episodes.length - 1
+      ? (episodes[episodeIndex + 1] ?? null)
+      : null;
   const playbackUrl = playbackUrlFor(film);
 
   return (
@@ -64,15 +73,53 @@ export default async function FilmPage({ params }: FilmPageProps) {
             src={playbackUrl}
             posterUrl={film.backdrop_url ?? film.poster_url}
             startAt={progress?.completed === false ? progress.position_seconds : 0}
+            nextEpisodeHref={nextEpisode === null ? undefined : routes.film(nextEpisode.slug)}
           />
         ) : (
           <UnavailablePanel status={film.video_status} />
         )}
+
+        {film.series_slug !== null ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-sm">
+            <Link
+              href={routes.series(film.series_slug)}
+              className="font-semibold text-accent hover:underline"
+            >
+              {film.series_title} бүх анги ({episodes.length})
+            </Link>
+            <div className="flex gap-2">
+              {previousEpisode !== null ? (
+                <Link
+                  href={routes.film(previousEpisode.slug)}
+                  className={buttonClasses("surface", "sm")}
+                >
+                  Өмнөх анги
+                </Link>
+              ) : null}
+              {nextEpisode !== null ? (
+                <Link
+                  href={routes.film(nextEpisode.slug)}
+                  className={buttonClasses("accent", "sm")}
+                >
+                  Дараагийн анги
+                </Link>
+              ) : (
+                <span className="self-center text-ink-faint">Сүүлийн анги</span>
+              )}
+            </div>
+          </div>
+        ) : null}
       </Container>
 
       <Container className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           <h1 className="font-display text-title font-bold text-balance">{film.title}</h1>
+
+          {film.episode_number !== null ? (
+            <p className="mt-2 text-sm font-semibold tracking-wide text-accent">
+              {film.series_title} · {film.episode_number}-р анги
+            </p>
+          ) : null}
 
           <p className="mt-3 text-sm text-ink-faint">
             {metaLine([

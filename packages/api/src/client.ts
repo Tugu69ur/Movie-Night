@@ -52,6 +52,7 @@ export interface ApiClient {
   getRelatedFilms(filmId: string, limit?: number): Promise<FilmSummary[]>;
   getFilmBySlug(slug: string): Promise<FilmDetail | null>;
   getFilmById(id: string): Promise<FilmDetail | null>;
+  getSeriesEpisodes(seriesSlug: string): Promise<FilmSummary[]>;
   listFilmCategories(filmId: string): Promise<Category[]>;
 
   getContinueWatching(userId: string, limit?: number): Promise<ContinueWatchingItem[]>;
@@ -108,6 +109,7 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
     getRelatedFilms: (filmId, limit) => films.getRelatedFilms(supabase, filmId, limit),
     getFilmBySlug: (slug) => films.getFilmBySlug(supabase, slug),
     getFilmById: (id) => films.getFilmById(supabase, id),
+    getSeriesEpisodes: (seriesSlug) => films.getSeriesEpisodes(supabase, seriesSlug),
     listFilmCategories: (filmId) => films.listFilmCategories(supabase, filmId),
 
     getContinueWatching: (userId, limit) => progress.getContinueWatching(supabase, userId, limit),
