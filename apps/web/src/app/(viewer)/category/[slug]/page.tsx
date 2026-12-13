@@ -11,6 +11,7 @@ import { getServerApi } from "@/lib/api";
 import { formatCount } from "@movienight/format";
 import { routes } from "@/lib/routes";
 import { readPage, readSort, type RawSearchParams } from "@/lib/search-params";
+import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
 import Link from "next/link";
 
 const PAGE_SIZE = 24;
@@ -48,7 +49,14 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const category = await api.getCategoryBySlug(slug);
   if (category === null) notFound();
 
-  const films = await api.listFilms({ categorySlug: slug, sort, page, pageSize: PAGE_SIZE });
+  const films = await api.listFilms({
+    categorySlug: slug,
+    sort,
+    groupSeries: true,
+    page,
+    pageSize: PAGE_SIZE,
+  });
+  const seriesEpisodeCounts = await getSeriesEpisodeCounts(api, films.items);
 
   return (
     <>
@@ -104,7 +112,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           />
         ) : (
           <>
-            <FilmGrid films={films.items} />
+            <FilmGrid films={films.items} seriesCard seriesEpisodeCounts={seriesEpisodeCounts} />
             <div className="mt-14">
               <Pagination
                 meta={films}

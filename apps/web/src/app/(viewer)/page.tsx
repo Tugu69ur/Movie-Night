@@ -13,6 +13,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { PosterSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { getServerApi } from "@/lib/api";
 import { routes } from "@/lib/routes";
+import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
 
 /**
  * Declared on the page rather than inherited from the root layout.
@@ -79,10 +80,12 @@ async function TopWatchedSection() {
   const { items } = await api.listFilms({
     status: "published",
     sort: "most_viewed",
+    groupSeries: true,
     pageSize: 10,
   });
   if (items.length < 4) return null;
-  return <TopWatched films={items} />;
+  const seriesEpisodeCounts = await getSeriesEpisodeCounts(api, items);
+  return <TopWatched films={items} seriesEpisodeCounts={seriesEpisodeCounts} />;
 }
 
 /**
@@ -147,10 +150,12 @@ async function CategoryRail({
   const { items } = await api.listFilms({
     categorySlug: slug,
     sort: "curated",
+    groupSeries: true,
     pageSize: RAIL_SIZE,
   });
 
   if (items.length === 0) return null;
+  const seriesEpisodeCounts = await getSeriesEpisodeCounts(api, items);
 
   return (
     <section>
@@ -162,6 +167,10 @@ async function CategoryRail({
               film={film}
               sizes="(min-width: 640px) 15rem, 13.5rem"
               priority={eager && index === 0}
+              seriesCard
+              episodeCount={
+                film.series_slug === null ? undefined : seriesEpisodeCounts.get(film.series_slug)
+              }
             />
           </li>
         ))}

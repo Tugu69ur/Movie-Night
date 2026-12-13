@@ -129,6 +129,7 @@ export const filmQuerySchema = z.object({
   search: z.string().trim().max(200).optional(),
   status: filmStatusSchema.optional(),
   featuredOnly: z.boolean().optional(),
+  groupSeries: z.boolean().default(false),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(1).max(100).default(24),
 });

@@ -119,7 +119,7 @@ export async function listFilms(
   supabase: MovieNightClient,
   query: FilmQuery = {},
 ): Promise<Paginated<FilmSummary>> {
-  const { categorySlug, sort, search, status, featuredOnly, page, pageSize } =
+  const { categorySlug, sort, search, status, featuredOnly, groupSeries, page, pageSize } =
     filmQuerySchema.parse(query);
   const context = "listFilms";
 
@@ -155,6 +155,7 @@ export async function listFilms(
       searchIds,
       status,
       featuredOnly,
+      groupSeries,
       page,
       pageSize,
     });
@@ -167,6 +168,7 @@ export async function listFilms(
   if (searchIds !== null) builder = builder.in("id", searchIds);
   if (status !== undefined) builder = builder.eq("status", status);
   if (featuredOnly === true) builder = builder.eq("is_featured", true);
+  if (groupSeries) builder = builder.or("series_slug.is.null,episode_number.eq.1");
 
   const result = await applySort(builder, sort).range(from, to);
   const { rows, count } = unwrapList(result, context);
@@ -186,20 +188,22 @@ async function listCuratedPage(
     searchIds: string[] | null;
     status: FilmStatus | undefined;
     featuredOnly: boolean | undefined;
+    groupSeries: boolean;
     page: number;
     pageSize: number;
   },
 ): Promise<Paginated<FilmSummary>> {
   const context = "listFilms(curated)";
-  const { searchIds, status, featuredOnly, page, pageSize } = options;
+  const { searchIds, status, featuredOnly, groupSeries, page, pageSize } = options;
 
   let survivors = orderedIds;
 
-  if (status !== undefined || featuredOnly === true || searchIds !== null) {
+  if (status !== undefined || featuredOnly === true || searchIds !== null || groupSeries) {
     let builder = supabase.from("films").select("id").in("id", orderedIds);
     if (status !== undefined) builder = builder.eq("status", status);
     if (featuredOnly === true) builder = builder.eq("is_featured", true);
     if (searchIds !== null) builder = builder.in("id", searchIds);
+    if (groupSeries) builder = builder.or("series_slug.is.null,episode_number.eq.1");
 
     const { rows } = unwrapList(await builder, `${context} filter`);
     const kept = new Set(rows.map((row) => (row as { id: string }).id));

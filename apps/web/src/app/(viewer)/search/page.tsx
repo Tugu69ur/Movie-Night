@@ -8,6 +8,7 @@ import { getServerApi } from "@/lib/api";
 import { formatCount } from "@movienight/format";
 import { routes } from "@/lib/routes";
 import { readPage, readQuery, type RawSearchParams } from "@/lib/search-params";
+import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
 
 const PAGE_SIZE = 24;
 
@@ -31,7 +32,11 @@ export default async function SearchPage({
   // Full text against `films.search_vector`, not `ILIKE` (docs/PLAN.md §8.7). The last term
   // carries a `:*` prefix, so "tra" already finds "The Last Tram".
   const results =
-    query === "" ? null : await api.listFilms({ search: query, page, pageSize: PAGE_SIZE });
+    query === ""
+      ? null
+      : await api.listFilms({ search: query, groupSeries: true, page, pageSize: PAGE_SIZE });
+  const seriesEpisodeCounts =
+    results === null ? new Map<string, number>() : await getSeriesEpisodeCounts(api, results.items);
 
   return (
     <Container className="py-10 sm:py-14">
@@ -61,7 +66,7 @@ export default async function SearchPage({
         />
       ) : (
         <>
-          <FilmGrid films={results.items} />
+          <FilmGrid films={results.items} seriesCard seriesEpisodeCounts={seriesEpisodeCounts} />
           <div className="mt-14">
             <Pagination meta={results} hrefFor={(target) => routes.search(query, target)} />
           </div>

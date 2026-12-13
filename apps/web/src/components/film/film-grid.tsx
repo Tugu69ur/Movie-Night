@@ -18,16 +18,28 @@ export function FilmGrid({
   films,
   priorityCount = 5,
   headingLevel = "h2",
+  seriesCard = false,
+  seriesEpisodeCounts,
 }: {
   films: FilmSummary[];
   priorityCount?: number;
   headingLevel?: "h2" | "h3";
+  seriesCard?: boolean;
+  seriesEpisodeCounts?: ReadonlyMap<string, number>;
 }) {
   return (
     <ul className={GRID}>
       {films.map((film, index) => (
         <li key={film.id}>
-          <FilmCard film={film} priority={index < priorityCount} headingLevel={headingLevel} />
+          <FilmCard
+            film={film}
+            priority={index < priorityCount}
+            headingLevel={headingLevel}
+            seriesCard={seriesCard}
+            episodeCount={
+              film.series_slug === null ? undefined : seriesEpisodeCounts?.get(film.series_slug)
+            }
+          />
         </li>
       ))}
     </ul>

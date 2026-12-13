@@ -5,7 +5,6 @@ import { Container } from "@/components/ui/container";
 import { Poster } from "@/components/film/poster";
 import { getServerContext } from "@/lib/api";
 import { routes } from "@/lib/routes";
-import { formatRuntime } from "@movienight/format";
 
 interface SeriesPageProps {
   params: Promise<{ slug: string }>;
@@ -17,9 +16,16 @@ export async function generateMetadata({ params }: SeriesPageProps): Promise<Met
   const episodes = await api.getSeriesEpisodes(slug);
   const first = episodes[0];
   if (first === undefined) return { title: "Series not found" };
+  const firstDetails = await api.getFilmBySlug(first.slug);
   return {
     title: first.series_title ?? first.title,
     description: `${episodes.length} short-drama episodes`,
+    openGraph: {
+      type: "video.tv_show",
+      title: first.series_title ?? first.title,
+      description: firstDetails?.synopsis ?? `${episodes.length} short-drama episodes`,
+      images: first.poster_url === null ? undefined : [first.poster_url],
+    },
   };
 }
 
@@ -29,6 +35,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
   const episodes = await api.getSeriesEpisodes(slug);
   const first = episodes[0];
   if (first === undefined) notFound();
+  const firstDetails = await api.getFilmBySlug(first.slug);
   const title = first.series_title ?? first.title;
 
   return (
@@ -46,13 +53,18 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
             </p>
             <h1 className="mt-3 font-display text-title font-bold text-balance">{title}</h1>
             <p className="mt-4 text-prose text-ink-muted">
-              {episodes.length} episodes · 3–5 minutes each. The next episode starts automatically.
+              {episodes.length} episodes · the next episode starts automatically.
             </p>
+            {firstDetails?.synopsis ? (
+              <p className="mt-4 max-w-prose text-sm leading-relaxed text-ink-muted">
+                {firstDetails.synopsis}
+              </p>
+            ) : null}
             <Link
               href={routes.film(first.slug)}
               className="mt-6 inline-flex rounded-pill bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink"
             >
-              Start episode 1
+              Start watching
             </Link>
           </div>
         </div>
@@ -74,11 +86,8 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                       Episode {episode.episode_number}
                     </p>
                     <h3 className="mt-1 truncate font-display font-semibold text-ink">
-                      {episode.title}
+                      Play episode {episode.episode_number}
                     </h3>
-                    <p className="mt-1 text-xs text-ink-faint">
-                      {formatRuntime(episode.runtime_seconds)}
-                    </p>
                   </div>
                 </Link>
               </li>

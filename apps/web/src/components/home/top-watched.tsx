@@ -10,7 +10,13 @@ import { SectionHeading } from "@/components/ui/section-heading";
  * hears "Number 3" and then the film, rather than a heading that has swallowed its own rank.
  * Ten is the cap because a longer list stops reading as a ranking and starts reading as a grid.
  */
-export function TopWatched({ films }: { films: FilmSummary[] }) {
+export function TopWatched({
+  films,
+  seriesEpisodeCounts,
+}: {
+  films: FilmSummary[];
+  seriesEpisodeCounts: ReadonlyMap<string, number>;
+}) {
   return (
     <section>
       <SectionHeading title="Most watched" />
@@ -26,6 +32,10 @@ export function TopWatched({ films }: { films: FilmSummary[] }) {
                 film={film}
                 sizes="(min-width: 640px) 14rem, 12.5rem"
                 priority={index === 0}
+                seriesCard
+                episodeCount={
+                  film.series_slug === null ? undefined : seriesEpisodeCounts.get(film.series_slug)
+                }
               />
             </div>
           </li>

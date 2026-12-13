@@ -95,7 +95,8 @@ grant insert, update, delete on storage.objects to authenticated;
 type Filter =
   | { kind: "eq"; column: string; value: unknown }
   | { kind: "in"; column: string; values: readonly string[] }
-  | { kind: "fts"; column: string; query: string; config: string };
+  | { kind: "fts"; column: string; query: string; config: string }
+  | { kind: "series-entry" };
 
 interface Order {
   column: string;
@@ -170,6 +171,14 @@ class QueryBuilder implements PromiseLike<Result<unknown>> {
     return this;
   }
 
+  or(filters: string): this {
+    if (filters !== "series_slug.is.null,episode_number.eq.1") {
+      throw new Error(`Unsupported OR filter: ${filters}`);
+    }
+    this.filters.push({ kind: "series-entry" });
+    return this;
+  }
+
   textSearch(column: string, query: string, options?: { config?: string }): this {
     this.filters.push({ kind: "fts", column, query, config: options?.config ?? "english" });
     return this;
@@ -225,6 +234,8 @@ class QueryBuilder implements PromiseLike<Result<unknown>> {
         case "fts":
           params.push(filter.query);
           return `${filter.column} @@ to_tsquery('${filter.config}', $${params.length})`;
+        case "series-entry":
+          return "(series_slug is null or episode_number = 1)";
       }
     });
     return clauses.length === 0 ? "" : ` where ${clauses.join(" and ")}`;

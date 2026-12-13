@@ -29,22 +29,35 @@ export function FilmCard({
   sizes = CARD_SIZES,
   priority = false,
   headingLevel: Heading = "h3",
+  seriesCard = false,
+  episodeCount,
 }: {
   film: FilmSummary;
   sizes?: string;
   priority?: boolean;
   headingLevel?: "h2" | "h3";
+  seriesCard?: boolean;
+  episodeCount?: number;
 }) {
-  const meta = metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
+  const seriesSlug = seriesCard ? film.series_slug : null;
+  const isSeriesCard = seriesSlug !== null;
+  const title = isSeriesCard ? (film.series_title ?? film.title) : film.title;
+  const href = seriesSlug === null ? routes.film(film.slug) : routes.series(seriesSlug);
+  const meta = isSeriesCard
+    ? metaLine([
+        film.release_year,
+        episodeCount === undefined ? "Series" : `${episodeCount} episodes`,
+      ])
+    : metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
 
   return (
     <article>
-      <Link href={routes.film(film.slug)} className="group block rounded-card">
+      <Link href={href} className="group block rounded-card">
         <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/[0.08] transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(240_180_41_/_0.55)] group-focus-visible:z-10 group-focus-visible:-translate-y-1.5">
           <Poster
             src={film.poster_url}
             fallbackSrc={thumbnailUrlFor(film)}
-            title={film.title}
+            title={title}
             sizes={sizes}
             priority={priority}
             className="transition-transform duration-700 group-hover:scale-[1.08]"
@@ -77,7 +90,7 @@ export function FilmCard({
         </div>
 
         <Heading className="mt-3 line-clamp-2 min-h-[2.6em] font-display text-sm leading-snug font-bold text-balance text-ink transition-colors group-hover:text-accent sm:text-[0.9375rem]">
-          {film.title}
+          {title}
         </Heading>
         {meta !== "" ? (
           <p className="mt-1 text-[0.7rem] tracking-wide text-ink-faint sm:text-xs">{meta}</p>
