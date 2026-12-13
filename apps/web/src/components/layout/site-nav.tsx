@@ -62,10 +62,10 @@ function NavItem({
 
 export function navItemClass(active: boolean): string {
   return cn(
-    "flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
+    "flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold whitespace-nowrap transition-[color,background-color,box-shadow,transform] duration-200",
     active
-      ? "bg-accent text-accent-ink shadow-[0_5px_18px_rgb(240_180_41_/_0.18)]"
-      : "text-ink-muted hover:bg-white/[0.06] hover:text-ink",
+      ? "bg-white/[0.08] text-accent shadow-[inset_0_0_0_1px_rgb(240_180_41_/_0.2)]"
+      : "text-ink-muted hover:bg-white/[0.05] hover:text-ink",
   );
 }
 

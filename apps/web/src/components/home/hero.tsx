@@ -29,7 +29,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate min-h-[29rem] sm:min-h-[35rem]"
+      className="relative isolate min-h-[31rem] overflow-hidden sm:min-h-[38rem]"
     >
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <Poster
@@ -39,15 +39,15 @@ export function Hero({ films }: { films: FilmDetail[] }) {
           title={film.title}
           sizes="100vw"
           priority={active === 0}
-          className="object-center opacity-80"
+          className="scale-[1.02] object-[center_38%] opacity-70 sm:object-center"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-ground via-ground/70 to-ground/20"
+          className="absolute inset-0 bg-gradient-to-t from-ground via-ground/65 to-ground/10"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-ground/95 via-ground/65 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-ground/95 via-ground/70 to-ground/10"
         />
         <div
           aria-hidden="true"
@@ -55,23 +55,29 @@ export function Hero({ films }: { films: FilmDetail[] }) {
         />
       </div>
 
-      <Container className="relative flex min-h-[29rem] flex-col justify-end pt-14 pb-8 sm:min-h-[35rem] sm:pb-12">
-        <div className="max-w-3xl">
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <p className="rounded-pill border border-accent/30 bg-accent/10 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase">
+      <Container className="relative flex min-h-[31rem] flex-col justify-end pt-20 pb-8 sm:min-h-[38rem] sm:pb-14">
+        <div className="max-w-2xl">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <p className="inline-flex items-center gap-2 rounded-pill border border-accent/30 bg-ground/55 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase backdrop-blur-md">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_12px_var(--color-accent)]"
+              />
               Онцлох кино
             </p>
-            <span className="text-xs font-medium text-ink-faint">Үзэх үнэ цэнтэй түүх</span>
+            <span className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/55 uppercase">
+              8kino · Сонголт
+            </span>
           </div>
 
           <h1
             id="hero-title"
-            className="font-display text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.96] font-black tracking-[-0.04em] text-balance text-ink drop-shadow-[0_12px_40px_rgb(0_0_0_/_0.7)]"
+            className="font-display text-[clamp(2.7rem,6.4vw,5rem)] leading-[0.94] font-black tracking-[-0.055em] text-balance text-ink drop-shadow-[0_12px_40px_rgb(0_0_0_/_0.75)]"
           >
             {film.title}
           </h1>
 
-          <p className="mt-4 text-sm font-medium tracking-wide text-ink">
+          <p className="mt-5 inline-flex rounded-lg border border-white/10 bg-ground/45 px-3.5 py-2 text-xs font-semibold tracking-wide text-white/85 backdrop-blur-md sm:text-sm">
             {metaLine([
               film.release_year,
               formatRuntime(film.runtime_seconds, "mn"),
@@ -95,7 +101,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
           ) : null}
 
           {film.synopsis !== null ? (
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted line-clamp-3">
+            <p className="mt-4 max-w-xl text-sm leading-7 text-white/75 line-clamp-3 sm:text-[0.9375rem]">
               {film.synopsis}
             </p>
           ) : null}
