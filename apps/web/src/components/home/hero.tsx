@@ -27,7 +27,10 @@ export function Hero({ films }: { films: FilmDetail[] }) {
   const art = film.backdrop_url ?? film.poster_url;
 
   return (
-    <section aria-labelledby="hero-title" className="relative isolate min-h-[32rem] sm:min-h-[36rem]">
+    <section
+      aria-labelledby="hero-title"
+      className="relative isolate min-h-[29rem] sm:min-h-[35rem]"
+    >
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <Poster
           key={film.id}
@@ -36,15 +39,15 @@ export function Hero({ films }: { films: FilmDetail[] }) {
           title={film.title}
           sizes="100vw"
           priority={active === 0}
-          className="object-center opacity-90"
+          className="object-center opacity-80"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-ground via-ground/75 to-ground/25"
+          className="absolute inset-0 bg-gradient-to-t from-ground via-ground/70 to-ground/20"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-ground via-ground/55 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-ground/95 via-ground/65 to-transparent"
         />
         <div
           aria-hidden="true"
@@ -52,79 +55,87 @@ export function Hero({ films }: { films: FilmDetail[] }) {
         />
       </div>
 
-      <Container className="relative flex min-h-[32rem] flex-col justify-end pt-16 pb-10 sm:min-h-[36rem] sm:pb-12">
-        <p className="mb-3 text-xs font-bold tracking-[0.22em] text-accent uppercase">
-          Featured film
-        </p>
+      <Container className="relative flex min-h-[29rem] flex-col justify-end pt-14 pb-8 sm:min-h-[35rem] sm:pb-12">
+        <div className="max-w-3xl">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <p className="rounded-pill border border-accent/30 bg-accent/10 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase">
+              Featured film
+            </p>
+            <span className="text-xs font-medium text-ink-faint">A story worth your time</span>
+          </div>
 
-        <h1
-          id="hero-title"
-          className="max-w-3xl font-display text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.96] font-black tracking-[-0.04em] text-balance text-ink drop-shadow-[0_12px_40px_rgb(0_0_0_/_0.7)]"
-        >
-          {film.title}
-        </h1>
+          <h1
+            id="hero-title"
+            className="font-display text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.96] font-black tracking-[-0.04em] text-balance text-ink drop-shadow-[0_12px_40px_rgb(0_0_0_/_0.7)]"
+          >
+            {film.title}
+          </h1>
 
-        <p className="mt-4 text-sm font-medium tracking-wide text-ink">
-          {metaLine([
-            film.release_year,
-            formatRuntime(film.runtime_seconds),
-            film.director === null ? null : film.director,
-          ])}
-        </p>
-
-        {film.categories.length > 0 ? (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {film.categories.slice(0, 4).map((category) => (
-              <li key={category.id}>
-                <Link
-                  href={routes.category(category.slug)}
-                  className="inline-flex rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  {category.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {film.synopsis !== null ? (
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted line-clamp-3">
-            {film.synopsis}
+          <p className="mt-4 text-sm font-medium tracking-wide text-ink">
+            {metaLine([
+              film.release_year,
+              formatRuntime(film.runtime_seconds),
+              film.director === null ? null : film.director,
+            ])}
           </p>
-        ) : null}
 
-        <div className="mt-7 flex flex-wrap items-end gap-5">
-          <Link href={routes.film(film.slug)} className={buttonClasses("light", "lg")}>
-            <PlayGlyph className="h-3.5 w-3.5" />
-            Watch now
-          </Link>
-
-          {films.length > 1 ? (
-            <div role="group" aria-label="Featured films" className="flex gap-2">
-              {films.map((candidate, index) => (
-                <button
-                  key={candidate.id}
-                  type="button"
-                  aria-pressed={index === active}
-                  aria-label={candidate.title}
-                  onClick={() => setActive(index)}
-                  className={cn(
-                    "relative h-[4.6rem] w-12 overflow-hidden rounded-md bg-surface-raised ring-2 transition",
-                    index === active
-                      ? "ring-accent"
-                      : "ring-transparent opacity-70 hover:opacity-100",
-                  )}
-                >
-                  <Poster
-                    src={candidate.poster_url}
-                    fallbackSrc={thumbnailUrlFor(candidate)}
-                    title={candidate.title}
-                    sizes="48px"
-                  />
-                </button>
+          {film.categories.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {film.categories.slice(0, 4).map((category) => (
+                <li key={category.id}>
+                  <Link
+                    href={routes.category(category.slug)}
+                    className="inline-flex rounded-pill border border-white/15 bg-ground/35 px-3 py-1 text-xs font-medium text-ink backdrop-blur-sm transition-colors hover:border-accent/60 hover:text-accent"
+                  >
+                    {category.name}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : null}
+
+          {film.synopsis !== null ? (
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted line-clamp-3">
+              {film.synopsis}
+            </p>
+          ) : null}
+
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link href={routes.film(film.slug)} className={buttonClasses("accent", "lg")}>
+              <PlayGlyph className="h-3.5 w-3.5" />
+              Watch now
+            </Link>
+            <Link href={routes.categories()} className={buttonClasses("surface", "lg")}>
+              Explore films
+            </Link>
+
+            {films.length > 1 ? (
+              <div role="group" aria-label="Featured films" className="ml-1 flex gap-2 sm:ml-3">
+                {films.map((candidate, index) => (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    aria-pressed={index === active}
+                    aria-label={candidate.title}
+                    onClick={() => setActive(index)}
+                    className={cn(
+                      "relative h-14 w-10 overflow-hidden rounded-md bg-surface-raised ring-2 transition sm:h-[4.25rem] sm:w-12",
+                      index === active
+                        ? "ring-accent"
+                        : "ring-white/20 opacity-70 hover:opacity-100",
+                    )}
+                  >
+                    <Poster
+                      src={candidate.poster_url}
+                      fallbackSrc={thumbnailUrlFor(candidate)}
+                      title={candidate.title}
+                      sizes="48px"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       </Container>
     </section>

@@ -65,7 +65,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
 
   return (
     <article className="pb-20">
-      <Container className="pt-8">
+      <Container className="max-w-7xl pt-5 sm:pt-8">
         {playbackUrl !== null ? (
           <FilmPlayer
             filmId={film.id}
@@ -80,12 +80,12 @@ export default async function FilmPage({ params }: FilmPageProps) {
         )}
 
         {film.series_slug !== null ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-sm">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-white/[0.07] bg-surface px-4 py-3 text-sm">
             <Link
               href={routes.series(film.series_slug)}
               className="font-semibold text-accent hover:underline"
             >
-              {film.series_title} бүх анги ({episodes.length})
+              All episodes · {film.series_title} ({episodes.length})
             </Link>
             <div className="flex gap-2">
               {previousEpisode !== null ? (
@@ -93,7 +93,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
                   href={routes.film(previousEpisode.slug)}
                   className={buttonClasses("surface", "sm")}
                 >
-                  Өмнөх анги
+                  Previous
                 </Link>
               ) : null}
               {nextEpisode !== null ? (
@@ -101,29 +101,32 @@ export default async function FilmPage({ params }: FilmPageProps) {
                   href={routes.film(nextEpisode.slug)}
                   className={buttonClasses("accent", "sm")}
                 >
-                  Дараагийн анги
+                  Next episode
                 </Link>
               ) : (
-                <span className="self-center text-ink-faint">Сүүлийн анги</span>
+                <span className="self-center text-ink-faint">Final episode</span>
               )}
             </div>
           </div>
         ) : null}
       </Container>
 
-      <Container className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
+      <Container className="mt-8 grid grid-cols-1 items-start gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10">
+        <div className="rounded-2xl border border-white/[0.07] bg-surface/50 p-5 sm:p-8">
+          <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
+            Film details
+          </p>
           <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
             {film.title}
           </h1>
 
           {film.episode_number !== null ? (
             <p className="mt-2 text-sm font-semibold tracking-wide text-accent">
-              {film.series_title} · {film.episode_number}-р анги
+              {film.series_title} · Episode {film.episode_number}
             </p>
           ) : null}
 
-          <p className="mt-3 text-sm text-ink-faint">
+          <p className="mt-3 text-sm text-ink-muted">
             {metaLine([
               film.release_year,
               formatRuntime(film.runtime_seconds),
@@ -147,7 +150,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
           ) : null}
 
           {film.synopsis !== null ? (
-            <p className="mt-8 max-w-prose text-prose text-ink-muted">{film.synopsis}</p>
+            <p className="mt-7 max-w-prose text-prose text-ink-muted">{film.synopsis}</p>
           ) : null}
 
           <dl className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -158,7 +161,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
           </dl>
 
           {viewer === null ? (
-            <p className="mt-12 flex flex-wrap items-center gap-4 rounded-card bg-surface px-6 py-5 text-sm text-ink-muted">
+            <p className="mt-10 flex flex-wrap items-center gap-4 rounded-card border border-white/[0.07] bg-ground/60 px-5 py-5 text-sm text-ink-muted">
               Sign in and Movie Night remembers where you stopped.
               <Link
                 href={routes.signup(routes.film(film.slug))}
@@ -171,7 +174,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
         </div>
 
         <aside>
-          <div className="poster-glow relative mx-auto aspect-2/3 w-full max-w-[18rem] overflow-hidden rounded-card bg-surface-raised lg:mx-0">
+          <div className="poster-glow relative mx-auto aspect-2/3 w-full max-w-[15rem] overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/[0.08] lg:mx-0">
             <Poster
               src={film.poster_url}
               title={film.title}

@@ -35,7 +35,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href={routes.pricing()} className="transition-colors hover:text-ink">
-                Багцууд
+                Plans
               </Link>
             </li>
           </ul>

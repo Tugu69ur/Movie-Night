@@ -1,36 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { AccountArea } from "@/components/auth/account-area";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { SearchField } from "@/components/search/search-field";
 import { Container } from "@/components/ui/container";
-import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
-/**
- * The top bar. Navigation lives in `SiteNav` — this row is the brand (until the sidebar
- * takes it), the search field, and the account. A solid bar, like a player chrome: the hero
- * starts underneath it rather than showing through it.
- */
+/** Compact brand, search, and account controls above the catalogue navigation. */
 export function SiteHeader() {
-  const pathname = usePathname();
-  const sidebar =
-    !pathname.startsWith("/admin") && pathname !== "/login" && pathname !== "/signup";
-
   return (
-    <header className="sticky top-0 z-40 border-b border-border/50 bg-ground/95 backdrop-blur-xl">
-      <Container className="grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,36rem)_minmax(0,1fr)] lg:gap-6">
-        <div className="justify-self-start">
-          <Link href={routes.home()} className={cn("inline-flex", sidebar && "lg:hidden")}>
-            <BrandMark />
-          </Link>
+    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ground/95 backdrop-blur-2xl">
+      <Container className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 py-3 md:h-[4.5rem] md:grid-cols-[auto_minmax(12rem,1fr)_auto] md:items-center md:gap-8 md:py-0">
+        <Link href={routes.home()} className="inline-flex items-center">
+          <BrandMark />
+        </Link>
+
+        <div className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1">
+          <SearchField />
         </div>
 
-        <SearchField />
-
-        <div className="justify-self-end">
+        <div className="col-start-2 row-start-1 justify-self-end md:col-start-3">
           <AccountArea />
         </div>
       </Container>

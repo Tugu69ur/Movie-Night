@@ -60,10 +60,10 @@ export const FEATURED_PLAN_ID = "6m";
  * "more" is exactly the thing a viewer checks first.
  */
 export const FEATURES: readonly string[] = [
-  "Бүх кино, зөвхөн гишүүдэд зориулсан бүтээлүүд багтана",
-  "Browser-оосоо шууд үзнэ — татах, суулгах шаардлагагүй",
-  "Нэвтэрсэн дурын төхөөрөмжөөсөө үргэлжлүүлж үзнэ",
-  "Автоматаар сунгахгүй. Багцын хугацаа дуусахад эрх дуусна.",
+  "Access to the full catalogue, including members-only films",
+  "Watch in your browser — no downloads or installs",
+  "Pick up where you left off on any signed-in device",
+  "One-time payment. Access ends when your plan expires.",
 ];
 
 export function planById(id: string): Plan | undefined {
@@ -103,7 +103,7 @@ export function formatMoney(mnt: number): string {
   }).format(mnt);
 }
 
-/** "1 month" / "3 months" — the duration a viewer reads first, so it gets its own helper. */
+/** The duration a viewer reads first, so it gets its own helper. */
 export function planDurationLabel(plan: Plan): string {
-  return `${plan.months} сар`;
+  return `${plan.months} ${plan.months === 1 ? "month" : "months"}`;
 }

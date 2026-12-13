@@ -3,8 +3,7 @@ import { FilmCard } from "@/components/film/film-card";
 import { PosterSkeleton } from "@/components/ui/skeleton";
 
 /**
- * The catalogue grid: 1 column on a phone, 2 on a tablet, 4 then 5 on a desktop — the breakpoints
- * the Phase 3 brief names, verified at 375 / 768 / 1440px.
+ * The catalogue grid keeps posters easy to scan on phones and expands naturally on desktop.
  *
  * The first row is marked `priority` so the largest-contentful poster is not discovered late.
  *
@@ -12,7 +11,8 @@ import { PosterSkeleton } from "@/components/ui/skeleton";
  * `h1` — `/category/[slug]` and `/search` have no section heading above the results. See
  * `FilmCard`'s `headingLevel` for why this cannot be fixed inside the card alone.
  */
-const GRID = "grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5";
+const GRID =
+  "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-5 xl:grid-cols-6";
 
 export function FilmGrid({
   films,

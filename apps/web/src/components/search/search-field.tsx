@@ -31,7 +31,7 @@ export function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
         defaultValue={defaultValue}
         placeholder="Search films"
         autoComplete="off"
-        className="h-10 w-full min-w-0 rounded-pill border border-white/10 bg-surface/80 pr-4 pl-10 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:border-white/20 hover:bg-surface-raised focus:border-accent/50 focus:bg-surface-raised"
+        className="h-11 w-full min-w-0 rounded-pill border border-white/[0.09] bg-surface/85 pr-4 pl-10 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:border-white/20 hover:bg-surface-raised focus:border-accent/60 focus:bg-surface-raised"
       />
     </Form>
   );

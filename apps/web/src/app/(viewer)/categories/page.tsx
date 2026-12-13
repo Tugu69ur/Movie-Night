@@ -16,13 +16,22 @@ export default async function CategoriesPage() {
   const categories = (await api.listCategories()).filter((category) => category.is_active);
 
   return (
-    <Container className="py-14">
-      <header className="mb-10">
-        <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
-          Categories
-        </h1>
-        <p className="mt-3 max-w-2xl text-prose text-ink-muted">
-          Six ways into the catalogue. Every film belongs to at least one.
+    <Container className="py-10 sm:py-14">
+      <header className="mb-9 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
+            Find your next watch
+          </p>
+          <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
+            Browse by mood
+          </h1>
+          <p className="mt-3 max-w-2xl text-prose text-ink-muted">
+            Explore short films by the stories and feelings you’re in the mood for.
+          </p>
+        </div>
+        <p className="rounded-pill border border-white/10 bg-surface px-4 py-2 text-sm text-ink-muted">
+          <span className="font-semibold text-ink">{categories.length}</span>{" "}
+          {categories.length === 1 ? "collection" : "collections"}
         </p>
       </header>
 

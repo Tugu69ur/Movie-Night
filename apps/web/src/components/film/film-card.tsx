@@ -8,7 +8,7 @@ import { thumbnailUrlFor } from "@/lib/video";
 
 /** The default `sizes` for a card in the 1 → 2 → 4 → 5 column grid. */
 export const CARD_SIZES =
-  "(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 45vw, 90vw";
+  "(min-width: 1536px) 14vw, (min-width: 1280px) 16vw, (min-width: 1024px) 18vw, (min-width: 640px) 28vw, 44vw";
 
 /**
  * One film, as a poster-forward card.
@@ -40,7 +40,7 @@ export function FilmCard({
   return (
     <article>
       <Link href={routes.film(film.slug)} className="group block rounded-card">
-        <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/10 transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-2 group-hover:shadow-[0_28px_60px_rgb(0_0_0_/_0.7),0_0_0_1px_rgb(240_180_41_/_0.55)] group-focus-visible:z-10 group-focus-visible:-translate-y-2">
+        <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/[0.08] transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(240_180_41_/_0.55)] group-focus-visible:z-10 group-focus-visible:-translate-y-1.5">
           <Poster
             src={film.poster_url}
             fallbackSrc={thumbnailUrlFor(film)}
@@ -60,7 +60,7 @@ export function FilmCard({
           <span
             aria-hidden="true"
             className={cn(
-              "absolute inset-0 flex items-center justify-center bg-ground/40 opacity-0 transition-opacity duration-300",
+              "absolute inset-0 flex items-center justify-center bg-ground/35 opacity-0 transition-opacity duration-300",
               "group-hover:opacity-100 group-focus-visible:opacity-100",
             )}
           >
@@ -76,10 +76,12 @@ export function FilmCard({
           ) : null}
         </div>
 
-        <Heading className="mt-3 font-display text-[0.9375rem] leading-snug font-semibold text-balance text-ink transition-colors group-hover:text-accent">
+        <Heading className="mt-3 line-clamp-2 min-h-[2.6em] font-display text-sm leading-snug font-bold text-balance text-ink transition-colors group-hover:text-accent sm:text-[0.9375rem]">
           {film.title}
         </Heading>
-        {meta !== "" ? <p className="mt-1 text-xs tracking-wide text-ink-faint">{meta}</p> : null}
+        {meta !== "" ? (
+          <p className="mt-1 text-[0.7rem] tracking-wide text-ink-faint sm:text-xs">{meta}</p>
+        ) : null}
       </Link>
     </article>
   );

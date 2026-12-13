@@ -5,35 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminLink } from "@/components/layout/admin-link";
-import { BrandMark } from "@/components/layout/brand-mark";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
-/**
- * The viewer's primary navigation.
- *
- * One list, two layouts: a horizontal strip under the header on a phone, and a fixed sidebar
- * once there is room — the streaming-app pattern, where the catalogue is a place you stay
- * rather than a row of links you pass through. It is the only `nav` named "Main", so the admin
- * specs keep a single target.
- */
+/** A compact, horizontal catalogue menu that stays usable on narrow screens. */
 export function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav
-      aria-label="Main"
-      className={cn(
-        "z-30 border-b border-border/50 bg-ground",
-        "lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[15.5rem] lg:flex-col lg:border-r lg:border-b-0 lg:px-3 lg:py-6",
-      )}
-    >
-      <Link href={routes.home()} className="mb-8 hidden px-3 lg:inline-flex">
-        <BrandMark />
-      </Link>
-
-      <ul className="flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:py-0">
-        <NavItem href={routes.home()} label="Home" active={pathname === "/"}>
+    <nav aria-label="Main" className="border-b border-white/[0.06] bg-ground/80">
+      <ul className="mx-auto flex w-full max-w-[96rem] gap-1 overflow-x-auto px-4 py-2.5 sm:px-8 lg:px-12">
+        <NavItem href={routes.home()} label="Discover" active={pathname === "/"}>
           <HomeIcon />
         </NavItem>
         <NavItem
@@ -43,14 +25,10 @@ export function SiteNav() {
         >
           <GridIcon />
         </NavItem>
-        <NavItem
-          href={routes.favorites()}
-          label="Favourites"
-          active={pathname === "/favorites"}
-        >
+        <NavItem href={routes.favorites()} label="Favourites" active={pathname === "/favorites"}>
           <HeartIcon />
         </NavItem>
-        <NavItem href={routes.pricing()} label="Багцууд" active={pathname === "/pricing"}>
+        <NavItem href={routes.pricing()} label="Plans" active={pathname === "/pricing"}>
           <PlansIcon />
         </NavItem>
         <AdminLink className={navItemClass(false)} />
@@ -73,7 +51,7 @@ function NavItem({
   return (
     <li className="shrink-0">
       <Link href={href} aria-current={active ? "page" : undefined} className={navItemClass(active)}>
-        <span className={cn("text-ink-faint", active && "text-accent")} aria-hidden="true">
+        <span className="text-current" aria-hidden="true">
           {children}
         </span>
         {label}
@@ -84,8 +62,10 @@ function NavItem({
 
 export function navItemClass(active: boolean): string {
   return cn(
-    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
-    active ? "bg-accent/15 text-ink" : "text-ink-muted hover:bg-surface hover:text-ink",
+    "flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
+    active
+      ? "bg-accent text-accent-ink shadow-[0_5px_18px_rgb(240_180_41_/_0.18)]"
+      : "text-ink-muted hover:bg-white/[0.06] hover:text-ink",
   );
 }
 

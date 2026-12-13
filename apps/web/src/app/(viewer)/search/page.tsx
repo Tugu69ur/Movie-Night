@@ -34,8 +34,13 @@ export default async function SearchPage({
     query === "" ? null : await api.listFilms({ search: query, page, pageSize: PAGE_SIZE });
 
   return (
-    <Container className="py-14">
-      <h1 className="mb-8 font-display text-title font-bold text-balance">Search</h1>
+    <Container className="py-10 sm:py-14">
+      <header className="mb-8">
+        <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
+          Search the catalogue
+        </p>
+        <h1 className="font-display text-title font-bold text-balance">Find a film</h1>
+      </header>
 
       <div className="mb-10 max-w-2xl">
         <SearchBox query={query} />
@@ -43,7 +48,7 @@ export default async function SearchPage({
 
       {/* Announced rather than only drawn: with a debounced input, the result count changing is
           the only feedback a screen reader gets that anything happened. */}
-      <p role="status" aria-live="polite" className="mb-8 text-sm text-ink-faint">
+      <p role="status" aria-live="polite" className="mb-7 text-sm text-ink-muted">
         {results === null
           ? "Type to search the catalogue."
           : `${formatCount(results.total)} ${results.total === 1 ? "result" : "results"} for “${query}”`}

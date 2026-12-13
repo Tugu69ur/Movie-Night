@@ -27,8 +27,13 @@ export default async function FavoritesPage() {
   const page = await api.listFavorites(viewer.id, 1, 48);
 
   return (
-    <Container className="py-12">
-      <h1 className="font-display text-title font-bold">Favourites</h1>
+    <Container className="py-10 sm:py-14">
+      <header className="mb-8">
+        <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
+          Your saved films
+        </p>
+        <h1 className="font-display text-title font-bold">Favourites</h1>
+      </header>
       <p className="mt-2 text-sm text-ink-muted">
         {page.total === 0
           ? "Nothing saved yet."

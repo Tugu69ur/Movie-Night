@@ -13,7 +13,7 @@ export function CategoryCard({ category }: { category: Category }) {
   return (
     <article>
       <Link href={routes.category(category.slug)} className="group block rounded-card">
-        <div className="poster-glow relative aspect-16/10 w-full overflow-hidden rounded-card bg-surface-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.65),0_0_0_1px_rgb(240_180_41_/_0.28)]">
+        <div className="poster-glow relative aspect-16/10 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/[0.08] transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(240_180_41_/_0.4)]">
           {category.artwork_url !== null ? (
             <Image
               src={category.artwork_url}
@@ -25,9 +25,9 @@ export function CategoryCard({ category }: { category: Category }) {
           ) : null}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ground via-ground/45 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-ground/95 via-ground/35 to-transparent"
           />
-          <h2 className="absolute right-5 bottom-4 left-5 font-display text-section font-semibold text-balance text-ink transition-colors group-hover:text-accent">
+          <h2 className="absolute right-5 bottom-4 left-5 font-display text-section font-bold text-balance text-ink transition-colors group-hover:text-accent">
             {category.name}
           </h2>
           {!category.is_active ? (

@@ -16,10 +16,10 @@ export async function generateMetadata({ params }: SeriesPageProps): Promise<Met
   const { api } = await getServerContext();
   const episodes = await api.getSeriesEpisodes(slug);
   const first = episodes[0];
-  if (first === undefined) return { title: "Цуврал олдсонгүй" };
+  if (first === undefined) return { title: "Series not found" };
   return {
     title: first.series_title ?? first.title,
-    description: `${episodes.length} ангитай богино драм`,
+    description: `${episodes.length} short-drama episodes`,
   };
 }
 
@@ -46,20 +46,19 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
             </p>
             <h1 className="mt-3 font-display text-title font-bold text-balance">{title}</h1>
             <p className="mt-4 text-prose text-ink-muted">
-              {episodes.length} анги · Анги бүр 3–5 минут. Дуусмагц дараагийн анги автоматаар
-              нээгдэнэ.
+              {episodes.length} episodes · 3–5 minutes each. The next episode starts automatically.
             </p>
             <Link
               href={routes.film(first.slug)}
               className="mt-6 inline-flex rounded-pill bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink"
             >
-              1-р ангиас эхлэх
+              Start episode 1
             </Link>
           </div>
         </div>
 
         <section className="mt-12">
-          <h2 className="font-display text-section font-semibold">Ангиуд</h2>
+          <h2 className="font-display text-section font-semibold">Episodes</h2>
           <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {episodes.map((episode) => (
               <li key={episode.id}>
@@ -72,7 +71,7 @@ export default async function SeriesPage({ params }: SeriesPageProps) {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold tracking-widest text-accent uppercase">
-                      {episode.episode_number}-р анги
+                      Episode {episode.episode_number}
                     </p>
                     <h3 className="mt-1 truncate font-display font-semibold text-ink">
                       {episode.title}
