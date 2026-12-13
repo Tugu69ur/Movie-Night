@@ -19,6 +19,6 @@ describe("series catalogue card", () => {
 
     expect(screen.getByRole("link")).toHaveAttribute("href", "/series/a-test-series");
     expect(screen.getByRole("heading", { name: "A Test Series" })).toBeInTheDocument();
-    expect(screen.getByText("2024 · 10 анги")).toBeInTheDocument();
+    expect(screen.getByText("2024 · 10 episodes")).toBeInTheDocument();
   });
 });
