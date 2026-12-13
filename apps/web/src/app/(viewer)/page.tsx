@@ -24,7 +24,6 @@ import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
  * known at the first flush and goes where it belongs.
  */
 export const metadata: Metadata = {
-  title: "8kino",
   description: "Үзэх киногоо ангиллаар сонгон, бүртгэлгүйгээр шууд үзээрэй.",
 };
 
