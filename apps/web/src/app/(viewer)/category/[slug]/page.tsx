@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { FilmGrid } from "@/components/film/film-grid";
 import { SortSelect } from "@/components/film/sort-select";
@@ -50,14 +51,34 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const films = await api.listFilms({ categorySlug: slug, sort, page, pageSize: PAGE_SIZE });
 
   return (
-    <Container className="py-14">
-      <header className="mb-8">
-        <h1 className="font-display text-title font-bold text-balance">{category.name}</h1>
+    <>
+    <header className="relative isolate overflow-hidden">
+      {category.artwork_url !== null ? (
+        <div className="absolute inset-0 -z-10">
+          <Image
+            src={category.artwork_url}
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover opacity-40"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-ground via-ground/75 to-ground/40"
+          />
+        </div>
+      ) : null}
+      <Container className="pt-12 pb-10 sm:pt-16">
+        <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
+          {category.name}
+        </h1>
         {category.description !== null ? (
           <p className="mt-3 max-w-2xl text-prose text-ink-muted">{category.description}</p>
         ) : null}
-      </header>
+      </Container>
+    </header>
 
+    <Container className="pb-14">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-5">
         <p className="text-sm text-ink-faint">
           {films.total === 0
@@ -90,5 +111,6 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         </>
       )}
     </Container>
+    </>
   );
 }

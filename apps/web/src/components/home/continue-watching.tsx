@@ -65,12 +65,12 @@ function ResumeCard({ item }: { item: ContinueWatchingItem }) {
 
   return (
     <Link href={routes.film(film.slug)} className="group block rounded-card">
-      <div className="relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised">
+      <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.65),0_0_0_1px_rgb(240_180_41_/_0.35)]">
         <Poster
           src={film.poster_url}
           title={film.title}
           sizes="(min-width: 640px) 17rem, 15rem"
-          className="transition-transform duration-500 group-hover:scale-[1.04]"
+          className="transition-transform duration-700 group-hover:scale-[1.08]"
         />
         {/* A progress bar, not a percentage: the poster is the label and the bar is the value. */}
         <div

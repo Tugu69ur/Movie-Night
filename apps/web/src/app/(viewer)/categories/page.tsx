@@ -18,7 +18,9 @@ export default async function CategoriesPage() {
   return (
     <Container className="py-14">
       <header className="mb-10">
-        <h1 className="font-display text-title font-bold text-balance">Categories</h1>
+        <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
+          Categories
+        </h1>
         <p className="mt-3 max-w-2xl text-prose text-ink-muted">
           Six ways into the catalogue. Every film belongs to at least one.
         </p>

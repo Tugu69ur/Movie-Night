@@ -14,7 +14,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-16 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-card border border-border/50 bg-surface px-6 py-16 text-center">
       <p className="font-display text-section font-semibold text-ink">{title}</p>
       <p className="max-w-prose text-sm leading-relaxed text-ink-muted">{description}</p>
       {action !== undefined ? <div className="pt-2">{action}</div> : null}

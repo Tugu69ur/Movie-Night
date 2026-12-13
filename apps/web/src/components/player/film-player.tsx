@@ -242,7 +242,7 @@ export function FilmPlayer({
     // absence of image rather than as a near-black surface. Using the token here would tint the
     // bars a visible off-black against the video. This is the one deliberate exception to the
     // "no literal colours in components" rule.
-    <div className="relative aspect-video w-full overflow-hidden rounded-card bg-black">
+    <div className="relative aspect-video w-full overflow-hidden rounded-card bg-black shadow-[0_30px_80px_rgb(0_0_0_/_0.55)] ring-1 ring-white/5">
       <video
         ref={videoRef}
         controls
@@ -282,7 +282,7 @@ export function FilmPlayer({
           )}
         >
           <span className="sr-only">Play {title}</span>
-          <span className="flex h-16 w-16 items-center justify-center rounded-pill bg-accent text-accent-ink transition-transform duration-300 group-hover:scale-105">
+          <span className="flex h-20 w-20 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_12px_40px_rgb(240_180_41_/_0.5)] transition-transform duration-300 group-hover:scale-105">
             <PlayGlyph className="h-6 w-6 translate-x-0.5" />
           </span>
         </button>

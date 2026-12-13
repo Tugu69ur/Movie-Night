@@ -57,11 +57,11 @@ Do not substitute anything in this table without asking.
   | `--color-accent-ink`     | `#0B0B0F`                      | text on accent                                          |
   | `--color-border`         | `#27272E`                      | hairlines that carry meaning, never a box around a card |
   | `--color-danger`         | `#F87171`                      | form errors                                             |
-  | `--text-hero`            | `clamp(2.25rem, 7vw, 3.25rem)` | hero title, tracking `-0.033em`                         |
-  | `--text-title`           | `clamp(1.75rem, 4.5vw, 2rem)`  | page `h1`, tracking `-0.025em`                          |
-  | `--text-section`         | `1.125rem`                     | rail and section headings                               |
+  | `--text-hero`            | `clamp(2.75rem, 8vw, 4.5rem)`  | hero title, tracking `-0.04em`                          |
+  | `--text-title`           | `clamp(1.75rem, 4.5vw, 2.25rem)` | page `h1`, tracking `-0.03em`                         |
+  | `--text-section`         | `1.25rem`                      | rail and section headings                               |
   | `--text-prose`           | `1.0625rem` / `1.7`            | synopsis and body copy                                  |
-  | `--radius-card`          | `0.625rem`                     | posters, panels, inputs                                 |
+  | `--radius-card`          | `0.75rem`                      | posters, panels, inputs                                 |
   | `--radius-pill`          | `999px`                        | buttons, chips, pagination                              |
 
   `#8B8B95` on `#0B0B0F` is 5.8:1 and on `#1C1C23` is 5.0:1. The previous `#71717A` was 4.06:1 and failed the axe sweep — any new grey has to clear 4.5:1 against `--color-surface-raised`, the darkest thing text sits on.

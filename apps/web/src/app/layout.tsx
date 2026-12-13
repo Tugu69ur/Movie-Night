@@ -1,11 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { AppShell } from "@/components/layout/app-shell";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { OfflineBanner } from "@/components/layout/offline-banner";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SiteNav } from "@/components/layout/site-nav";
 import { getViewer } from "@/lib/api";
 import { hasClientEnv } from "@/lib/env";
+
+const manrope = Manrope({
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
+  variable: "--font-manrope",
+});
 
 export const metadata: Metadata = {
   title: { default: "Movie Night", template: "%s · Movie Night" },
@@ -24,8 +33,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const viewer = hasClientEnv() ? await getViewer() : null;
 
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body className="flex min-h-screen flex-col antialiased">
+    <html lang="en" data-scroll-behavior="smooth" className={manrope.variable}>
+      <body className={`${manrope.className} flex min-h-screen flex-col antialiased`}>
         <Providers viewer={viewer}>
           <a
             href="#main"
@@ -33,12 +42,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           >
             Skip to content
           </a>
-          <OfflineBanner />
-          <SiteHeader />
-          <main id="main" className="flex-1">
+          <AppShell
+            header={
+              <>
+                <OfflineBanner />
+                <SiteHeader />
+              </>
+            }
+            nav={<SiteNav />}
+            footer={<SiteFooter />}
+          >
             {children}
-          </main>
-          <SiteFooter />
+          </AppShell>
         </Providers>
       </body>
     </html>

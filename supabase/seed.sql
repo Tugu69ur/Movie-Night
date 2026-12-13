@@ -74,25 +74,25 @@ values
   ('Proofreader', 'proofreader',
    'A copy editor begins finding corrections to her own life in the margins.',
    660, 2025, 'Hanne Vestergaard', array['Sofie Lund', 'Kasper Holm'], 'da',
-   'films/proofreader.jpg', null, 'stub', 'stub-proofreader', 'ready',
+   'films/proofreader.jpg', 'films/proofreader-bd.jpg', 'stub', 'stub-proofreader', 'ready',
    'published', true, 2210, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Ninety Seconds of Silence', 'ninety-seconds-of-silence',
    'A radio host loses his voice live on air and the station keeps broadcasting.',
    540, 2024, 'Tomas Nowak', array['Piotr Zielinski'], 'pl',
-   'films/ninety-seconds.jpg', null, 'stub', 'stub-ninety-seconds', 'ready',
+   'films/ninety-seconds.jpg', 'films/ninety-seconds-of-silence-bd.jpg', 'stub', 'stub-ninety-seconds', 'ready',
    'published', false, 410, 'a0000000-0000-4000-8000-000000000001'),
 
   ('The Understudy Waits', 'the-understudy-waits',
    'Opening night, and the lead has not arrived. A comedy in one dressing room.',
    720, 2023, 'Priya Raghunathan', array['Neel Varma', 'Isha Kapoor'], 'en',
-   'films/understudy.jpg', null, 'stub', 'stub-understudy', 'ready',
+   'films/understudy.jpg', 'films/the-understudy-waits-bd.jpg', 'stub', 'stub-understudy', 'ready',
    'published', false, 1288, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Return Policy', 'return-policy',
    'A man tries to return a gift he has clearly already used. Extensively.',
    480, 2025, 'Marcus Bell', array['Toby Grant', 'Elaine Fowler'], 'en',
-   'films/return-policy.jpg', null, 'stub', 'stub-return-policy', 'ready',
+   'films/return-policy.jpg', 'films/return-policy-bd.jpg', 'stub', 'stub-return-policy', 'ready',
    'published', false, 3105, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Low Tide, Every Day', 'low-tide-every-day',
@@ -104,7 +104,7 @@ values
   ('The Night Shift Choir', 'the-night-shift-choir',
    'Hospital cleaners who sing between four and five in the morning.',
    960, 2023, 'Emeka Balogun', array[]::text[], 'en',
-   'films/night-shift-choir.jpg', null, 'stub', 'stub-night-choir', 'ready',
+   'films/night-shift-choir.jpg', 'films/the-night-shift-choir-bd.jpg', 'stub', 'stub-night-choir', 'ready',
    'published', true, 1533, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Paper Weather', 'paper-weather',
@@ -116,7 +116,7 @@ values
   ('Grandmother Machine', 'grandmother-machine',
    'A hand-drawn short about inherited recipes and the appliance that remembers them.',
    600, 2024, 'Ines Duarte', array[]::text[], 'pt',
-   'films/grandmother-machine.jpg', null, 'stub', 'stub-grandmother', 'ready',
+   'films/grandmother-machine.jpg', 'films/grandmother-machine-bd.jpg', 'stub', 'stub-grandmother', 'ready',
    'published', false, 1090, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Do Not Disturb 4B', 'do-not-disturb-4b',
@@ -128,20 +128,20 @@ values
   ('Thirteen Frames', 'thirteen-frames',
    'A projectionist splices one stolen second into every film she screens.',
    780, 2024, 'Lena Brandt', array['Ute Krause'], 'de',
-   'films/thirteen-frames.jpg', null, 'stub', 'stub-thirteen-frames', 'ready',
+   'films/thirteen-frames.jpg', 'films/thirteen-frames-bd.jpg', 'stub', 'stub-thirteen-frames', 'ready',
    'published', false, 655, 'a0000000-0000-4000-8000-000000000001'),
 
   -- The two drafts. Anon must never see these.
   ('Unfinished Business', 'unfinished-business',
    'Locked cut. Sound mix outstanding.',
    700, 2026, 'Mireia Costa', array['Joan Ferrer'], 'ca',
-   'films/unfinished-business.jpg', null, 'stub', null, 'processing',
+   'films/unfinished-business.jpg', 'films/unfinished-business-bd.jpg', 'stub', null, 'processing',
    'draft', false, 0, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Working Title Two', 'working-title-two',
    'Rough assembly, not for release.',
    null, 2026, 'Dele Okonkwo', array[]::text[], 'en',
-   null, null, 'stub', null, 'processing',
+   'films/working-title-two.jpg', 'films/working-title-two-bd.jpg', 'stub', null, 'processing',
    'draft', false, 0, 'a0000000-0000-4000-8000-000000000001')
 on conflict (slug) do nothing;
 

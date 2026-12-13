@@ -40,14 +40,19 @@ export function FilmCard({
   return (
     <article>
       <Link href={routes.film(film.slug)} className="group block rounded-card">
-        <div className="relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised">
+        <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/10 transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-2 group-hover:shadow-[0_28px_60px_rgb(0_0_0_/_0.7),0_0_0_1px_rgb(240_180_41_/_0.55)] group-focus-visible:z-10 group-focus-visible:-translate-y-2">
           <Poster
             src={film.poster_url}
             fallbackSrc={thumbnailUrlFor(film)}
             title={film.title}
             sizes={sizes}
             priority={priority}
-            className="transition-transform duration-500 group-hover:scale-[1.04]"
+            className="transition-transform duration-700 group-hover:scale-[1.08]"
+          />
+
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ground/90 to-transparent opacity-80"
           />
 
           {/* The play affordance is the accent colour and appears on hover or keyboard focus,
@@ -55,11 +60,11 @@ export function FilmCard({
           <span
             aria-hidden="true"
             className={cn(
-              "absolute inset-0 flex items-center justify-center bg-ground/45 opacity-0 transition-opacity duration-300",
+              "absolute inset-0 flex items-center justify-center bg-ground/40 opacity-0 transition-opacity duration-300",
               "group-hover:opacity-100 group-focus-visible:opacity-100",
             )}
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-accent text-accent-ink">
+            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_8px_28px_rgb(240_180_41_/_0.45)]">
               <PlayGlyph className="h-4 w-4 translate-x-px" />
             </span>
           </span>
@@ -74,7 +79,7 @@ export function FilmCard({
         <Heading className="mt-3 font-display text-[0.9375rem] leading-snug font-semibold text-balance text-ink transition-colors group-hover:text-accent">
           {film.title}
         </Heading>
-        {meta !== "" ? <p className="mt-1 text-xs text-ink-faint">{meta}</p> : null}
+        {meta !== "" ? <p className="mt-1 text-xs tracking-wide text-ink-faint">{meta}</p> : null}
       </Link>
     </article>
   );

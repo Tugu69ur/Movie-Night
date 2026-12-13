@@ -1,61 +1,39 @@
-import type { Route } from "next";
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AccountArea } from "@/components/auth/account-area";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { SearchField } from "@/components/search/search-field";
 import { Container } from "@/components/ui/container";
-import { AdminLink } from "./admin-link";
+import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
 /**
- * The site chrome. Neutral by design — the accent colour belongs to the play affordance and to
- * focus, and a header that competes with poster art is the fastest way to lose "poster-forward".
- *
- * `AdminLink` is a client component rather than a server check here: signing in is a client-side
- * navigation, and Next reuses this layout across those — a role resolved on the server would stay
- * stale until the next full reload.
+ * The top bar. Navigation lives in `SiteNav` — this row is the brand (until the sidebar
+ * takes it), the search field, and the account. A solid bar, like a player chrome: the hero
+ * starts underneath it rather than showing through it.
  */
 export function SiteHeader() {
+  const pathname = usePathname();
+  const sidebar =
+    !pathname.startsWith("/admin") && pathname !== "/login" && pathname !== "/signup";
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-ground/85 backdrop-blur-md">
-      <Container className="flex h-16 items-center gap-3 sm:gap-8">
-        <Link href={routes.home()} className="flex shrink-0 items-baseline gap-2">
-          <span className="font-display text-[1.0625rem] font-bold tracking-tight text-ink">
-            Movie Night
-          </span>
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-pill bg-accent" />
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-border/50 bg-ground/95 backdrop-blur-xl">
+      <Container className="grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,36rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="justify-self-start">
+          <Link href={routes.home()} className={cn("inline-flex", sidebar && "lg:hidden")}>
+            <BrandMark />
+          </Link>
+        </div>
 
-        <nav aria-label="Main" className="hidden sm:block">
-          <ul className="flex items-center gap-6">
-            <li>
-              <HeaderLink href={routes.home()}>Home</HeaderLink>
-            </li>
-            <li>
-              <HeaderLink href={routes.categories()}>Categories</HeaderLink>
-            </li>
-            <li>
-              <HeaderLink href={routes.pricing()}>Багцууд</HeaderLink>
-            </li>
-            <AdminLink />
-          </ul>
-        </nav>
+        <SearchField />
 
-        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-3 sm:gap-5">
-          <SearchField />
+        <div className="justify-self-end">
           <AccountArea />
         </div>
       </Container>
     </header>
-  );
-}
-
-function HeaderLink({ href, children }: { href: Route; children: string }) {
-  return (
-    <Link
-      href={href}
-      className="text-sm font-medium text-ink-muted transition-colors hover:text-ink"
-    >
-      {children}
-    </Link>
   );
 }

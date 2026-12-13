@@ -48,7 +48,7 @@ export function SearchBox({ query }: { query: string }) {
         aria-busy={pending}
         onChange={(event) => setValue(event.target.value)}
         placeholder="Search films"
-        className="h-14 w-full rounded-pill bg-surface pr-5 pl-14 font-display text-lg text-ink placeholder:text-ink-faint"
+        className="h-14 w-full rounded-pill border border-border/70 bg-surface pr-5 pl-14 font-display text-lg text-ink placeholder:text-ink-faint focus:border-accent/40"
       />
     </div>
   );

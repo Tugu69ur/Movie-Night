@@ -65,7 +65,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
 
   return (
     <article className="pb-20">
-      <Container className="pt-10">
+      <Container className="pt-8">
         {playbackUrl !== null ? (
           <FilmPlayer
             filmId={film.id}
@@ -113,7 +113,9 @@ export default async function FilmPage({ params }: FilmPageProps) {
 
       <Container className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
-          <h1 className="font-display text-title font-bold text-balance">{film.title}</h1>
+          <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
+            {film.title}
+          </h1>
 
           {film.episode_number !== null ? (
             <p className="mt-2 text-sm font-semibold tracking-wide text-accent">
@@ -169,7 +171,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
         </div>
 
         <aside>
-          <div className="relative mx-auto aspect-2/3 w-full max-w-[18rem] overflow-hidden rounded-card bg-surface-raised lg:mx-0">
+          <div className="poster-glow relative mx-auto aspect-2/3 w-full max-w-[18rem] overflow-hidden rounded-card bg-surface-raised lg:mx-0">
             <Poster
               src={film.poster_url}
               title={film.title}

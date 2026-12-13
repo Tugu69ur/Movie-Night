@@ -16,7 +16,10 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-5 flex items-baseline justify-between gap-4">
-      <h2 className="font-display text-section font-semibold text-ink">{title}</h2>
+      <h2 className="flex items-center gap-2.5 font-display text-section font-extrabold tracking-tight text-ink">
+        <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-pill bg-accent" />
+        {title}
+      </h2>
       {href !== undefined ? (
         <Link
           href={href}

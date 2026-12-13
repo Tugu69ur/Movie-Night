@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import type { ApiClient } from "@movienight/api";
+import type { FilmDetail } from "@movienight/types";
 import { ContinueWatching } from "@/components/home/continue-watching";
 import { Hero } from "@/components/home/hero";
+import { TopWatched } from "@/components/home/top-watched";
 import { FilmCard } from "@/components/film/film-card";
 import { FilmRail } from "@/components/film/film-rail";
 import { Container } from "@/components/ui/container";
@@ -46,8 +48,11 @@ export default function HomePage() {
         <HeroSection />
       </Suspense>
 
-      <Container className="flex flex-col gap-14 py-14">
+      <Container className="relative z-[1] -mt-6 flex flex-col gap-12 py-6 sm:-mt-8 sm:gap-14 sm:py-8">
         <ContinueWatching />
+        <Suspense fallback={<RailSkeleton />}>
+          <TopWatchedSection />
+        </Suspense>
         <Suspense fallback={<RailsSkeleton />}>
           <CategoryRails />
         </Suspense>
@@ -64,8 +69,20 @@ export default function HomePage() {
  */
 async function HeroSection() {
   const api = await getServerApi();
-  const film = await resolveHero(api);
-  return film === null ? null : <Hero film={film} />;
+  const films = await resolveHeroes(api);
+  return films.length === 0 ? null : <Hero films={films} />;
+}
+
+/** Up to ten published films, most viewed first. Hidden when the catalogue is too thin to rank. */
+async function TopWatchedSection() {
+  const api = await getServerApi();
+  const { items } = await api.listFilms({
+    status: "published",
+    sort: "most_viewed",
+    pageSize: 10,
+  });
+  if (items.length < 4) return null;
+  return <TopWatched films={items} />;
 }
 
 /**
@@ -153,16 +170,20 @@ async function CategoryRail({
   );
 }
 
-async function resolveHero(api: ApiClient) {
-  const featured = await api.getFeaturedFilms(1);
-  const candidate = featured[0] ?? (await api.listFilms({ sort: "newest", pageSize: 1 })).items[0];
-  return candidate === undefined ? null : api.getFilmBySlug(candidate.slug);
+async function resolveHeroes(api: ApiClient) {
+  const featured = await api.getFeaturedFilms(5);
+  const pool =
+    featured.length > 0
+      ? featured
+      : (await api.listFilms({ status: "published", sort: "newest", pageSize: 1 })).items;
+  const details = await Promise.all(pool.map((film) => api.getFilmBySlug(film.slug)));
+  return details.filter((film): film is FilmDetail => film !== null);
 }
 
 function HeroSkeleton() {
   return (
-    <Container className="pt-24 pb-14 sm:pt-32">
-      <div className="flex min-h-[18rem] flex-col justify-end gap-4 sm:min-h-[24rem]">
+    <Container className="pt-16 pb-12">
+      <div className="flex min-h-[24rem] flex-col justify-end gap-4">
         <Skeleton className="h-3 w-28 rounded-sm" />
         <Skeleton className="h-12 w-full max-w-xl rounded-sm" />
         <Skeleton className="h-4 w-64 rounded-sm" />

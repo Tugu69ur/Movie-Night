@@ -13,14 +13,14 @@ export function CategoryCard({ category }: { category: Category }) {
   return (
     <article>
       <Link href={routes.category(category.slug)} className="group block rounded-card">
-        <div className="relative aspect-16/10 w-full overflow-hidden rounded-card bg-surface-raised">
+        <div className="poster-glow relative aspect-16/10 w-full overflow-hidden rounded-card bg-surface-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.65),0_0_0_1px_rgb(240_180_41_/_0.28)]">
           {category.artwork_url !== null ? (
             <Image
               src={category.artwork_url}
               alt=""
               fill
               sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.08]"
             />
           ) : null}
           <div

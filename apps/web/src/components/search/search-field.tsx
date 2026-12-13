@@ -18,7 +18,7 @@ export function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
   return (
     <Form
       action={routes.search()}
-      className="relative flex min-w-0 flex-1 items-center sm:max-w-56"
+      className="relative flex w-full min-w-0 items-center lg:max-w-xl"
     >
       <label htmlFor={id} className="sr-only">
         Search films
@@ -31,7 +31,7 @@ export function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
         defaultValue={defaultValue}
         placeholder="Search films"
         autoComplete="off"
-        className="h-9 w-full min-w-0 rounded-pill bg-surface-raised pr-3.5 pl-9 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:bg-surface-hover focus:bg-surface-hover"
+        className="h-10 w-full min-w-0 rounded-pill border border-white/10 bg-surface/80 pr-4 pl-10 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:border-white/20 hover:bg-surface-raised focus:border-accent/50 focus:bg-surface-raised"
       />
     </Form>
   );
