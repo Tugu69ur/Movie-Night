@@ -32,7 +32,7 @@ export function CategoryMultiSelect({
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-xs font-semibold tracking-wide text-ink-faint uppercase">
-        Categories
+        Ангилал
       </legend>
       <div className="flex flex-wrap gap-2 pt-1">
         {categories.map((category) => {

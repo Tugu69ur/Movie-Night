@@ -7,37 +7,37 @@ test("signing in reveals the continue-watching rail, and signing out hides it ag
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Continue watching" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Үргэлжлүүлэн үзэх" })).toBeHidden();
 
-  await page.getByRole("link", { name: "Sign up", exact: true }).click();
-  await page.getByRole("main").getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Бүртгүүлэх", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL(/\/login/);
 
-  await page.getByLabel("Email").fill(VIEWER.email);
-  await page.getByLabel("Password").fill(VIEWER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Имэйл").fill(VIEWER.email);
+  await page.getByLabel("Нууц үг").fill(VIEWER.password);
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Continue watching" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Үргэлжлүүлэн үзэх" })).toBeVisible();
   // Two unfinished films are seeded; the completed one must not appear.
-  await expect(page.getByRole("progressbar", { name: /The Last Tram/ })).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: /Return Policy/ })).toBeHidden();
+  await expect(page.getByRole("progressbar", { name: /Сүүлчийн трамвай/ })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /Буцаалтын журам/ })).toBeHidden();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign up", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Continue watching" })).toBeHidden();
+  await page.getByRole("button", { name: "Гарах" }).click();
+  await expect(page.getByRole("link", { name: "Бүртгүүлэх", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Үргэлжлүүлэн үзэх" })).toBeHidden();
 });
 
 test("a signed-in viewer resumes a film where they left it", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(VIEWER.email);
-  await page.getByLabel("Password").fill(VIEWER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Имэйл").fill(VIEWER.email);
+  await page.getByLabel("Нууц үг").fill(VIEWER.password);
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL("/");
 
   // Seeded at 300 seconds into The Last Tram.
   await page.goto("/film/the-last-tram");
-  await page.getByRole("button", { name: /^play /i }).click();
+  await page.getByRole("button", { name: /киног тоглуулах$/i }).click();
 
   const video = page.locator("video");
   await expect
@@ -50,11 +50,11 @@ test("a signed-in viewer resumes a film where they left it", async ({ page }) =>
 test("the sign-in form rejects a bad address before it reaches the network", async ({ page }) => {
   await page.goto("/login");
 
-  await page.getByLabel("Email").fill("not-an-email");
-  await page.getByLabel("Password").fill("movienight-dev");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Имэйл").fill("not-an-email");
+  await page.getByLabel("Нууц үг").fill("movienight-dev");
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
 
-  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page.getByText("Зөв имэйл хаяг оруулна уу.")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
 
@@ -62,14 +62,14 @@ test("playback position is written back, so the film resumes on the next visit",
   page,
 }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(VIEWER.email);
-  await page.getByLabel("Password").fill(VIEWER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Имэйл").fill(VIEWER.email);
+  await page.getByLabel("Нууц үг").fill(VIEWER.password);
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL("/");
 
   // Proofreader has no seeded history, so anything found on the second visit was written here.
   await page.goto("/film/proofreader");
-  await page.getByRole("button", { name: /^play /i }).click();
+  await page.getByRole("button", { name: /киног тоглуулах$/i }).click();
 
   const video = page.locator("video");
   await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(false);

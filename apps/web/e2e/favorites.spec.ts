@@ -5,8 +5,8 @@ const VIEWER = { email: "viewer@movienight.test", password: "movienight-dev" };
 
 async function signIn(page: Parameters<Parameters<typeof test>[1]>[0]["page"]) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(VIEWER.email);
-  await page.getByLabel("Password").fill(VIEWER.password);
+  await page.getByLabel("Имэйл").fill(VIEWER.email);
+  await page.getByLabel("Нууц үг").fill(VIEWER.password);
 
   // Wait for hydration before submitting. Clicking a server-rendered form that React has not
   // claimed yet performs a native submit, which never reaches the sign-in handler — the first
@@ -17,7 +17,7 @@ async function signIn(page: Parameters<Parameters<typeof test>[1]>[0]["page"]) {
     return form !== null && Object.keys(form).some((key) => key.startsWith("__react"));
   });
 
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL("/");
 }
 
@@ -32,7 +32,7 @@ test("an anonymous visitor is not offered favourites at all", async ({ page }) =
 
   // The prompt to create an account is the anonymous affordance; a Save button that only says
   // "sign in first" would be worse than the prompt already there.
-  await expect(page.getByRole("button", { name: /favourites/i })).toBeHidden();
+  await expect(page.getByRole("button", { name: /хадгалах/ })).toBeHidden();
 
   await page.goto("/favorites");
   await expect(page).toHaveURL(/\/login\?next=%2Ffavorites/);
@@ -44,29 +44,29 @@ test("a viewer can save a film, find it on the favourites page, and unsave it", 
   await signIn(page);
   await page.goto("/film/the-last-tram");
 
-  const save = page.getByRole("button", { name: "Add The Last Tram to favourites" });
+  const save = page.getByRole("button", { name: "Сүүлчийн трамвай хадгалах" });
   await expect(save).toHaveAttribute("aria-pressed", "false");
   await save.click();
 
   // The same button, now reporting the other state — that is what a screen reader hears.
-  const saved = page.getByRole("button", { name: "Remove The Last Tram from favourites" });
+  const saved = page.getByRole("button", { name: "Сүүлчийн трамвай хадгалснаас хасах" });
   await expect(saved).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("link", { name: "Favourites" }).click();
+  await page.getByRole("link", { name: "Хадгалсан" }).click();
   await expect(page).toHaveURL("/favorites");
-  await expect(page.getByRole("link", { name: /The Last Tram/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Сүүлчийн трамвай/ })).toBeVisible();
 
   // And it survives a reload, which is what proves the row was written rather than cached.
   await page.reload();
-  await expect(page.getByRole("link", { name: /The Last Tram/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Сүүлчийн трамвай/ })).toBeVisible();
 
   // Put it back, so the next run starts where this one did.
   await page.goto("/film/the-last-tram");
-  await page.getByRole("button", { name: "Remove The Last Tram from favourites" }).click();
-  await expect(page.getByRole("button", { name: "Add The Last Tram to favourites" })).toBeVisible();
+  await page.getByRole("button", { name: "Сүүлчийн трамвай хадгалснаас хасах" }).click();
+  await expect(page.getByRole("button", { name: "Сүүлчийн трамвай хадгалах" })).toBeVisible();
 
   await page.goto("/favorites");
-  await expect(page.getByRole("link", { name: /The Last Tram/ })).toBeHidden();
+  await expect(page.getByRole("link", { name: /Сүүлчийн трамвай/ })).toBeHidden();
 });
 
 /**
@@ -89,17 +89,17 @@ test("thirty seconds of playback registers exactly one view for the session", as
   const viewCount = async () => {
     const text =
       (await page
-        .getByText(/[\d,]+ views/)
+        .getByText(/[\d,]+ үзэлт/)
         .first()
         .textContent()) ?? "";
-    const match = /([\d,]+) views/.exec(text);
+    const match = /([\d,]+) үзэлт/.exec(text);
     if (match === null) throw new Error(`no view count in "${text}"`);
     return Number.parseInt(match[1].replaceAll(",", ""), 10);
   };
 
   const watchPast = async (seconds: number) => {
     const video = page.locator("video");
-    await page.getByRole("button", { name: /^play /i }).click();
+    await page.getByRole("button", { name: /киног тоглуулах$/i }).click();
     await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(false);
     await video.evaluate((el: HTMLVideoElement) => {
       el.muted = true;

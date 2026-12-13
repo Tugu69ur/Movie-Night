@@ -99,7 +99,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className="shrink-0 font-semibold text-ink-faint transition-colors hover:text-ink"
             >
               <span aria-hidden="true">×</span>
-              <span className="sr-only">Dismiss</span>
+              <span className="sr-only">Хаах</span>
             </button>
           </div>
         ))}

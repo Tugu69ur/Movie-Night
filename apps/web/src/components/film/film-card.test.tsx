@@ -19,7 +19,7 @@ describe("FilmCard", () => {
 
   it("shows year and runtime, formatted", () => {
     render(<FilmCard film={filmSummary()} />);
-    expect(screen.getByText("2024 · 14 min")).toBeInTheDocument();
+    expect(screen.getByText("2024 · 14 мин")).toBeInTheDocument();
   });
 
   it("omits the meta line entirely when there is nothing to put in it", () => {
@@ -34,12 +34,12 @@ describe("FilmCard", () => {
 
   it("badges a draft, so an admin session cannot mistake one for published", () => {
     render(<FilmCard film={filmSummary({ status: "draft" })} />);
-    expect(screen.getByText("Draft")).toBeInTheDocument();
+    expect(screen.getByText("Ноорог")).toBeInTheDocument();
   });
 
   it("does not badge a published film", () => {
     render(<FilmCard film={filmSummary()} />);
-    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ноорог")).not.toBeInTheDocument();
   });
 
   // `heading-order` is axe `best-practice`, not `wcag2aa`, so it is invisible to the specs the

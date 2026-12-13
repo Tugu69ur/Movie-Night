@@ -5,8 +5,8 @@ import { FEATURES, PLANS, FEATURED_PLAN_ID } from "@/lib/plans";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
-  title: "Plans",
-  description: "Choose a one-time plan to unlock the full film catalogue.",
+  title: "Үзэх эрх",
+  description: "Бүх кино үзэх эрхээ сонгоорой.",
 };
 
 /**
@@ -22,12 +22,12 @@ export default function PricingPage() {
     <Container className="py-10 sm:py-14">
       <header className="mx-auto mb-12 max-w-2xl text-center">
         <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-          Simple, one-time plans
+          Нэг удаагийн төлбөр
         </p>
-        <h1 className="font-display text-title font-bold text-balance">Choose how long to watch</h1>
+        <h1 className="font-display text-title font-bold text-balance">Үзэх хугацаагаа сонгоорой</h1>
         <p className="mt-4 text-prose text-ink-muted">
-          Unlock the full catalogue with one payment. No auto-renewal. Longer plans cost less per
-          month.
+          Нэг удаа төлөөд бүх киног үзээрэй. Автоматаар сунгахгүй. Урт хугацааны эрхийн сарын үнэ
+          хямд.
         </p>
       </header>
 
@@ -37,7 +37,7 @@ export default function PricingPage() {
             <PlanCard
               plan={plan}
               featured={plan.id === FEATURED_PLAN_ID}
-              ctaLabel="Get access"
+              ctaLabel="Эрх авах"
               // Sign-up is the only step in front of a purchase. An entitlement hangs off a user
               // id, and there is no user id until somebody has one — so the ladder's job is to get
               // someone to the door, not to fake a checkout that is not wired yet. `next` puts them
@@ -55,7 +55,7 @@ export default function PricingPage() {
       */}
       <section aria-labelledby="every-plan" className="mt-16">
         <h2 id="every-plan" className="font-display text-section font-semibold text-ink">
-          Every plan includes
+          Бүх эрхэд багтах зүйлс
         </h2>
         <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           {FEATURES.map((feature) => (
@@ -68,8 +68,7 @@ export default function PricingPage() {
       </section>
 
       <p className="mt-10 max-w-2xl text-sm leading-relaxed text-ink-faint">
-        Access is tied to your account, so you can continue watching on any device where you’re
-        signed in.
+        Эрх таны бүртгэлтэй холбогдоно. Нэвтэрсэн дурын төхөөрөмжөөсөө үргэлжлүүлэн үзээрэй.
       </p>
     </Container>
   );

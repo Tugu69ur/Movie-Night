@@ -8,14 +8,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <aside className="hidden max-w-xl md:block">
         <BrandMark className="text-2xl" />
         <p className="mt-8 text-sm font-bold tracking-[0.18em] text-accent uppercase">
-          Short films. Big feelings.
+          Богино кино. Гүн мэдрэмж.
         </p>
         <h2 className="mt-4 font-display text-[clamp(2.5rem,5vw,4rem)] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance">
-          Save your place in every story.
+          Түүх бүрд үзэж байсан газраа хадгал.
         </h2>
         <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted">
-          Watch without an account. Sign in when you want your favourites and progress to follow
-          you.
+          Бүртгэлгүйгээр кино үзээрэй. Хадгалсан кино, үзсэн явцаа хадгалахын тулд нэвтэрнэ үү.
         </p>
         <div
           aria-hidden="true"

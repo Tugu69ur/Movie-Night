@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { routes } from "@/lib/routes";
 import { slugify } from "@/lib/slug";
+import { localizeValidationMessage } from "@/lib/validation";
 import { Field, TextArea, TextInput } from "./field";
 import { ReorderableList } from "./reorderable-list";
 
@@ -61,7 +62,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
       },
       onError: (cause) => {
         setOrder(previous);
-        toast.error(describeError(cause, "The reorder failed."));
+        toast.error(describeError(cause, "Дарааллыг өөрчилж чадсангүй.", "mn"));
       },
     });
   };
@@ -71,12 +72,12 @@ export function CategoryManager({ categories }: { categories: readonly Category[
     const target = deleting;
     remove.mutate(target.id, {
       onSuccess: () => {
-        toast.success(`${target.name} deleted.`);
+        toast.success(`${target.name} устгагдлаа.`);
         setDeleting(null);
         router.refresh();
       },
       onError: (cause) => {
-        toast.error(describeError(cause, "The delete failed."));
+        toast.error(describeError(cause, "Устгаж чадсангүй.", "mn"));
         setDeleting(null);
       },
     });
@@ -86,7 +87,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-ink-muted">
-          Drag a row, or use the arrows, to change the order viewers see. Saved as you go.
+          Мөрийг чирэх эсвэл сумтай товч ашиглан дарааллыг өөрчилнө үү. Өөрчлөлт бүр автоматаар хадгалагдана.
         </p>
         <Button
           variant="accent"
@@ -96,7 +97,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
             setCreating(true);
           }}
         >
-          New category
+          Шинэ ангилал
         </Button>
       </div>
 
@@ -128,13 +129,13 @@ export function CategoryManager({ categories }: { categories: readonly Category[
 
       <ReorderableList
         items={order.map((category) => ({ id: category.id, label: category.name }))}
-        label="Categories in display order"
+        label="Харагдах дарааллаарх ангиллууд"
         disabled={reorder.isPending}
         onReorder={handleReorder}
         renderMeta={(id) => {
           const category = byId.get(id);
           if (category === undefined) return null;
-          return category.is_active ? category.slug : `${category.slug} · hidden`;
+          return category.is_active ? category.slug : `${category.slug} · нууц`;
         }}
         renderActions={(id) => {
           const category = byId.get(id);
@@ -145,7 +146,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
                 href={routes.adminCategory(id)}
                 className="rounded-pill px-2.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
               >
-                Films
+                Кино
               </Link>
               <button
                 type="button"
@@ -155,7 +156,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
                 }}
                 className="rounded-pill px-2.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
               >
-                Edit
+                Засах
               </button>
               <button
                 type="button"
@@ -164,7 +165,7 @@ export function CategoryManager({ categories }: { categories: readonly Category[
                 }}
                 className="rounded-pill px-2.5 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-danger/10 hover:text-danger"
               >
-                Delete
+                Устгах
               </button>
             </>
           );
@@ -173,9 +174,9 @@ export function CategoryManager({ categories }: { categories: readonly Category[
 
       <ConfirmDialog
         open={deleting !== null}
-        title={`Delete ${deleting?.name ?? "this category"}?`}
-        body="Films stay; only their membership of this category goes. This cannot be undone."
-        confirmLabel="Delete"
+        title={`${deleting?.name ?? "Энэ ангилал"}-ыг устгах уу?`}
+        body="Кинонууд хэвээр үлдэж, зөвхөн энэ ангилалтай холбоо нь арилна. Энэ үйлдлийг буцаах боломжгүй."
+        confirmLabel="Устгах"
         busy={remove.isPending}
         onConfirm={confirmDelete}
         onCancel={() => {
@@ -235,17 +236,19 @@ function CategoryForm({
     });
 
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the fields above.");
+      setError(
+        localizeValidationMessage(parsed.error.issues[0]?.message) ?? "Дээрх талбаруудыг шалгана уу.",
+      );
       return;
     }
 
     const done = {
       onSuccess: () => {
-        toast.success(category === undefined ? `${name} created.` : `${name} saved.`);
+        toast.success(category === undefined ? `${name} үүсгэгдлээ.` : `${name} хадгалагдлаа.`);
         onDone();
       },
       onError: (cause: Error) => {
-        toast.error(describeError(cause, "The save failed."));
+        toast.error(describeError(cause, "Хадгалж чадсангүй.", "mn"));
       },
     };
 
@@ -256,11 +259,11 @@ function CategoryForm({
   return (
     <div className="space-y-5 rounded-card bg-surface p-5">
       <h2 className="font-display text-section font-semibold">
-        {category === undefined ? "New category" : `Edit ${category.name}`}
+        {category === undefined ? "Шинэ ангилал" : `${category.name}-ыг засах`}
       </h2>
 
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <Field id={nameId} label="Name" required>
+        <Field id={nameId} label="Нэр" required>
           <TextInput
             id={nameId}
             value={name}
@@ -270,7 +273,7 @@ function CategoryForm({
           />
         </Field>
 
-        <Field id={slugId} label="Slug" required hint={`/category/${effectiveSlug}`}>
+        <Field id={slugId} label="URL хаяг" required hint={`/category/${effectiveSlug}`}>
           <TextInput
             id={slugId}
             value={effectiveSlug}
@@ -281,7 +284,7 @@ function CategoryForm({
           />
         </Field>
 
-        <Field id={descriptionId} label="Description" className="sm:col-span-2">
+        <Field id={descriptionId} label="Тайлбар" className="sm:col-span-2">
           <TextArea
             id={descriptionId}
             rows={2}
@@ -302,17 +305,17 @@ function CategoryForm({
           }}
           className="size-4 accent-accent"
         />
-        Visible to viewers
+        Үзэгчдэд харагдах
       </label>
 
       {error === undefined ? null : <p className="text-xs text-danger">{error}</p>}
 
       <div className="flex gap-2">
         <Button variant="accent" size="sm" disabled={busy} onClick={submit}>
-          {busy ? "Saving…" : "Save"}
+          {busy ? "Хадгалж байна…" : "Хадгалах"}
         </Button>
         <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
-          Cancel
+          Болих
         </Button>
       </div>
     </div>

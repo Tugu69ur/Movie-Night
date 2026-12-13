@@ -24,16 +24,15 @@ export default function ViewerError({
 
   return (
     <Container className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Something broke</p>
+      <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase">Алдаа гарлаа</p>
       <h1 className="font-display text-title font-semibold text-balance">
-        This page could not be loaded.
+        Энэ хуудсыг ачаалж чадсангүй.
       </h1>
       <p className="max-w-md text-sm leading-relaxed text-ink-muted">
-        The catalogue did not answer. Trying again usually sorts it; if it does not, the service is
-        having a worse day than you are.
+        Киноны сан хариу өгөхгүй байна. Дахин оролдоод үзнэ үү.
       </p>
       <Button variant="accent" onClick={reset} className="mt-2">
-        Try again
+        Дахин оролдох
       </Button>
     </Container>
   );

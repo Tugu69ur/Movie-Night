@@ -12,10 +12,10 @@ import { routes } from "@/lib/routes";
  * exactly where this control lives. `listFilms` rejects it elsewhere.
  */
 const SORT_LABELS: ReadonlyArray<{ value: FilmSort; label: string }> = [
-  { value: "newest", label: "Newest first" },
-  { value: "title_asc", label: "Title A–Z" },
-  { value: "most_viewed", label: "Most viewed" },
-  { value: "curated", label: "Curated order" },
+  { value: "newest", label: "Шинээр нэмэгдсэн" },
+  { value: "title_asc", label: "Нэрээр А–Я" },
+  { value: "most_viewed", label: "Их үзсэн" },
+  { value: "curated", label: "Тохируулсан дараалал" },
 ];
 
 /**
@@ -32,7 +32,7 @@ export function SortSelect({ slug, value }: { slug: string; value: FilmSort }) {
   return (
     <div className="flex items-center gap-2.5">
       <label htmlFor={id} className="text-xs font-medium tracking-wide text-ink-faint uppercase">
-        Sort
+        Эрэмбэлэх
       </label>
       <select
         id={id}

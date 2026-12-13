@@ -6,8 +6,8 @@ import { readNext } from "@/lib/search-params";
 import type { RawSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
-  title: "Create an account",
-  description: "An account remembers where you stopped watching.",
+  title: "Бүртгүүлэх",
+  description: "Бүртгэлээрээ үзэж байсан киногоо үргэлжлүүлэн үзээрэй.",
   robots: { index: false, follow: false },
 };
 
@@ -20,18 +20,18 @@ export default async function SignupPage({
 
   return (
     <>
-      <h1 className="font-display text-title font-bold text-balance">Create an account</h1>
+      <h1 className="font-display text-title font-bold text-balance">Бүртгэл үүсгэх</h1>
       <p className="mt-3 mb-8 text-sm leading-relaxed text-ink-muted">
-        Accounts exist for one reason: so Movie Night remembers where you stopped. Nothing is gated
-        behind one.
+        Бүртгэл тань үзэж байсан хэсгийг хадгалж, дуртай кинонуудаа жагсаахад тусална. Кино үзэхэд
+        бүртгэл шаардлагагүй.
       </p>
 
       <AuthForm mode="signup" next={next} />
 
       <p className="mt-8 text-sm text-ink-muted">
-        Already have one?{" "}
+        Бүртгэлтэй юу?{" "}
         <Link href={routes.login(next ?? undefined)} className="font-medium text-accent">
-          Sign in
+          Нэвтрэх
         </Link>
       </p>
     </>

@@ -46,9 +46,9 @@ export function FilmCard({
   const meta = isSeriesCard
     ? metaLine([
         film.release_year,
-        episodeCount === undefined ? "Series" : `${episodeCount} episodes`,
+        episodeCount === undefined ? "Цуврал" : `${episodeCount} анги`,
       ])
-    : metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
+    : metaLine([film.release_year, formatRuntime(film.runtime_seconds, "mn")]);
 
   return (
     <article>
@@ -84,7 +84,7 @@ export function FilmCard({
 
           {film.status === "draft" ? (
             <span className="absolute top-2 left-2 rounded-pill bg-ground/85 px-2.5 py-1 text-[0.625rem] font-bold tracking-widest text-accent uppercase">
-              Draft
+              Ноорог
             </span>
           ) : null}
         </div>

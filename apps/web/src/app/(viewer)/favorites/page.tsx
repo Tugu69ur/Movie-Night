@@ -5,10 +5,11 @@ import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getServerContext } from "@/lib/api";
 import { routes } from "@/lib/routes";
+import { formatCount } from "@movienight/format";
 
 export const metadata: Metadata = {
-  title: "Favourites",
-  description: "Films you have saved.",
+  title: "Хадгалсан кино",
+  description: "Таны хадгалсан кинонууд.",
 };
 
 /**
@@ -30,21 +31,21 @@ export default async function FavoritesPage() {
     <Container className="py-10 sm:py-14">
       <header className="mb-8">
         <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-          Your saved films
+          Таны хадгалсан кинонууд
         </p>
-        <h1 className="font-display text-title font-bold">Favourites</h1>
+        <h1 className="font-display text-title font-bold">Хадгалсан кино</h1>
       </header>
       <p className="mt-2 text-sm text-ink-muted">
         {page.total === 0
-          ? "Nothing saved yet."
-          : `${String(page.total)} film${page.total === 1 ? "" : "s"} saved.`}
+          ? "Одоогоор кино хадгалаагүй байна."
+          : `${formatCount(page.total, "mn")} кино хадгалсан байна.`}
       </p>
 
       {page.items.length === 0 ? (
         <div className="mt-10">
           <EmptyState
-            title="No favourites yet."
-            description="Open any film and press Save. What you keep here follows you to the mobile app."
+            title="Хадгалсан кино алга."
+            description="Киноны хуудсанд орж хадгалах товчийг дарна уу. Хадгалсан кино тань мобайл апп дээр ч харагдана."
           />
         </div>
       ) : (

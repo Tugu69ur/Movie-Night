@@ -13,8 +13,8 @@ import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
 const PAGE_SIZE = 24;
 
 export const metadata: Metadata = {
-  title: "Search",
-  description: "Search the Movie Night catalogue by title, director, cast or synopsis.",
+  title: "Хайлт",
+  description: "Киноны нэр, найруулагч, жүжигчин эсвэл товч агуулгаар хайна уу.",
   // A search results page has nothing to offer an index, and every distinct `?q=` is a new URL.
   robots: { index: false, follow: true },
 };
@@ -42,9 +42,9 @@ export default async function SearchPage({
     <Container className="py-10 sm:py-14">
       <header className="mb-8">
         <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-          Search the catalogue
+          Киноны сангаас хайх
         </p>
-        <h1 className="font-display text-title font-bold text-balance">Find a film</h1>
+        <h1 className="font-display text-title font-bold text-balance">Кино хайх</h1>
       </header>
 
       <div className="mb-10 max-w-2xl">
@@ -55,14 +55,14 @@ export default async function SearchPage({
           the only feedback a screen reader gets that anything happened. */}
       <p role="status" aria-live="polite" className="mb-7 text-sm text-ink-muted">
         {results === null
-          ? "Type to search the catalogue."
-          : `${formatCount(results.total)} ${results.total === 1 ? "result" : "results"} for “${query}”`}
+          ? "Кино хайхын тулд үгээ бичнэ үү."
+          : `“${query}” хайлтаар ${formatCount(results.total, "mn")} үр дүн олдлоо.`}
       </p>
 
       {results === null ? null : results.items.length === 0 ? (
         <EmptyState
-          title="No films match that"
-          description="Try a shorter phrase, a director's surname, or a word from the synopsis — search covers all three."
+          title="Тохирох кино олдсонгүй"
+          description="Илүү богино үг, найруулагчийн овог эсвэл товч агуулгаас үг хайж үзээрэй."
         />
       ) : (
         <>

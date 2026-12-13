@@ -198,4 +198,17 @@ describe("describeError", () => {
       "The save failed.",
     );
   });
+
+  it("returns Mongolian viewer-facing messages when requested", () => {
+    expect(describeError(new ApiError("forbidden", "internal message"), "Алдаа.", "mn")).toBe(
+      "Танд энэ үйлдлийг хийх эрх байхгүй.",
+    );
+    expect(
+      describeError(
+        new ApiError("query_failed", "internal message", new TypeError("fetch failed")),
+        "Алдаа.",
+        "mn",
+      ),
+    ).toContain("Интернэт холболтгүй байна.");
+  });
 });

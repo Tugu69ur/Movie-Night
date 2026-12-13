@@ -29,7 +29,7 @@ test("the whole viewer path is reachable with a keyboard", async ({ page }) => {
 
   // The skip link is the first thing Tab reaches, and it moves focus into the content.
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Үндсэн хэсэг рүү алгасах" })).toBeFocused();
 
   // Tabbing forward eventually lands on a film link, and Enter follows it.
   for (let index = 0; index < 40; index += 1) {
@@ -57,7 +57,7 @@ test("the whole viewer path is reachable with a keyboard", async ({ page }) => {
 test("the player is operable from the keyboard, overlay included", async ({ page }) => {
   await page.goto("/film/the-last-tram");
 
-  const overlay = page.getByRole("button", { name: /^Play / });
+  const overlay = page.getByRole("button", { name: /киног тоглуулах$/ });
   await expect(overlay).toBeVisible();
 
   // Reachable by Tab, not only by pointer.
@@ -71,7 +71,7 @@ test("the player is operable from the keyboard, overlay included", async ({ page
 
   const video = page.locator("video");
   await expect(video).toHaveAttribute("controls", "");
-  await expect(video).toHaveAttribute("aria-label", /The Last Tram/);
+  await expect(video).toHaveAttribute("aria-label", /Сүүлчийн трамвай/);
 
   // The native control bar takes focus and answers the space bar with pause.
   await video.focus();

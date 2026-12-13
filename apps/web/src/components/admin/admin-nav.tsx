@@ -6,9 +6,9 @@ import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 
 const LINKS = [
-  { href: routes.admin(), label: "Dashboard", exact: true },
-  { href: routes.adminFilms(), label: "Films", exact: false },
-  { href: routes.adminCategories(), label: "Categories", exact: false },
+  { href: routes.admin(), label: "Хянах самбар", exact: true },
+  { href: routes.adminFilms(), label: "Кино", exact: false },
+  { href: routes.adminCategories(), label: "Ангилал", exact: false },
 ] as const;
 
 /**
@@ -22,7 +22,7 @@ export function AdminNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Admin" className="border-b border-border">
+    <nav aria-label="Админ цэс" className="border-b border-border">
       <ul className="flex gap-1">
         {LINKS.map((link) => {
           const active = link.exact ? pathname === link.href : pathname.startsWith(link.href);

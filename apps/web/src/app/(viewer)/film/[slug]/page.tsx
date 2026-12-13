@@ -5,6 +5,7 @@ import { FilmPlayer } from "@/components/player/film-player";
 import { Poster } from "@/components/film/poster";
 import { FavoriteButton } from "@/components/film/favorite-button";
 import { FilmCard } from "@/components/film/film-card";
+import { SeriesEpisodeList } from "@/components/film/series-episode-list";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Chip } from "@/components/ui/chip";
 import { Container } from "@/components/ui/container";
@@ -23,10 +24,10 @@ export async function generateMetadata({ params }: FilmPageProps): Promise<Metad
   const { api } = await getServerContext();
   const film = await api.getFilmBySlug(slug);
 
-  if (film === null) return { title: "Film not found" };
+  if (film === null) return { title: "Кино олдсонгүй" };
 
   const description =
-    film.synopsis ?? metaLine([film.release_year, formatRuntime(film.runtime_seconds)]);
+    film.synopsis ?? metaLine([film.release_year, formatRuntime(film.runtime_seconds, "mn")]);
   const image = film.backdrop_url ?? film.poster_url;
 
   return {
@@ -56,7 +57,6 @@ export default async function FilmPage({ params }: FilmPageProps) {
     film.series_slug === null ? Promise.resolve([]) : api.getSeriesEpisodes(film.series_slug),
   ]);
   const episodeIndex = episodes.findIndex((episode) => episode.id === film.id);
-  const previousEpisode = episodeIndex > 0 ? (episodes[episodeIndex - 1] ?? null) : null;
   const nextEpisode =
     episodeIndex >= 0 && episodeIndex < episodes.length - 1
       ? (episodes[episodeIndex + 1] ?? null)
@@ -80,41 +80,14 @@ export default async function FilmPage({ params }: FilmPageProps) {
         )}
 
         {film.series_slug !== null ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-white/[0.07] bg-surface px-4 py-3 text-sm">
-            <Link
-              href={routes.series(film.series_slug)}
-              className="font-semibold text-accent hover:underline"
-            >
-              All episodes · {film.series_title} ({episodes.length})
-            </Link>
-            <div className="flex gap-2">
-              {previousEpisode !== null ? (
-                <Link
-                  href={routes.film(previousEpisode.slug)}
-                  className={buttonClasses("surface", "sm")}
-                >
-                  Previous
-                </Link>
-              ) : null}
-              {nextEpisode !== null ? (
-                <Link
-                  href={routes.film(nextEpisode.slug)}
-                  className={buttonClasses("accent", "sm")}
-                >
-                  Next episode
-                </Link>
-              ) : (
-                <span className="self-center text-ink-faint">Final episode</span>
-              )}
-            </div>
-          </div>
+          <SeriesEpisodeList episodes={episodes} currentEpisodeId={film.id} />
         ) : null}
       </Container>
 
       <Container className="mt-8 grid grid-cols-1 items-start gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10">
         <div className="rounded-2xl border border-white/[0.07] bg-surface/50 p-5 sm:p-8">
           <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-            Film details
+            Киноны мэдээлэл
           </p>
           <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
             {film.title}
@@ -122,16 +95,16 @@ export default async function FilmPage({ params }: FilmPageProps) {
 
           {film.episode_number !== null ? (
             <p className="mt-2 text-sm font-semibold tracking-wide text-accent">
-              {film.series_title} · Episode {film.episode_number}
+              {film.series_title} · {film.episode_number}-р анги
             </p>
           ) : null}
 
           <p className="mt-3 text-sm text-ink-muted">
             {metaLine([
               film.release_year,
-              formatRuntime(film.runtime_seconds),
+              formatRuntime(film.runtime_seconds, "mn"),
               film.language === null ? null : film.language.toUpperCase(),
-              `${formatCount(film.view_count)} views`,
+              `${formatCount(film.view_count, "mn")} үзэлт`,
             ])}
           </p>
 
@@ -154,20 +127,20 @@ export default async function FilmPage({ params }: FilmPageProps) {
           ) : null}
 
           <dl className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {film.director !== null ? <Fact label="Director" value={film.director} /> : null}
+            {film.director !== null ? <Fact label="Найруулагч" value={film.director} /> : null}
             {film.cast_members.length > 0 ? (
-              <Fact label="Cast" value={film.cast_members.join(", ")} />
+              <Fact label="Дүрүүдэд" value={film.cast_members.join(", ")} />
             ) : null}
           </dl>
 
           {viewer === null ? (
             <p className="mt-10 flex flex-wrap items-center gap-4 rounded-card border border-white/[0.07] bg-ground/60 px-5 py-5 text-sm text-ink-muted">
-              Sign in and Movie Night remembers where you stopped.
+              Нэвтэрвэл үзэж байсан хэсгийг тань хадгална.
               <Link
                 href={routes.signup(routes.film(film.slug))}
                 className={buttonClasses("accent", "sm")}
               >
-                Create an account
+                Бүртгүүлэх
               </Link>
             </p>
           ) : null}
@@ -186,7 +159,7 @@ export default async function FilmPage({ params }: FilmPageProps) {
 
       {related.length > 0 ? (
         <Container className="mt-20">
-          <SectionHeading title="More like this" />
+          <SectionHeading title="Төстэй кинонууд" />
           <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
             {related.map((other) => (
               <li key={other.id}>
@@ -216,12 +189,12 @@ function Fact({ label, value }: { label: string; value: string }) {
 function UnavailablePanel({ status }: { status: string }) {
   const copy =
     status === "processing"
-      ? "This film is still being processed. It will be watchable shortly."
-      : "This film has no playable video yet.";
+      ? "Кино бэлтгэгдэж байна. Удахгүй үзэх боломжтой болно."
+      : "Энэ кинонд үзэх видео одоогоор алга.";
 
   return (
     <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-card bg-surface text-center">
-      <p className="font-display text-section font-semibold">Not ready to play</p>
+      <p className="font-display text-section font-semibold">Үзэхэд бэлэн болоогүй байна</p>
       <p className="max-w-sm px-6 text-sm text-ink-muted">{copy}</p>
     </div>
   );

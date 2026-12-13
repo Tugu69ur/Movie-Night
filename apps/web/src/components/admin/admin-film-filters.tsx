@@ -77,14 +77,14 @@ export function AdminFilmFilters({
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <div className="flex items-center gap-2.5">
         <label htmlFor={searchId} className="sr-only">
-          Search films by title
+          Киноны нэрээр хайх
         </label>
         <input
           id={searchId}
           type="search"
           value={text}
           disabled={pending}
-          placeholder="Search titles"
+          placeholder="Нэрээр хайх"
           onChange={(event) => {
             setText(event.target.value);
           }}
@@ -97,7 +97,7 @@ export function AdminFilmFilters({
           htmlFor={statusId}
           className="text-xs font-medium tracking-wide text-ink-faint uppercase"
         >
-          Status
+          Төлөв
         </label>
         <select
           id={statusId}
@@ -109,9 +109,9 @@ export function AdminFilmFilters({
           }}
           className={CONTROL}
         >
-          <option value="">All</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="">Бүгд</option>
+          <option value="published">Нийтэлсэн</option>
+          <option value="draft">Ноорог</option>
         </select>
       </div>
 
@@ -120,7 +120,7 @@ export function AdminFilmFilters({
           htmlFor={categoryId}
           className="text-xs font-medium tracking-wide text-ink-faint uppercase"
         >
-          Category
+          Ангилал
         </label>
         <select
           id={categoryId}
@@ -132,7 +132,7 @@ export function AdminFilmFilters({
           }}
           className={CONTROL}
         >
-          <option value="">All</option>
+          <option value="">Бүгд</option>
           {categories.map((category) => (
             <option key={category.id} value={category.slug}>
               {category.name}

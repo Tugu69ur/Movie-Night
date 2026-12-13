@@ -17,9 +17,9 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Movie Night", template: "%s · Movie Night" },
-  description: "A place to publish and watch short films.",
-  openGraph: { siteName: "Movie Night", type: "website" },
+  title: { default: "8kino", template: "%s · 8kino" },
+  description: "Богино хэмжээний киног нээж үзээрэй.",
+  openGraph: { siteName: "8kino", type: "website" },
 };
 
 export const viewport: Viewport = {
@@ -33,14 +33,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const viewer = hasClientEnv() ? await getViewer() : null;
 
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={manrope.variable}>
+    <html lang="mn" data-scroll-behavior="smooth" className={manrope.variable}>
       <body className={`${manrope.className} flex min-h-screen flex-col antialiased`}>
         <Providers viewer={viewer}>
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
           >
-            Skip to content
+            Үндсэн хэсэг рүү алгасах
           </a>
           <AppShell
             header={

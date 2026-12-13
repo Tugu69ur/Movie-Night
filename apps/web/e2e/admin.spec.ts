@@ -18,9 +18,9 @@ test.describe.configure({ mode: "serial" });
 
 async function signIn(page: Parameters<Parameters<typeof test>[1]>[0]["page"], who: typeof ADMIN) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(who.email);
-  await page.getByLabel("Password").fill(who.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Имэйл").fill(who.email);
+  await page.getByLabel("Нууц үг").fill(who.password);
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL("/");
 }
 
@@ -36,7 +36,7 @@ test("a non-admin session hitting /admin/films is redirected to /", async ({ pag
   await page.goto("/admin/films");
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Films", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Кино", exact: true })).toBeHidden();
 });
 
 test("an anonymous visitor is sent to sign in, carrying where they were going", async ({
@@ -50,28 +50,28 @@ test("an anonymous visitor is sent to sign in, carrying where they were going", 
 test("a viewer is not offered the admin link at all", async ({ page }) => {
   await signIn(page, VIEWER);
 
-  await expect(page.getByRole("navigation", { name: "Main" }).getByText("Admin")).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Үндсэн цэс" }).getByText("Админ")).toBeHidden();
 });
 
 test("an admin reaches the desk and sees drafts the catalogue hides", async ({ page }) => {
   await signIn(page, ADMIN);
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" }).click();
+  await page.getByRole("navigation", { name: "Үндсэн цэс" }).getByRole("link", { name: "Админ" }).click();
   await expect(page).toHaveURL("/admin");
 
   // 14 seeded films across 6 categories — the dashboard counts what RLS lets an admin see,
   // which for a viewer session would have been 12.
-  await expect(page.getByText("14 films across 6 categories.")).toBeVisible();
-  await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("14 кино · 6 ангилал.")).toBeVisible();
+  await expect(page.getByText("Ноорог", { exact: true }).first()).toBeVisible();
 
   await page
-    .getByRole("navigation", { name: "Admin" })
-    .getByRole("link", { name: "Films" })
+    .getByRole("navigation", { name: "Админ цэс" })
+    .getByRole("link", { name: "Кино" })
     .click();
   await expect(page).toHaveURL("/admin/films");
 
   // A draft is invisible to the catalogue and present here; that difference is the point.
-  await expect(page.getByRole("cell", { name: "Draft" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ноорог" }).first()).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(15); // 14 films plus the header row
 });
 
@@ -79,7 +79,7 @@ test("filtering the table to drafts narrows it to the two seeded ones", async ({
   await signIn(page, ADMIN);
   await page.goto("/admin/films");
 
-  await page.getByLabel("Status").selectOption("draft");
+  await page.getByLabel("Төлөв").selectOption("draft");
 
   await expect(page).toHaveURL(/status=draft/);
   await expect(page.getByRole("row")).toHaveCount(3); // 2 drafts plus the header row
@@ -99,13 +99,14 @@ test("the category order is operable from the keyboard, not only by dragging", a
 
   // Scoped to the ordered list: the header nav is a list of <li> too.
   const rows = page
-    .getByRole("list", { name: "Categories in display order" })
+    .getByRole("list", { name: "Харагдах дарааллаарх ангиллууд" })
     .getByRole("listitem");
   await expect(rows.first()).toBeVisible();
 
   // The row's own button carries its name, so nothing here hard-codes which category is second.
-  const secondUp = rows.nth(1).getByRole("button", { name: /^Move .+ up$/ });
-  const second = /Move (.+) up/.exec((await secondUp.textContent()) ?? "")?.[1] ?? "";
+  const secondUp = rows.nth(1).getByRole("button", { name: / дээш зөөх$/ });
+  const second =
+    (await secondUp.getAttribute("aria-label"))?.replace(/ дээш зөөх$/, "") ?? "";
   expect(second).not.toBe("");
 
   await secondUp.click();
@@ -118,7 +119,7 @@ test("the category order is operable from the keyboard, not only by dragging", a
   // Put it back, so the next run starts where this one did.
   await rows
     .first()
-    .getByRole("button", { name: `Move ${second} down` })
+    .getByRole("button", { name: `${second} доош зөөх` })
     .click();
   await expect(rows.nth(1)).toContainText(second);
   await page.reload();
@@ -141,24 +142,24 @@ test("an admin can create a film, publish it, and delete it again", async ({ pag
   await signIn(page, ADMIN);
   await page.goto("/admin/films/new");
 
-  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Нэр").fill(title);
 
   // The slug follows the title until someone edits it: the public URL is derived, not typed.
-  await expect(page.getByLabel("Slug")).toHaveValue(slug);
+  await expect(page.getByLabel("URL хаяг")).toHaveValue(slug);
 
-  await page.getByLabel("Synopsis").fill("A test reel, written by the Phase 4 acceptance suite.");
-  await page.getByLabel("Runtime (minutes)").fill("12");
-  await page.getByLabel("Release year").fill("2026");
+  await page.getByLabel("Товч агуулга").fill("Хүлээн авах туршилтын богино кино.");
+  await page.getByLabel("Үргэлжлэх хугацаа (минут)").fill("12");
+  await page.getByLabel("Гарсан он").fill("2026");
 
-  await page.getByRole("button", { name: "Save as draft" }).click();
+  await page.getByRole("button", { name: "Ноорог болгон хадгалах" }).click();
 
   // A created film lands on its own edit page, which is also how we learn its id.
   await expect(page).toHaveURL(/\/admin\/films\/[0-9a-f-]{36}\/edit/);
-  await expect(page.getByText(`${title} saved as a draft.`)).toBeVisible();
+  await expect(page.getByText(`${title} ноорог хэлбэрээр хадгалагдлаа.`)).toBeVisible();
   const editUrl = page.url();
 
   await page.goto(`/admin/films?q=${encodeURIComponent("Aurora Test Reel")}`);
-  await expect(page.getByRole("cell", { name: "Draft" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Ноорог" })).toBeVisible();
 
   // Whether the public can see it is a question only an anonymous session can answer. RLS lets an
   // admin read drafts, so asserting this on `page` would prove nothing at all.
@@ -169,11 +170,11 @@ test("an admin can create a film, publish it, and delete it again", async ({ pag
 
   // Publishing is a second, deliberate act rather than a status dropdown.
   await page.goto(editUrl);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByText(`${title} is published.`)).toBeVisible();
+  await page.getByRole("button", { name: "Нийтлэх", exact: true }).click();
+  await expect(page.getByText(`${title} нийтлэгдлээ.`)).toBeVisible();
 
   await page.goto(`/admin/films?q=${encodeURIComponent("Aurora Test Reel")}`);
-  await expect(page.getByRole("cell", { name: "Published" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Нийтэлсэн" })).toBeVisible();
 
   // And now that same anonymous visitor reaches it. That difference is what publishing means.
   await anonPage.goto(`/film/${slug}`);
@@ -182,9 +183,9 @@ test("an admin can create a film, publish it, and delete it again", async ({ pag
 
   // Delete is confirmed, never immediate.
   await page.goto(editUrl);
-  await page.getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("heading", { name: "Delete this film?" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Устгах" }).click();
+  await expect(page.getByRole("heading", { name: "Энэ киног устгах уу?" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Устгах" }).click();
 
   await expect(page).toHaveURL("/admin/films");
   await page.goto(`/admin/films?q=${encodeURIComponent("Aurora Test Reel")}`);
@@ -208,38 +209,38 @@ test("an admin can create, rename and delete a category", async ({ page }) => {
   await signIn(page, ADMIN);
   await page.goto("/admin/categories");
 
-  const list = page.getByRole("list", { name: "Categories in display order" });
+  const list = page.getByRole("list", { name: "Харагдах дарааллаарх ангиллууд" });
 
-  await page.getByRole("button", { name: "New category" }).click();
-  await page.getByLabel("Name").fill(name);
-  await expect(page.getByLabel("Slug")).toHaveValue(name.toLowerCase().replaceAll(" ", "-"));
-  await page.getByLabel("Visible to viewers").uncheck();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Шинэ ангилал" }).click();
+  await page.getByLabel("Нэр").fill(name);
+  await expect(page.getByLabel("URL хаяг")).toHaveValue(name.toLowerCase().replaceAll(" ", "-"));
+  await page.getByLabel("Үзэгчдэд харагдах").uncheck();
+  await page.getByRole("button", { name: "Хадгалах" }).click();
 
-  await expect(page.getByText(`${name} created.`)).toBeVisible();
+  await expect(page.getByText(`${name} үүсгэгдлээ.`)).toBeVisible();
 
   // New categories sort to the end, never above an order someone deliberately arranged.
   const row = list.getByRole("listitem").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await expect(list.getByRole("listitem").last()).toContainText(name);
-  await expect(row).toContainText("hidden");
+  await expect(row).toContainText("нууц");
 
-  await row.getByRole("button", { name: "Edit" }).click();
-  await page.getByLabel("Name").fill(renamed);
-  await page.getByRole("button", { name: "Save" }).click();
+  await row.getByRole("button", { name: "Засах" }).click();
+  await page.getByLabel("Нэр").fill(renamed);
+  await page.getByRole("button", { name: "Хадгалах" }).click();
 
-  await expect(page.getByText(`${renamed} saved.`)).toBeVisible();
+  await expect(page.getByText(`${renamed} хадгалагдлаа.`)).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: renamed })).toHaveCount(1);
 
   await list
     .getByRole("listitem")
     .filter({ hasText: renamed })
-    .getByRole("button", { name: "Delete" })
+    .getByRole("button", { name: "Устгах" })
     .click();
-  await expect(page.getByRole("heading", { name: `Delete ${renamed}?` })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { name: `${renamed}-ыг устгах уу?` })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Устгах" }).click();
 
-  await expect(page.getByText(`${renamed} deleted.`)).toBeVisible();
+  await expect(page.getByText(`${renamed} устгагдлаа.`)).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: renamed })).toHaveCount(0);
 });
 
@@ -258,21 +259,24 @@ test("an admin can reorder the films inside a category, and it sticks", async ({
   await page.goto("/admin/categories");
 
   await page
-    .getByRole("list", { name: "Categories in display order" })
+    .getByRole("list", { name: "Харагдах дарааллаарх ангиллууд" })
     .getByRole("listitem")
-    .filter({ hasText: "Drama" })
-    .getByRole("link", { name: "Films" })
+    .filter({ hasText: "Драм" })
+    .getByRole("link", { name: "Кино" })
     .click();
 
   await expect(page).toHaveURL(/\/admin\/categories\/[0-9a-f-]{36}/);
 
-  const rows = page.getByRole("list", { name: "Films in curated order" }).getByRole("listitem");
+  const rows = page
+    .getByRole("list", { name: "Тохируулсан дарааллаарх кинонууд" })
+    .getByRole("listitem");
   await expect(rows.first()).toBeVisible();
 
   // The row's own move button carries its title, which is how we name it without hard-coding
   // whichever film the seed happens to have put second.
-  const secondUp = rows.nth(1).getByRole("button", { name: /^Move .+ up$/ });
-  const second = /Move (.+) up/.exec((await secondUp.textContent()) ?? "")?.[1] ?? "";
+  const secondUp = rows.nth(1).getByRole("button", { name: / дээш зөөх$/ });
+  const second =
+    (await secondUp.getAttribute("aria-label"))?.replace(/ дээш зөөх$/, "") ?? "";
   expect(second).not.toBe("");
 
   await secondUp.click();
@@ -284,7 +288,7 @@ test("an admin can reorder the films inside a category, and it sticks", async ({
   // Put it back, and prove the restore round-tripped too.
   await rows
     .first()
-    .getByRole("button", { name: `Move ${second} down` })
+    .getByRole("button", { name: `${second} доош зөөх` })
     .click();
   await expect(rows.nth(1)).toContainText(second);
   await page.reload();

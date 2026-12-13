@@ -3,7 +3,7 @@ import { FilmForm } from "@/components/admin/film-form";
 import { requireAdmin } from "@/lib/admin";
 import { getConfiguredVideoProvider } from "@/lib/video.server";
 
-export const metadata: Metadata = { title: "New film" };
+export const metadata: Metadata = { title: "Шинэ кино" };
 
 export default async function NewFilmPage() {
   const { api } = await requireAdmin();
@@ -12,9 +12,9 @@ export default async function NewFilmPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="font-display text-title font-bold">New film</h1>
+        <h1 className="font-display text-title font-bold">Шинэ кино</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Saved as a draft until you publish it. Nothing here is visible to viewers before then.
+          Нийтлэх хүртэл ноорог хэлбэрээр хадгалагдана. Тэр хүртэл үзэгчдэд харагдахгүй.
         </p>
       </header>
       <FilmForm categories={categories} videoProvider={getConfiguredVideoProvider()} />

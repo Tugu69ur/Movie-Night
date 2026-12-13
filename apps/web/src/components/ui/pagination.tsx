@@ -23,12 +23,12 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label="Хуудаслалт"
       className="flex flex-wrap items-center justify-center gap-1.5 pt-4"
     >
       <Step
         href={hrefFor(meta.page - 1)}
-        label="Previous page"
+        label="Өмнөх хуудас"
         glyph="←"
         disabled={meta.page <= 1}
       />
@@ -47,7 +47,7 @@ export function Pagination({
             <li key={page}>
               <Link
                 href={hrefFor(page)}
-                aria-label={`Page ${page}`}
+                aria-label={`${page}-р хуудас`}
                 aria-current={page === meta.page ? "page" : undefined}
                 className={cn(
                   "flex h-9 min-w-9 items-center justify-center rounded-pill px-3 text-sm font-medium transition-colors",
@@ -63,7 +63,12 @@ export function Pagination({
         )}
       </ol>
 
-      <Step href={hrefFor(meta.page + 1)} label="Next page" glyph="→" disabled={!meta.hasMore} />
+      <Step
+        href={hrefFor(meta.page + 1)}
+        label="Дараагийн хуудас"
+        glyph="→"
+        disabled={!meta.hasMore}
+      />
     </nav>
   );
 }

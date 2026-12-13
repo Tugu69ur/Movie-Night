@@ -16,7 +16,7 @@ export function StatusPill({ status, className }: { status: FilmStatus; classNam
         className,
       )}
     >
-      {status === "published" ? "Published" : "Draft"}
+      {status === "published" ? "Нийтэлсэн" : "Ноорог"}
     </span>
   );
 }

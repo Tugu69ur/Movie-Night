@@ -34,7 +34,7 @@ export function FilmMiniList({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{film.title}</span>
               <span className="mt-0.5 block truncate text-xs text-ink-faint">
-                {metaLine([film.release_year, `${formatCount(film.view_count)} views`])}
+                {metaLine([film.release_year, `${formatCount(film.view_count, "mn")} үзэлт`])}
               </span>
             </span>
             {trailing === undefined ? (

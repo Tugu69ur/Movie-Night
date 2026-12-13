@@ -6,8 +6,8 @@ import { readNext } from "@/lib/search-params";
 import type { RawSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in to resume films where you left off.",
+  title: "Нэвтрэх",
+  description: "Нэвтэрч үзэж байсан киногоо үргэлжлүүлэн үзээрэй.",
   robots: { index: false, follow: false },
 };
 
@@ -20,17 +20,17 @@ export default async function LoginPage({
 
   return (
     <>
-      <h1 className="font-display text-title font-bold text-balance">Welcome back</h1>
+      <h1 className="font-display text-title font-bold text-balance">Тавтай морил</h1>
       <p className="mt-3 mb-8 text-sm leading-relaxed text-ink-muted">
-        Sign in to pick up where you stopped. Browsing and watching work without an account.
+        Үзэж байсан газраасаа үргэлжлүүлэхийн тулд нэвтэрнэ үү. Бүртгэлгүйгээр кино үзэх боломжтой.
       </p>
 
       <AuthForm mode="login" next={next} />
 
       <p className="mt-8 text-sm text-ink-muted">
-        No account yet?{" "}
+        Бүртгэлгүй юу?{" "}
         <Link href={routes.signup(next ?? undefined)} className="font-medium text-accent">
-          Create one
+          Бүртгүүлэх
         </Link>
       </p>
     </>

@@ -25,6 +25,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { routes } from "@/lib/routes";
 import { slugify } from "@/lib/slug";
+import { localizeValidationMessage } from "@/lib/validation";
 import { CategoryMultiSelect } from "./category-multi-select";
 import { Field, Select, TextArea, TextInput, describedBy } from "./field";
 import { ImageUploadField } from "./image-upload-field";
@@ -113,7 +114,9 @@ export function FilmForm({
   const slugTaken = slug !== "" && slugQuery.data === false;
   // One source of truth for both the rendered message and `aria-describedby`, so they cannot
   // disagree about which of the two slug states is in effect.
-  const slugError = errors.slug?.message ?? (slugTaken ? "That slug is already taken." : undefined);
+  const slugError =
+    localizeValidationMessage(errors.slug?.message) ??
+    (slugTaken ? "Энэ URL хаяг аль хэдийн ашиглагдсан байна." : undefined);
 
   const video: VideoValue = {
     assetId: watch("video_asset_id") ?? null,
@@ -126,7 +129,7 @@ export function FilmForm({
   const save = (status: FilmStatus) =>
     handleSubmit(async (values) => {
       if (slugTaken) {
-        toast.error("That slug is already taken.");
+        toast.error("Энэ URL хаяг аль хэдийн ашиглагдсан байна.");
         return;
       }
 
@@ -144,8 +147,8 @@ export function FilmForm({
 
         toast.success(
           status === "published"
-            ? `${saved.title} is published.`
-            : `${saved.title} saved as a draft.`,
+            ? `${saved.title} нийтлэгдлээ.`
+            : `${saved.title} ноорог хэлбэрээр хадгалагдлаа.`,
         );
 
         // A created film lands on its own edit page: the next thing an admin does after creating
@@ -153,7 +156,7 @@ export function FilmForm({
         if (editing) router.refresh();
         else router.push(routes.adminFilmEdit(saved.id));
       } catch (cause) {
-        toast.error(describeError(cause, "The save failed."));
+        toast.error(describeError(cause, "Хадгалж чадсангүй.", "mn"));
       }
     });
 
@@ -161,10 +164,10 @@ export function FilmForm({
     if (!editing) return;
     try {
       await deleteFilm.mutateAsync(film.id);
-      toast.success(`${film.title} deleted.`);
+      toast.success(`${film.title} устгагдлаа.`);
       router.push(routes.adminFilms());
     } catch (cause) {
-      toast.error(describeError(cause, "The delete failed."));
+      toast.error(describeError(cause, "Устгаж чадсангүй.", "mn"));
       setConfirmingDelete(false);
     }
   };
@@ -172,7 +175,12 @@ export function FilmForm({
   return (
     <form className="space-y-10" onSubmit={save(editing ? film.status : "draft")}>
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-        <Field id={titleId} label="Title" required error={errors.title?.message}>
+        <Field
+          id={titleId}
+          label="Нэр"
+          required
+          error={localizeValidationMessage(errors.title?.message)}
+        >
           <TextInput
             id={titleId}
             aria-invalid={errors.title !== undefined}
@@ -183,10 +191,10 @@ export function FilmForm({
 
         <Field
           id={slugId}
-          label="Slug"
+          label="URL хаяг"
           required
           error={slugError}
-          hint={slug === "" ? "Generated from the title." : `/film/${slug}`}
+          hint={slug === "" ? "Нэрнээс автоматаар үүснэ." : `/film/${slug}`}
         >
           <TextInput
             id={slugId}
@@ -208,8 +216,8 @@ export function FilmForm({
 
         <Field
           id={synopsisId}
-          label="Synopsis"
-          error={errors.synopsis?.message}
+          label="Товч агуулга"
+          error={localizeValidationMessage(errors.synopsis?.message)}
           className="lg:col-span-2"
         >
           <TextArea
@@ -220,14 +228,18 @@ export function FilmForm({
           />
         </Field>
 
-        <Field id={directorId} label="Director" error={errors.director?.message}>
+        <Field
+          id={directorId}
+          label="Найруулагч"
+          error={localizeValidationMessage(errors.director?.message)}
+        >
           <TextInput id={directorId} {...register("director", { setValueAs: emptyToNull })} />
         </Field>
 
         <Field
           id={castId}
-          label="Cast"
-          hint="Comma-separated. Stored as a text array, not as people rows."
+          label="Дүрүүдэд тоглосон"
+          hint="Нэрсийг таслалаар тусгаарлана."
         >
           <TextInput
             id={castId}
@@ -239,7 +251,11 @@ export function FilmForm({
           />
         </Field>
 
-        <Field id={runtimeId} label="Runtime (minutes)" error={errors.runtime_seconds?.message}>
+        <Field
+          id={runtimeId}
+          label="Үргэлжлэх хугацаа (минут)"
+          error={localizeValidationMessage(errors.runtime_seconds?.message)}
+        >
           <TextInput
             id={runtimeId}
             type="number"
@@ -250,7 +266,11 @@ export function FilmForm({
           />
         </Field>
 
-        <Field id={yearId} label="Release year" error={errors.release_year?.message}>
+        <Field
+          id={yearId}
+          label="Гарсан он"
+          error={localizeValidationMessage(errors.release_year?.message)}
+        >
           <TextInput
             id={yearId}
             type="number"
@@ -263,21 +283,25 @@ export function FilmForm({
 
         <Field
           id={languageId}
-          label="Language"
-          error={errors.language?.message}
-          hint="The film's audio, not the interface."
+          label="Киноны хэл"
+          error={localizeValidationMessage(errors.language?.message)}
+          hint="Киноны ярианы хэл."
         >
           <TextInput id={languageId} {...register("language", { setValueAs: emptyToNull })} />
         </Field>
 
         <div className="rounded-card border border-border bg-surface p-5 lg:col-span-2">
-          <p className="font-display text-base font-semibold text-ink">Short drama episode</p>
+          <p className="font-display text-base font-semibold text-ink">Богино драмын анги</p>
           <p className="mt-1 text-sm text-ink-muted">
-            Fill all three fields to put this video into a 20-episode drama. Leave all empty for a
-            standalone film.
+            Энэ киног цувралд оруулахын тулд гурван талбарыг бүгдийг бөглөнө үү. Дан кино бол
+            хоосон үлдээнэ.
           </p>
           <div className="mt-5 grid gap-6 lg:grid-cols-3">
-            <Field id={seriesTitleId} label="Series name" error={errors.series_title?.message}>
+            <Field
+              id={seriesTitleId}
+              label="Цувралын нэр"
+              error={localizeValidationMessage(errors.series_title?.message)}
+            >
               <TextInput
                 id={seriesTitleId}
                 placeholder="Жишээ: Хувь тавилангийн учрал"
@@ -286,8 +310,8 @@ export function FilmForm({
             </Field>
             <Field
               id={seriesSlugId}
-              label="Series URL"
-              hint="All episodes use the same URL, for example huvi-tavilan."
+              label="Цувралын URL хаяг"
+              hint="Бүх анги ижил URL хаягтай байна."
             >
               <TextInput
                 id={seriesSlugId}
@@ -295,7 +319,7 @@ export function FilmForm({
                 {...register("series_slug", { setValueAs: emptyToNull })}
               />
             </Field>
-            <Field id={episodeNumberId} label="Episode number">
+            <Field id={episodeNumberId} label="Ангийн дугаар">
               <TextInput
                 id={episodeNumberId}
                 type="number"
@@ -308,11 +332,15 @@ export function FilmForm({
           </div>
         </div>
 
-        <Field id={accessId} label="Access" error={errors.access_level?.message}>
+        <Field
+          id={accessId}
+          label="Хандалтын эрх"
+          error={localizeValidationMessage(errors.access_level?.message)}
+        >
           <Select id={accessId} {...register("access_level")}>
             {accessLevelSchema.options.map((level) => (
               <option key={level} value={level}>
-                {level}
+                {level === "free" ? "Үнэгүй" : level === "members" ? "Гишүүдэд" : "Төлбөртэй"}
               </option>
             ))}
           </Select>
@@ -328,19 +356,19 @@ export function FilmForm({
 
         <label className="flex items-center gap-2.5 text-sm text-ink-muted lg:col-span-2">
           <input type="checkbox" className="size-4 accent-accent" {...register("is_featured")} />
-          Feature this film on the home page
+          Энэ киног нүүр хуудсанд онцлох
         </label>
       </div>
 
       <div className="grid gap-8 border-t border-border pt-8 lg:grid-cols-2">
         <ImageUploadField
-          label="Poster"
+          label="Постер"
           bucket="posters"
           kind="films"
           slug={slug}
           value={posterPath}
           previewUrl={posterUrl}
-          blurb="JPEG, PNG, WebP or AVIF. Up to 5 MB. Portrait, roughly 2:3."
+          blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Босоо, ойролцоогоор 2:3 хэмжээтэй."
           onChange={(path, url) => {
             setValue("poster_path", path, { shouldDirty: true });
             setPosterUrl(url);
@@ -348,13 +376,13 @@ export function FilmForm({
         />
 
         <ImageUploadField
-          label="Backdrop"
+          label="Арын зураг"
           bucket="backdrops"
           kind="films"
           slug={slug}
           value={backdropPath}
           previewUrl={backdropUrl}
-          blurb="JPEG, PNG, WebP or AVIF. Up to 5 MB. Landscape, roughly 16:9."
+          blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Хэвтээ, ойролцоогоор 16:9 хэмжээтэй."
           onChange={(path, url) => {
             setValue("backdrop_path", path, { shouldDirty: true });
             setBackdropUrl(url);
@@ -383,7 +411,7 @@ export function FilmForm({
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-8">
         <Button type="button" variant="surface" size="md" disabled={busy} onClick={save("draft")}>
-          Save as draft
+          Ноорог болгон хадгалах
         </Button>
         <Button
           type="button"
@@ -392,7 +420,7 @@ export function FilmForm({
           disabled={busy}
           onClick={save("published")}
         >
-          {editing && film.status === "published" ? "Save and keep published" : "Publish"}
+          {editing && film.status === "published" ? "Хадгалаад нийтэлсэн хэвээр үлдээх" : "Нийтлэх"}
         </Button>
 
         {editing ? (
@@ -406,16 +434,16 @@ export function FilmForm({
               setConfirmingDelete(true);
             }}
           >
-            Delete
+            Устгах
           </Button>
         ) : null}
       </div>
 
       <ConfirmDialog
         open={confirmingDelete}
-        title="Delete this film?"
-        body="The row, its category memberships and its watch progress go with it. Uploaded artwork stays in the bucket. This cannot be undone."
-        confirmLabel="Delete"
+        title="Энэ киног устгах уу?"
+        body="Кино, ангиллын холбоос болон үзсэн явц устна. Байршуулсан зураг хадгалагдана. Энэ үйлдлийг буцаах боломжгүй."
+        confirmLabel="Устгах"
         busy={deleteFilm.isPending}
         onConfirm={() => {
           void remove();

@@ -32,7 +32,7 @@ export function CategoryCard({ category }: { category: Category }) {
           </h2>
           {!category.is_active ? (
             <span className="absolute top-3 left-3 rounded-pill bg-ground/85 px-2.5 py-1 text-[0.625rem] font-bold tracking-widest text-accent uppercase">
-              Hidden
+              Нууц
             </span>
           ) : null}
         </div>

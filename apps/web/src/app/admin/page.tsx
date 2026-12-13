@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/admin";
 import { formatCount } from "@movienight/format";
 import { routes } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Хянах самбар" };
 
 /**
  * The admin landing page.
@@ -25,37 +25,37 @@ export default async function AdminDashboardPage() {
     <div className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-title font-bold">Dashboard</h1>
+          <h1 className="font-display text-title font-bold">Хянах самбар</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {formatCount(stats.filmsTotal)} films across {formatCount(stats.categoriesTotal)}{" "}
-            categories.
+            {formatCount(stats.filmsTotal, "mn")} кино · {formatCount(stats.categoriesTotal, "mn")}{" "}
+            ангилал.
           </p>
         </div>
         <Link href={routes.adminFilmNew()} className={buttonClasses("accent", "md")}>
-          New film
+          Шинэ кино
         </Link>
       </header>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard label="Total" value={stats.filmsTotal} />
-        <StatCard label="Published" value={stats.filmsPublished} />
-        <StatCard label="Draft" value={stats.filmsDraft} />
-        <StatCard label="Categories" value={stats.categoriesTotal} />
+        <StatCard label="Нийт кино" value={stats.filmsTotal} />
+        <StatCard label="Нийтэлсэн" value={stats.filmsPublished} />
+        <StatCard label="Ноорог" value={stats.filmsDraft} />
+        <StatCard label="Ангилал" value={stats.categoriesTotal} />
       </div>
 
       <div className="grid gap-10 lg:grid-cols-2">
         <section>
-          <SectionHeading title="Most watched" href={routes.adminFilms({ sort: "most_viewed" })} />
+          <SectionHeading title="Их үзсэн" href={routes.adminFilms({ sort: "most_viewed" })} />
           <FilmMiniList
             films={stats.topByViews}
-            emptyLabel="No films yet."
-            trailing={(film) => `${formatCount(film.view_count)} views`}
+            emptyLabel="Одоогоор кино алга."
+            trailing={(film) => `${formatCount(film.view_count, "mn")} үзэлт`}
           />
         </section>
 
         <section>
-          <SectionHeading title="Recently added" href={routes.adminFilms()} />
-          <FilmMiniList films={stats.recentlyAdded} emptyLabel="No films yet." />
+          <SectionHeading title="Сүүлд нэмэгдсэн" href={routes.adminFilms()} />
+          <FilmMiniList films={stats.recentlyAdded} emptyLabel="Одоогоор кино алга." />
         </section>
       </div>
     </div>

@@ -10,49 +10,49 @@ export function SiteFooter() {
         <div>
           <BrandMark className="text-xl" />
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-faint">
-            Short films, watched properly. Browse, pick something, press play.
+            Богино киногоо сонгоод тухлан үзээрэй.
           </p>
         </div>
-        <nav aria-label="Footer">
+        <nav aria-label="Холбоосууд">
           <p className="mb-3 text-xs font-semibold tracking-[0.16em] text-ink-muted uppercase">
-            Catalogue
+            Киноны сан
           </p>
           <ul className="flex flex-col gap-2.5 text-sm text-ink-faint">
             <li>
               <Link href={routes.home()} className="transition-colors hover:text-ink">
-                Home
+                Нүүр
               </Link>
             </li>
             <li>
               <Link href={routes.categories()} className="transition-colors hover:text-ink">
-                Categories
+                Ангилал
               </Link>
             </li>
             <li>
               <Link href={routes.search()} className="transition-colors hover:text-ink">
-                Search
+                Хайх
               </Link>
             </li>
             <li>
               <Link href={routes.pricing()} className="transition-colors hover:text-ink">
-                Plans
+                Эрх авах
               </Link>
             </li>
           </ul>
         </nav>
         <div>
           <p className="mb-3 text-xs font-semibold tracking-[0.16em] text-ink-muted uppercase">
-            Account
+            Бүртгэл
           </p>
           <ul className="flex flex-col gap-2.5 text-sm text-ink-faint">
             <li>
               <Link href={routes.login()} className="transition-colors hover:text-ink">
-                Sign in
+                Нэвтрэх
               </Link>
             </li>
             <li>
               <Link href={routes.signup()} className="transition-colors hover:text-ink">
-                Create an account
+                Бүртгүүлэх
               </Link>
             </li>
           </ul>

@@ -8,7 +8,14 @@
  */
 export { createApiClient, type ApiClient } from "./client";
 export { MovieNightProvider, useApi, type MovieNightProviderProps } from "./context";
-export { ApiError, describeError, isApiError, isOfflineError, type ApiErrorCode } from "./errors";
+export {
+  ApiError,
+  describeError,
+  isApiError,
+  isOfflineError,
+  type ApiErrorCode,
+  type ErrorLocale,
+} from "./errors";
 export { queryKeys, filmQueryKey } from "./keys";
 export {
   publicUrl,

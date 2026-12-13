@@ -66,7 +66,7 @@ async function limitOf(name: string): Promise<number> {
 describe("searchFilmIds", () => {
   it("returns matching ids, best match first", async () => {
     await clear("search");
-    const ids = await searchFilmIds(client.supabase, "tram");
+    const ids = await searchFilmIds(client.supabase, "трам");
     expect(ids).not.toBeNull();
     expect(ids?.length).toBeGreaterThan(0);
   });
@@ -93,7 +93,7 @@ describe("rate limiting", () => {
   it("surfaces a full search bucket as ApiError { code: 'rate_limited' }", async () => {
     await burn("search", await limitOf("rate_limit_searches_per_minute"));
 
-    const error = await searchFilmIds(client.supabase, "tram").catch((thrown: unknown) => thrown);
+    const error = await searchFilmIds(client.supabase, "трам").catch((thrown: unknown) => thrown);
 
     expect(isApiError(error)).toBe(true);
     expect((error as ApiError).code).toBe("rate_limited");
@@ -105,7 +105,7 @@ describe("rate limiting", () => {
 
     // The failure mode this guards against: a swallowed limiter error turning a rejected search
     // into an unfiltered catalogue listing, which looks like a working page of wrong results.
-    const error = await listFilms(client.supabase, { search: "tram" }).catch(
+    const error = await listFilms(client.supabase, { search: "трам" }).catch(
       (thrown: unknown) => thrown,
     );
 

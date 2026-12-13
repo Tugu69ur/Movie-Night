@@ -8,7 +8,7 @@ import Link from "next/link";
 export function SectionHeading({
   title,
   href,
-  linkLabel = "See all",
+  linkLabel = "Бүгдийг үзэх",
 }: {
   title: string;
   href?: Route;
@@ -26,7 +26,7 @@ export function SectionHeading({
           className="shrink-0 text-xs font-semibold tracking-wide text-ink-muted uppercase transition-colors hover:text-accent"
         >
           {linkLabel}
-          <span className="sr-only"> in {title}</span>
+          <span className="sr-only">: {title}</span>
           <span aria-hidden="true"> →</span>
         </Link>
       ) : null}

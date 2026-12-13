@@ -17,7 +17,7 @@ describe("ReorderableList", () => {
     const user = userEvent.setup();
     render(<ReorderableList items={ITEMS} label={LABEL} onReorder={onReorder} />);
 
-    await user.click(screen.getByRole("button", { name: "Move Comedy up" }));
+    await user.click(screen.getByRole("button", { name: "Comedy дээш зөөх" }));
 
     expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
   });
@@ -25,23 +25,23 @@ describe("ReorderableList", () => {
   it("names each move button after its row, so a list of them is not three identical labels", () => {
     render(<ReorderableList items={ITEMS} label={LABEL} onReorder={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Move Drama down" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Move Thriller up" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Drama доош зөөх" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thriller дээш зөөх" })).toBeInTheDocument();
   });
 
   it("disables the moves that would fall off either end", () => {
     render(<ReorderableList items={ITEMS} label={LABEL} onReorder={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Move Drama up" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Move Thriller down" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Move Comedy up" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Drama дээш зөөх" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Thriller доош зөөх" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Comedy дээш зөөх" })).toBeEnabled();
   });
 
   it("moves the row on screen before the write is acknowledged", async () => {
     const user = userEvent.setup();
     render(<ReorderableList items={ITEMS} label={LABEL} onReorder={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: "Move Thriller up" }));
+    await user.click(screen.getByRole("button", { name: "Thriller дээш зөөх" }));
 
     const labels = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
     expect(labels[1]).toContain("Thriller");
@@ -62,6 +62,6 @@ describe("ReorderableList", () => {
 
   it("says so when there is nothing to order", () => {
     render(<ReorderableList items={[]} label={LABEL} onReorder={vi.fn()} />);
-    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
+    expect(screen.getByText("Одоогоор жагсаалт хоосон байна.")).toBeInTheDocument();
   });
 });

@@ -26,9 +26,9 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   const api = await getServerApi();
   const category = await api.getCategoryBySlug(slug);
 
-  if (category === null) return { title: "Category not found" };
+  if (category === null) return { title: "Ангилал олдсонгүй" };
 
-  const description = category.description ?? `Short films in ${category.name}.`;
+  const description = category.description ?? `${category.name} ангиллын богино кинонууд.`;
   return {
     title: category.name,
     description,
@@ -78,7 +78,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         ) : null}
         <Container className="pt-12 pb-10 sm:pt-16">
           <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-            Explore collection
+            Ангилал үзэх
           </p>
           <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
             {category.name}
@@ -92,21 +92,19 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       <Container className="pb-14">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <p className="rounded-pill border border-white/10 bg-surface px-4 py-2 text-sm text-ink-muted">
-            {films.total === 0
-              ? "No films"
-              : `${formatCount(films.total)} ${films.total === 1 ? "film" : "films"}`}
-            {films.pageCount > 1 ? ` · page ${films.page} of ${films.pageCount}` : ""}
+            {films.total === 0 ? "Кино алга" : `${formatCount(films.total, "mn")} кино`}
+            {films.pageCount > 1 ? ` · ${films.page} / ${films.pageCount}-р хуудас` : ""}
           </p>
           <SortSelect slug={slug} value={sort} />
         </div>
 
         {films.items.length === 0 ? (
           <EmptyState
-            title={`Nothing in ${category.name} yet`}
-            description="This category has no published films at the moment. The rest of the catalogue is still open."
+            title={`${category.name} ангилалд одоогоор кино алга`}
+            description="Энэ ангилалд нийтлэгдсэн кино одоогоор байхгүй байна. Бусад киног үзэх боломжтой."
             action={
               <Link href={routes.categories()} className={buttonClasses("surface", "md")}>
-                Browse all categories
+                Бүх ангиллыг үзэх
               </Link>
             }
           />

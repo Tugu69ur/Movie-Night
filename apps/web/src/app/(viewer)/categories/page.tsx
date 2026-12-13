@@ -5,8 +5,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getServerApi } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Categories",
-  description: "Every collection of short films on Movie Night.",
+  title: "Ангиллууд",
+  description: "Богино хэмжээний кинонуудыг ангиллаар нь үзээрэй.",
 };
 
 export default async function CategoriesPage() {
@@ -20,25 +20,25 @@ export default async function CategoriesPage() {
       <header className="mb-9 flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="mb-3 text-xs font-bold tracking-[0.18em] text-accent uppercase">
-            Find your next watch
+            Үзэх киногоо олоорой
           </p>
           <h1 className="font-display text-title font-extrabold tracking-tight text-balance">
-            Browse by mood
+            Киногоо ангиллаар сонгох
           </h1>
           <p className="mt-3 max-w-2xl text-prose text-ink-muted">
-            Explore short films by the stories and feelings you’re in the mood for.
+            Өөрийн сонирхол, тухайн үеийн сэтгэлд нийцсэн богино киног сонгоорой.
           </p>
         </div>
         <p className="rounded-pill border border-white/10 bg-surface px-4 py-2 text-sm text-ink-muted">
           <span className="font-semibold text-ink">{categories.length}</span>{" "}
-          {categories.length === 1 ? "collection" : "collections"}
+          ангилал
         </p>
       </header>
 
       {categories.length === 0 ? (
         <EmptyState
-          title="No categories yet"
-          description="Nothing has been published into a category. Check back once the catalogue fills out."
+          title="Одоогоор ангилал алга"
+          description="Ангилалд кино нийтлэгдмэгц энд харагдана. Дараа дахин шалгаарай."
         />
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">

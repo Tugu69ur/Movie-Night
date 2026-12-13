@@ -13,22 +13,22 @@ export function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="border-b border-white/[0.06] bg-ground/80">
+    <nav aria-label="Үндсэн цэс" className="border-b border-white/[0.06] bg-ground/80">
       <ul className="mx-auto flex w-full max-w-[96rem] gap-1 overflow-x-auto px-4 py-2.5 sm:px-8 lg:px-12">
-        <NavItem href={routes.home()} label="Discover" active={pathname === "/"}>
+        <NavItem href={routes.home()} label="Нүүр" active={pathname === "/"}>
           <HomeIcon />
         </NavItem>
         <NavItem
           href={routes.categories()}
-          label="Categories"
+          label="Ангилал"
           active={pathname === "/categories" || pathname.startsWith("/category/")}
         >
           <GridIcon />
         </NavItem>
-        <NavItem href={routes.favorites()} label="Favourites" active={pathname === "/favorites"}>
+        <NavItem href={routes.favorites()} label="Хадгалсан" active={pathname === "/favorites"}>
           <HeartIcon />
         </NavItem>
-        <NavItem href={routes.pricing()} label="Plans" active={pathname === "/pricing"}>
+        <NavItem href={routes.pricing()} label="Эрх авах" active={pathname === "/pricing"}>
           <PlansIcon />
         </NavItem>
         <AdminLink className={navItemClass(false)} />

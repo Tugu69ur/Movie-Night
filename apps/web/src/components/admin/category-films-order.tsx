@@ -55,7 +55,7 @@ export function CategoryFilmsOrder({
         },
         onError: (cause) => {
           setOrder(previous);
-          toast.error(describeError(cause, "The reorder failed."));
+          toast.error(describeError(cause, "Дарааллыг өөрчилж чадсангүй.", "mn"));
         },
       },
     );
@@ -64,7 +64,7 @@ export function CategoryFilmsOrder({
   return (
     <ReorderableList
       items={order.map((film) => ({ id: film.id, label: film.title }))}
-      label="Films in curated order"
+      label="Тохируулсан дарааллаарх кинонууд"
       disabled={reorder.isPending}
       onReorder={handleReorder}
       renderMeta={(id) => {
@@ -72,8 +72,8 @@ export function CategoryFilmsOrder({
         if (film === undefined) return null;
         return metaLine([
           film.release_year,
-          `${formatCount(film.view_count)} views`,
-          film.status === "draft" ? "draft" : null,
+          `${formatCount(film.view_count, "mn")} үзэлт`,
+          film.status === "draft" ? "ноорог" : null,
         ]);
       }}
     />

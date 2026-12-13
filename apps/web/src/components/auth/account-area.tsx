@@ -31,10 +31,10 @@ export function AccountArea() {
           href={routes.login()}
           className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:inline"
         >
-          Sign in
+          Нэвтрэх
         </Link>
         <Link href={routes.signup()} className={buttonClasses("accent", "sm")}>
-          Sign up
+          Бүртгүүлэх
         </Link>
       </div>
     );
@@ -43,8 +43,8 @@ export function AccountArea() {
   return (
     <div className="flex items-center gap-3">
       <span className="hidden text-sm text-ink-muted sm:inline">
-        <span className="sr-only">Signed in as </span>
-        {viewerLabel(viewer.email)}
+        <span className="sr-only">Нэвтэрсэн хэрэглэгч: </span>
+        {viewerLabel(viewer.email, "mn")}
       </span>
       <button
         type="button"
@@ -62,12 +62,12 @@ export function AccountArea() {
           void getSupabaseBrowserClient()
             .auth.signOut()
             .then(() => router.refresh())
-            .catch((cause) => setError(describeError(cause, "Could not sign you out.")))
+            .catch((cause) => setError(describeError(cause, "Системээс гарч чадсангүй.", "mn")))
             .finally(() => setBusy(false));
         }}
         className="text-sm font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
       >
-        {busy ? "Signing out…" : "Sign out"}
+        {busy ? "Гарч байна…" : "Гарах"}
       </button>
       {/* `role="status"` rather than `role="alert"`: this is the result of a deliberate click, so
           it should be announced politely rather than interrupting whatever is being read. */}

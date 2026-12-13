@@ -23,19 +23,19 @@ each deviation is yours to veto.
 
 | Decision         | Choice                                                                                                                                                                                                    |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name / scope     | Movie Night — npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                                                                               |
+| Name / scope     | Public web brand: 8kino. Internal npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                                                           |
 | Auth             | Anonymous users browse **and watch**. An account (email + password) unlocks resume-playback and favorites. No public admin signup — admins are promoted with the service role.                            |
 | Video            | HLS behind a `VideoProvider` interface. `StubVideoProvider` through Phase 5; `MuxVideoProvider` lands in Phase 6. UI never imports a provider directly.                                                   |
 | Access tiers     | Free today. `films.access_level` (`free` \| `members` \| `paid`, default `free`) exists from Phase 1 and all visibility funnels through `public.film_is_visible()`, so gating later is one function body. |
 | Pagination       | **Offset** (`.range()`) with a stable `id` tiebreaker on every sort. Justified in §8.4.                                                                                                                   |
 | Design direction | Dark cinematic, poster-forward, generous spacing, one accent colour. Expanded in §6.3.                                                                                                                    |
-| UI language      | Single (English). `films.language` describes the film's audio, not the interface. No i18n routing.                                                                                                        |
+| UI language      | Web viewer and admin: Mongolian (`mn`). Mobile UI remains unchanged. No language selector or locale routing; `films.language` describes the film's audio, not the interface.                              |
 | Hosting          | Supabase Cloud; local dev via Supabase CLI + Docker. Web → Vercel, mobile → EAS.                                                                                                                          |
 
 Standing assumptions — flag now if any is wrong, they get expensive after Phase 3:
 
 - No offline downloads on mobile.
-- No i18n routing (see above).
+- No i18n routing or language selector (see above).
 - Category artwork lives in the `posters` bucket under a `categories/` prefix rather than in a third
   bucket (§8.2).
 

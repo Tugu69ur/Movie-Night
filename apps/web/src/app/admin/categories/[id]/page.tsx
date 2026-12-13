@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: CategoryOrderPageProps): Prom
   const { id } = await params;
   const { api } = await requireAdmin();
   const category = await api.getCategoryById(id);
-  return { title: category === null ? "Category not found" : `Order ${category.name}` };
+  return { title: category === null ? "Ангилал олдсонгүй" : `${category.name} ангиллын дараалал` };
 }
 
 /**
@@ -42,12 +42,12 @@ export default async function CategoryOrderPage({ params }: CategoryOrderPagePro
           href={routes.adminCategories()}
           className="text-xs font-semibold tracking-wide text-ink-muted uppercase transition-colors hover:text-accent"
         >
-          <span aria-hidden="true">← </span>All categories
+          <span aria-hidden="true">← </span>          Бүх ангилал
         </Link>
         <h1 className="font-display text-title font-bold">{category.name}</h1>
         <p className="text-sm text-ink-muted">
-          The order films appear in on <span className="text-ink">/category/{category.slug}</span>{" "}
-          when it is sorted by curated order.
+          <span className="text-ink">/category/{category.slug}</span> хуудсанд кинонууд ямар
+          дарааллаар харагдахыг тохируулна.
         </p>
       </header>
 

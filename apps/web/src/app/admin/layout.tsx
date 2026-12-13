@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/container";
 import { requireAdmin } from "@/lib/admin";
 
 export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s · Admin · Movie Night" },
+  title: { default: "Админ", template: "%s · Админ · 8kino" },
   // The catalogue is meant to be indexed; the desk behind it is not.
   robots: { index: false, follow: false },
 };

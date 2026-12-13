@@ -34,18 +34,18 @@ const PUBLICATION_DATES: ReadonlyArray<readonly [string, string]> = [
 const NEWEST_FIRST = PUBLICATION_DATES.map(([slug]) => slug);
 
 const BY_TITLE = [
-  "do-not-disturb-4b",
-  "grandmother-machine",
-  "low-tide-every-day",
-  "ninety-seconds-of-silence",
-  "paper-weather",
-  "proofreader",
-  "return-policy",
-  "salt-flats",
-  "the-last-tram",
-  "the-night-shift-choir",
-  "the-understudy-waits",
   "thirteen-frames",
+  "return-policy",
+  "do-not-disturb-4b",
+  "salt-flats",
+  "ninety-seconds-of-silence",
+  "the-understudy-waits",
+  "the-last-tram",
+  "paper-weather",
+  "the-night-shift-choir",
+  "grandmother-machine",
+  "proofreader",
+  "low-tide-every-day",
 ];
 
 const BY_VIEWS = [
@@ -171,27 +171,27 @@ describe("listFilms — filtering", () => {
   });
 
   it("searches titles", async () => {
-    const page = await listFilms(client.supabase, { search: "tram" });
+    const page = await listFilms(client.supabase, { search: "трам" });
     expect(slugs(page)).toEqual(["the-last-tram"]);
   });
 
   it("searches synopses", async () => {
-    const page = await listFilms(client.supabase, { search: "estranged sisters" });
+    const page = await listFilms(client.supabase, { search: "хөндийрсөн эгч" });
     expect(slugs(page)).toEqual(["salt-flats"]);
   });
 
   it("prefix-matches the last term, so search-as-you-type works", async () => {
-    const page = await listFilms(client.supabase, { search: "proofread" });
+    const page = await listFilms(client.supabase, { search: "эх хянаг" });
     expect(slugs(page)).toEqual(["proofreader"]);
   });
 
   it("never surfaces a draft through search", async () => {
-    const page = await listFilms(client.supabase, { search: "unfinished" });
+    const page = await listFilms(client.supabase, { search: "дуусаагүй" });
     expect(page.items).toEqual([]);
   });
 
   it("combines a category filter with a search", async () => {
-    const page = await listFilms(client.supabase, { categorySlug: "drama", search: "night" });
+    const page = await listFilms(client.supabase, { categorySlug: "drama", search: "трамвай" });
     expect(slugs(page)).toEqual(["the-last-tram"]);
   });
 
@@ -199,12 +199,13 @@ describe("listFilms — filtering", () => {
     const page = await listFilms(client.supabase, {
       categorySlug: "drama",
       sort: "curated",
-      search: "copy editor",
+      search: "эх хянагч",
     });
 
     expect(slugs(page)).toEqual(["proofreader"]);
     expect(page.total).toBe(1);
   });
+
 });
 
 describe("listFilms — offset pagination", () => {
@@ -264,7 +265,7 @@ describe("getFilmBySlug", () => {
   it("returns the detail shape with its category chips in curated order", async () => {
     const film = await getFilmBySlug(client.supabase, "the-last-tram");
 
-    expect(film?.title).toBe("The Last Tram");
+    expect(film?.title).toBe("Сүүлчийн трамвай");
     expect(film?.cast_members).toEqual(["Joan Ferrer", "Aina Roig"]);
     expect(film?.categories.map((category) => category.slug)).toEqual(["drama", "thriller"]);
     expect(film?.backdrop_url).toBe(

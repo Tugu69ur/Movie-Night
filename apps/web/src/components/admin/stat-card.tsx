@@ -11,7 +11,9 @@ export function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <dl className="rounded-card bg-surface-raised px-5 py-4">
       <dt className="text-xs font-semibold tracking-wide text-ink-faint uppercase">{label}</dt>
-      <dd className="mt-1.5 font-display text-3xl font-bold tabular-nums">{formatCount(value)}</dd>
+      <dd className="mt-1.5 font-display text-3xl font-bold tabular-nums">
+        {formatCount(value, "mn")}
+      </dd>
     </dl>
   );
 }

@@ -42,12 +42,12 @@ update public.profiles
 -- Categories --------------------------------------------------------------------
 insert into public.categories (name, slug, description, sort_order, is_active, artwork_path)
 values
-  ('Drama', 'drama', 'Quiet, character-first stories.', 1, true, 'categories/drama.jpg'),
-  ('Comedy', 'comedy', 'Short and funny, no warm-up required.', 2, true, 'categories/comedy.jpg'),
-  ('Documentary', 'documentary', 'Real people, real places, twelve minutes.', 3, true, 'categories/documentary.jpg'),
-  ('Animation', 'animation', 'Hand-drawn, stop-motion and everything after.', 4, true, 'categories/animation.jpg'),
-  ('Thriller', 'thriller', 'Tension on a short fuse.', 5, true, 'categories/thriller.jpg'),
-  ('Experimental', 'experimental', 'Form first. Not always comfortable.', 6, true, 'categories/experimental.jpg')
+  ('Драм', 'drama', 'Дүрийн сэтгэл, хүний түүхийг өгүүлэх намуухан кинонууд.', 1, true, 'categories/drama.jpg'),
+  ('Инээдэм', 'comedy', 'Богино, хөгжилтэй — эхлэхэд нэмэлт зүйл хэрэггүй.', 2, true, 'categories/comedy.jpg'),
+  ('Баримтат кино', 'documentary', 'Бодит хүмүүс, бодит газар, арван хоёр минут.', 3, true, 'categories/documentary.jpg'),
+  ('Анимэйшн', 'animation', 'Гараар зурсан, зогсоосон хөдөлгөөнт болон бусад төрлийн кино.', 4, true, 'categories/animation.jpg'),
+  ('Триллер', 'thriller', 'Богино хугацаанд улам нэмэгдэх түгшүүр.', 5, true, 'categories/thriller.jpg'),
+  ('Туршилтын кино', 'experimental', 'Хэлбэр, илэрхийллийг урьтал болгосон кинонууд.', 6, true, 'categories/experimental.jpg')
 on conflict (slug) do nothing;
 
 -- Films ---------------------------------------------------------------------------
@@ -59,87 +59,87 @@ insert into public.films (
   is_featured, view_count, created_by
 )
 values
-  ('The Last Tram', 'the-last-tram',
-   'A night driver on the final run of a decommissioned line picks up one passenger too many.',
+  ('Сүүлчийн трамвай', 'the-last-tram',
+   'Хаагдсан шугамын сүүлчийн аялалд гарсан шөнийн жолооч нэг зорчигч илүү суулгажээ.',
    840, 2024, 'Mireia Costa', array['Joan Ferrer', 'Aina Roig'], 'ca',
    'films/the-last-tram.jpg', 'films/the-last-tram-bd.jpg', 'stub', 'stub-the-last-tram', 'ready',
    'published', true, 1842, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Salt Flats', 'salt-flats',
-   'Two estranged sisters drive four hours to scatter ashes and cannot agree on where.',
+  ('Давст тал', 'salt-flats',
+   'Хөндийрсөн хоёр эгч дүү үнс цацахаар дөрвөн цаг явсан ч хаана цацахаа тохирч чадахгүй.',
    1120, 2023, 'Dele Okonkwo', array['Ruth Mensah', 'Blessing Eze'], 'en',
    'films/salt-flats.jpg', 'films/salt-flats-bd.jpg', 'stub', 'stub-salt-flats', 'ready',
    'published', false, 934, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Proofreader', 'proofreader',
-   'A copy editor begins finding corrections to her own life in the margins.',
+  ('Эх хянагч', 'proofreader',
+   'Эх хянагч эмэгтэй номын захад өөрийн амьдралын алдааг зассан тэмдэглэлүүд олж эхэлнэ.',
    660, 2025, 'Hanne Vestergaard', array['Sofie Lund', 'Kasper Holm'], 'da',
    'films/proofreader.jpg', 'films/proofreader-bd.jpg', 'stub', 'stub-proofreader', 'ready',
    'published', true, 2210, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Ninety Seconds of Silence', 'ninety-seconds-of-silence',
-   'A radio host loses his voice live on air and the station keeps broadcasting.',
+  ('Ерэн секунд чимээгүй', 'ninety-seconds-of-silence',
+   'Радиогийн хөтлөгч шууд нэвтрүүлгийн үеэр дуугаа алдахад станц цацалтаа үргэлжлүүлнэ.',
    540, 2024, 'Tomas Nowak', array['Piotr Zielinski'], 'pl',
    'films/ninety-seconds.jpg', 'films/ninety-seconds-of-silence-bd.jpg', 'stub', 'stub-ninety-seconds', 'ready',
    'published', false, 410, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('The Understudy Waits', 'the-understudy-waits',
-   'Opening night, and the lead has not arrived. A comedy in one dressing room.',
+  ('Орлон тоглогч хүлээсээр', 'the-understudy-waits',
+   'Нээлтийн үдэш болж, гол дүрийн жүжигчин ирсэнгүй. Нэг хувцас солих өрөөнд өрнөх инээдэм.',
    720, 2023, 'Priya Raghunathan', array['Neel Varma', 'Isha Kapoor'], 'en',
    'films/understudy.jpg', 'films/the-understudy-waits-bd.jpg', 'stub', 'stub-understudy', 'ready',
    'published', false, 1288, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Return Policy', 'return-policy',
-   'A man tries to return a gift he has clearly already used. Extensively.',
+  ('Буцаалтын журам', 'return-policy',
+   'Нэгэн эр аль хэдийн хангалттай хэрэглэсэн нь илт бэлгээ буцаахыг оролдоно.',
    480, 2025, 'Marcus Bell', array['Toby Grant', 'Elaine Fowler'], 'en',
    'films/return-policy.jpg', 'films/return-policy-bd.jpg', 'stub', 'stub-return-policy', 'ready',
    'published', false, 3105, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Low Tide, Every Day', 'low-tide-every-day',
-   'The last cockle picker on a shrinking estuary explains why he has not stopped.',
+  ('Өдөр бүрийн татралт', 'low-tide-every-day',
+   'Нарийссаар буй голын адагт үлдсэн сүүлчийн хясаа түүгч ажлаа яагаад орхиогүйгээ ярьж өгнө.',
    1380, 2024, 'Sian Morgan', array[]::text[], 'cy',
    'films/low-tide.jpg', 'films/low-tide-bd.jpg', 'stub', 'stub-low-tide', 'ready',
    'published', false, 762, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('The Night Shift Choir', 'the-night-shift-choir',
-   'Hospital cleaners who sing between four and five in the morning.',
+  ('Шөнийн ээлжийн найрал', 'the-night-shift-choir',
+   'Эмнэлгийн цэвэрлэгчид өглөөний дөрөв, таван цагийн хооронд дуулна.',
    960, 2023, 'Emeka Balogun', array[]::text[], 'en',
    'films/night-shift-choir.jpg', 'films/the-night-shift-choir-bd.jpg', 'stub', 'stub-night-choir', 'ready',
    'published', true, 1533, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Paper Weather', 'paper-weather',
-   'A stop-motion town where the forecast is folded by hand each morning.',
+  ('Цаасан цаг агаар', 'paper-weather',
+   'Өглөө бүр цаг агаарын мэдээг гараар нугалж хийдэг зогсоосон хөдөлгөөнт хот.',
    420, 2025, 'Yuki Tanabe', array[]::text[], 'ja',
    'films/paper-weather.jpg', 'films/paper-weather-bd.jpg', 'stub', 'stub-paper-weather', 'ready',
    'published', false, 2874, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Grandmother Machine', 'grandmother-machine',
-   'A hand-drawn short about inherited recipes and the appliance that remembers them.',
+  ('Эмээгийн машин', 'grandmother-machine',
+   'Үе дамжсан жор болон тэдгээрийг санадаг төхөөрөмжийн тухай гараар зурсан богино кино.',
    600, 2024, 'Ines Duarte', array[]::text[], 'pt',
    'films/grandmother-machine.jpg', 'films/grandmother-machine-bd.jpg', 'stub', 'stub-grandmother', 'ready',
    'published', false, 1090, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Do Not Disturb 4B', 'do-not-disturb-4b',
-   'A hotel night manager watches the same guest check in three times in one evening.',
+  ('Бүү саад бол: 4B', 'do-not-disturb-4b',
+   'Зочид буудлын шөнийн менежер нэг зочныг ганц орой гурван удаа бүртгүүлэхийг харна.',
    900, 2025, 'Karim Haddad', array['Nadia Srour', 'Omar Fahmy'], 'ar',
    'films/do-not-disturb.jpg', 'films/do-not-disturb-bd.jpg', 'stub', 'stub-4b', 'ready',
    'published', false, 1976, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Thirteen Frames', 'thirteen-frames',
-   'A projectionist splices one stolen second into every film she screens.',
+  ('Арван гурван кадр', 'thirteen-frames',
+   'Киноны оператор үзүүлж буй кино бүрд хулгайлсан нэг секундийг нэмж эвлүүлнэ.',
    780, 2024, 'Lena Brandt', array['Ute Krause'], 'de',
    'films/thirteen-frames.jpg', 'films/thirteen-frames-bd.jpg', 'stub', 'stub-thirteen-frames', 'ready',
    'published', false, 655, 'a0000000-0000-4000-8000-000000000001'),
 
   -- The two drafts. Anon must never see these.
-  ('Unfinished Business', 'unfinished-business',
-   'Locked cut. Sound mix outstanding.',
+  ('Дуусаагүй ажил', 'unfinished-business',
+   'Эвлүүлгийн хувилбар түгжээтэй. Дууны найруулга хийгдээгүй.',
    700, 2026, 'Mireia Costa', array['Joan Ferrer'], 'ca',
    'films/unfinished-business.jpg', 'films/unfinished-business-bd.jpg', 'stub', null, 'processing',
    'draft', false, 0, 'a0000000-0000-4000-8000-000000000001'),
 
-  ('Working Title Two', 'working-title-two',
-   'Rough assembly, not for release.',
+  ('Түр нэр: хоёр', 'working-title-two',
+   'Түр эвлүүлэг. Нийтэд гаргах болоогүй.',
    null, 2026, 'Dele Okonkwo', array[]::text[], 'en',
    'films/working-title-two.jpg', 'films/working-title-two-bd.jpg', 'stub', null, 'processing',
    'draft', false, 0, 'a0000000-0000-4000-8000-000000000001')

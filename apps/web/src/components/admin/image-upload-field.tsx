@@ -38,7 +38,7 @@ export function ImageUploadField({
   previewUrl,
   onChange,
   hint,
-  blurb = "JPEG, PNG, WebP or AVIF. Up to 5 MB.",
+  blurb = "JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл.",
 }: {
   label: string;
   bucket: Bucket;
@@ -63,15 +63,15 @@ export function ImageUploadField({
     setError(undefined);
 
     if (!IMAGE_MIME_TYPES.some((type) => type === file.type)) {
-      setError("Use a JPEG, PNG, WebP or AVIF image.");
+      setError("JPEG, PNG, WebP эсвэл AVIF зураг сонгоно уу.");
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      setError(`That file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is 5 MB.`);
+      setError(`Файлын хэмжээ ${(file.size / 1024 / 1024).toFixed(1)} MB байна. Дээд хэмжээ 5 MB.`);
       return;
     }
     if (slug === "") {
-      setError("Give the film a slug first — it names the uploaded file.");
+      setError("Эхлээд киноны URL хаягийг оруулна уу. Энэ нь байршуулсан файлын нэр болно.");
       return;
     }
 
@@ -86,7 +86,7 @@ export function ImageUploadField({
         },
         onError: (cause) => {
           setLocalPreview(null);
-          setError(describeError(cause, "The image could not be uploaded."));
+          setError(describeError(cause, "Зураг байршуулж чадсангүй.", "mn"));
         },
       },
     );
@@ -98,7 +98,7 @@ export function ImageUploadField({
         <span className="relative block h-32 w-[5.5rem] shrink-0 overflow-hidden rounded-card bg-surface-raised">
           {shown === null ? (
             <span className="flex h-full w-full items-center justify-center text-xs text-ink-faint">
-              None
+              Зураггүй
             </span>
           ) : (
             // A blob: preview cannot go through the optimiser, and an uploaded poster is already
@@ -107,7 +107,7 @@ export function ImageUploadField({
           )}
           {upload.isPending ? (
             <span className="absolute inset-0 flex items-center justify-center bg-ground/70 text-xs font-semibold text-ink">
-              Uploading…
+              Байршуулж байна…
             </span>
           ) : null}
         </span>
@@ -130,7 +130,7 @@ export function ImageUploadField({
             disabled={upload.isPending}
             onClick={() => inputRef.current?.click()}
           >
-            {value === null ? "Choose image" : "Replace"}
+            {value === null ? "Зураг сонгох" : "Солих"}
           </Button>
           {value === null ? null : (
             <Button
@@ -143,7 +143,7 @@ export function ImageUploadField({
               }}
               className="ml-2"
             >
-              Remove
+              Арилгах
             </Button>
           )}
           <p className="max-w-xs text-xs text-ink-faint">{blurb}</p>

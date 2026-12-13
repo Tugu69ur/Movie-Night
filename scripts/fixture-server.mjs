@@ -20,7 +20,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { as, ansi, createSeededDb } from "./lib/local-db.mjs";
 import {
@@ -155,7 +155,11 @@ async function readBytes(request) {
 
 // ── boot ───────────────────────────────────────────────────────────────────────
 
-const FIXTURE_DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".pgdata", "fixture");
+const fixtureDataPath = process.env.MOVIENIGHT_FIXTURE_DATA_DIR?.trim();
+const FIXTURE_DATA_DIR =
+  fixtureDataPath === undefined || fixtureDataPath === ""
+    ? join(dirname(fileURLToPath(import.meta.url)), "..", ".pgdata", "fixture")
+    : resolve(fixtureDataPath);
 const FIXTURE_STORAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".pgdata", "storage");
 const WEB_ENV_FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "web", ".env.local");
 const db = await createSeededDb(

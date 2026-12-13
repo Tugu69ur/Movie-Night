@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: EditFilmPageProps): Promise<M
   const { id } = await params;
   const { api } = await requireAdmin();
   const film = await api.getFilmById(id);
-  return { title: film === null ? "Film not found" : `Edit ${film.title}` };
+  return { title: film === null ? "Кино олдсонгүй" : `${film.title}-ыг засах` };
 }
 
 export default async function EditFilmPage({ params }: EditFilmPageProps) {
@@ -34,13 +34,13 @@ export default async function EditFilmPage({ params }: EditFilmPageProps) {
           <StatusPill status={film.status} />
         </div>
         <p className="text-sm text-ink-muted">
-          {formatCount(film.view_count)} views · updated {formatDate(film.updated_at)} ·{" "}
+          {formatCount(film.view_count, "mn")} үзэлт · шинэчилсэн {formatDate(film.updated_at, "mn")} ·{" "}
           {film.status === "published" ? (
             <Link href={routes.film(film.slug)} className="text-accent hover:underline">
-              View public page
+              Нийтийн хуудсыг үзэх
             </Link>
           ) : (
-            <span className="text-ink-faint">not yet public</span>
+            <span className="text-ink-faint">нийтлэгдээгүй</span>
           )}
         </p>
       </header>

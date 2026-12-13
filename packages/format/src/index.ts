@@ -9,19 +9,25 @@
  * functions over primitives, which is why they can be shared at all.
  */
 
-/** `840` → `"14 min"`. Anything over an hour reads `"1 h 12 min"`. */
-export function formatRuntime(seconds: number | null): string | null {
+export type DisplayLocale = "en" | "mn";
+
+/** `840` → `"14 min"` or `"14 мин"`. Anything over an hour includes both units. */
+export function formatRuntime(seconds: number | null, locale: DisplayLocale = "en"): string | null {
   if (seconds === null || seconds <= 0) return null;
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  const minuteLabel = locale === "mn" ? "мин" : "min";
+  const hourLabel = locale === "mn" ? "цаг" : "h";
+  if (minutes < 60) return `${minutes} ${minuteLabel}`;
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return remainder === 0 ? `${hours} h` : `${hours} h ${remainder} min`;
+  return remainder === 0
+    ? `${hours} ${hourLabel}`
+    : `${hours} ${hourLabel} ${remainder} ${minuteLabel}`;
 }
 
 /** `1842` → `"1,842"`. Fixed to en-US so server and client render the same string. */
-export function formatCount(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
+export function formatCount(value: number, locale: DisplayLocale = "en"): string {
+  return new Intl.NumberFormat(locale === "mn" ? "mn-MN" : "en-US").format(value);
 }
 
 /** `"0:00"` / `"12:04"` / `"1:02:04"`. The player's time display. */
@@ -48,10 +54,10 @@ export function metaLine(parts: Array<string | number | null | undefined>): stri
  * in the visitor's zone hydrates differently from the one the server sent, and React replaces
  * the node — which is how a table of timestamps starts flickering on every load.
  */
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, locale: DisplayLocale = "en"): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale === "mn" ? "mn-MN" : "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -65,8 +71,8 @@ export function formatDate(iso: string): string {
  * Takes the email rather than a `Viewer` so this package needs no dependency on the schemas —
  * both apps call it as `viewerLabel(viewer.email)`.
  */
-export function viewerLabel(email: string | null): string {
-  if (email === null) return "Account";
+export function viewerLabel(email: string | null, locale: DisplayLocale = "en"): string {
+  if (email === null) return locale === "mn" ? "Аккаунт" : "Account";
   const [local] = email.split("@");
   return local === undefined || local === "" ? email : local;
 }

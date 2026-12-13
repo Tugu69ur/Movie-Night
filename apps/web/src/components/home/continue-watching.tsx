@@ -14,7 +14,7 @@ import { routes } from "@/lib/routes";
 const RAIL_ITEM = "w-[15rem] shrink-0 sm:w-[17rem]";
 
 /**
- * The "Continue watching" rail — signed in only.
+ * The "Үргэлжлүүлэн үзэх" rail — signed in only.
  *
  * A Client Component because it is the one home-page section that is per-viewer: rendering it on
  * the server would make the whole home page uncacheable for the sake of one rail. When there is
@@ -30,7 +30,7 @@ export function ContinueWatching() {
   if (isPending) {
     return (
       <section aria-busy="true">
-        <SectionHeading title="Continue watching" />
+        <SectionHeading title="Үргэлжлүүлэн үзэх" />
         <div className="flex gap-5 overflow-hidden" aria-hidden="true">
           {Array.from({ length: 4 }, (_, index) => (
             <PosterSkeleton key={index} className={RAIL_ITEM} />
@@ -44,8 +44,8 @@ export function ContinueWatching() {
 
   return (
     <section>
-      <SectionHeading title="Continue watching" />
-      <FilmRail label="Continue watching">
+      <SectionHeading title="Үргэлжлүүлэн үзэх" />
+      <FilmRail label="Үргэлжлүүлэн үзэх">
         {data.map((item) => (
           <li key={item.film.id} className={RAIL_ITEM}>
             <ResumeCard item={item} />
@@ -75,7 +75,7 @@ function ResumeCard({ item }: { item: ContinueWatchingItem }) {
         {/* A progress bar, not a percentage: the poster is the label and the bar is the value. */}
         <div
           role="progressbar"
-          aria-label={`${film.title} — watched`}
+          aria-label={`${film.title} — үзсэн`}
           aria-valuenow={Math.round(percent)}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -90,8 +90,8 @@ function ResumeCard({ item }: { item: ContinueWatchingItem }) {
       </h3>
       <p className="mt-1 text-xs text-ink-faint">
         {metaLine([
-          `${formatTimecode(position_seconds)} in`,
-          remaining === null ? null : `${formatTimecode(remaining)} left`,
+          `${formatTimecode(position_seconds)} үзсэн`,
+          remaining === null ? null : `${formatTimecode(remaining)} үлдсэн`,
         ])}
       </p>
     </Link>

@@ -94,9 +94,9 @@ describe("derived figures", () => {
   });
 
   it("labels the duration for the reader", () => {
-    expect(planDurationLabel(oneMonth!)).toBe("1 month");
-    expect(planDurationLabel(threeMonths!)).toBe("3 months");
-    expect(planDurationLabel(sixMonths!)).toBe("6 months");
+    expect(planDurationLabel(oneMonth!)).toBe("1 сар");
+    expect(planDurationLabel(threeMonths!)).toBe("3 сар");
+    expect(planDurationLabel(sixMonths!)).toBe("6 сар");
   });
 });
 

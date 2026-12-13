@@ -50,7 +50,10 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
         if ((key === "email" || key === "password") && found[key] === undefined) {
-          found[key] = issue.message;
+          found[key] =
+            key === "email"
+              ? "Зөв имэйл хаяг оруулна уу."
+              : "Нууц үг дор хаяж 6 тэмдэгттэй байна.";
         }
       }
       setFields(found);
@@ -69,14 +72,28 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
     setBusy(false);
 
     if (result.error !== null) {
-      setFormError(result.error.message);
+      const authMessages: Record<string, string> = {
+        email_address_invalid: "Имэйл хаяг буруу байна.",
+        email_not_confirmed: "Имэйл хаягаа баталгаажуулсны дараа нэвтэрнэ үү.",
+        invalid_credentials: "Имэйл эсвэл нууц үг буруу байна.",
+        over_email_send_rate_limit: "Имэйл илгээх хүсэлт хэт олон байна. Түр хүлээгээд оролдоно уу.",
+        signup_disabled: "Шинэ бүртгэл үүсгэх боломжгүй байна.",
+        user_already_exists: "Энэ имэйлээр бүртгэл аль хэдийн үүссэн байна.",
+        weak_password: "Илүү хүчтэй нууц үг сонгоно уу.",
+      };
+      setFormError(
+        authMessages[result.error.code ?? ""] ??
+          (mode === "login"
+            ? "Нэвтэрч чадсангүй. Имэйл, нууц үгээ шалгаад дахин оролдоно уу."
+            : "Бүртгэл үүсгэж чадсангүй. Мэдээллээ шалгаад дахин оролдоно уу."),
+      );
       return;
     }
 
     // A project with email confirmation on returns a user and no session. Redirecting then would
     // bounce straight back to the form, so say what happened instead.
     if (result.data.session === null) {
-      setNotice("Check your inbox to confirm your address, then sign in.");
+      setNotice("Имэйл хаягаа баталгаажуулах холбоосыг шалгаад нэвтэрнэ үү.");
       return;
     }
 
@@ -96,7 +113,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
         id={emailId}
         name="email"
         type="email"
-        label="Email"
+        label="Имэйл"
         autoComplete="email"
         error={fields.email}
       />
@@ -104,7 +121,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
         id={passwordId}
         name="password"
         type="password"
-        label="Password"
+        label="Нууц үг"
         autoComplete={mode === "login" ? "current-password" : "new-password"}
         error={fields.password}
       />
@@ -124,11 +141,11 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string | null }
       <Button type="submit" variant="accent" size="lg" disabled={busy} className="mt-1 w-full">
         {busy
           ? mode === "login"
-            ? "Signing in…"
-            : "Creating account…"
+            ? "Нэвтэрч байна…"
+            : "Бүртгэл үүсгэж байна…"
           : mode === "login"
-            ? "Sign in"
-            : "Create account"}
+            ? "Нэвтрэх"
+            : "Бүртгүүлэх"}
       </Button>
     </form>
   );

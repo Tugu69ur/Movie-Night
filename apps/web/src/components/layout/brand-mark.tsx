@@ -13,7 +13,7 @@ export function BrandMark({ className }: { className?: string }) {
         </svg>
       </span>
       <span className="font-display text-[1.05rem] font-extrabold tracking-tight text-ink">
-        Movie<span className="text-accent">Night</span>
+        8kino
       </span>
     </span>
   );

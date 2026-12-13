@@ -59,9 +59,9 @@ export function Hero({ films }: { films: FilmDetail[] }) {
         <div className="max-w-3xl">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <p className="rounded-pill border border-accent/30 bg-accent/10 px-3 py-1 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase">
-              Featured film
+              Онцлох кино
             </p>
-            <span className="text-xs font-medium text-ink-faint">A story worth your time</span>
+            <span className="text-xs font-medium text-ink-faint">Үзэх үнэ цэнтэй түүх</span>
           </div>
 
           <h1
@@ -74,7 +74,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
           <p className="mt-4 text-sm font-medium tracking-wide text-ink">
             {metaLine([
               film.release_year,
-              formatRuntime(film.runtime_seconds),
+              formatRuntime(film.runtime_seconds, "mn"),
               film.director === null ? null : film.director,
             ])}
           </p>
@@ -103,14 +103,14 @@ export function Hero({ films }: { films: FilmDetail[] }) {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link href={routes.film(film.slug)} className={buttonClasses("accent", "lg")}>
               <PlayGlyph className="h-3.5 w-3.5" />
-              Watch now
+              Одоо үзэх
             </Link>
             <Link href={routes.categories()} className={buttonClasses("surface", "lg")}>
-              Explore films
+              Кино үзэх
             </Link>
 
             {films.length > 1 ? (
-              <div role="group" aria-label="Featured films" className="ml-1 flex gap-2 sm:ml-3">
+              <div role="group" aria-label="Онцлох кинонууд" className="ml-1 flex gap-2 sm:ml-3">
                 {films.map((candidate, index) => (
                   <button
                     key={candidate.id}

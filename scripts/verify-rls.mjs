@@ -247,11 +247,11 @@ async function main() {
 
   const searchHit = await db.query(`
     select title from public.films
-     where search_vector @@ websearch_to_tsquery('english', 'projectionist')
+     where search_vector @@ websearch_to_tsquery('simple', 'кадр')
   `);
   record(
     "generated search_vector is populated and queryable",
-    searchHit.rows.length === 1 && searchHit.rows[0].title === "Thirteen Frames",
+    searchHit.rows.length === 1 && searchHit.rows[0].title === "Арван гурван кадр",
     `matched: ${searchHit.rows.map((r) => r.title).join(", ") || "nothing"}`,
   );
 
@@ -259,12 +259,12 @@ async function main() {
   console.log(`\n${bold}Hardening — rate limits, search RPC, service_role grants${reset}\n`);
 
   const searchIds = await as(db, "anon", null, () =>
-    db.query("select public.search_film_ids('projection:*') as ids"),
+    db.query("select public.search_film_ids('кадр:*') as ids"),
   );
   record(
     "search_film_ids returns ranked matches to anon",
     Array.isArray(searchIds.rows[0].ids) && searchIds.rows[0].ids.length >= 1,
-    `${searchIds.rows[0].ids?.length ?? 0} id(s) for 'projection:*'`,
+    `${searchIds.rows[0].ids?.length ?? 0} id(s) for 'кадр:*'`,
   );
 
   // The draft films are the ones RLS has to keep out of a search. `search_film_ids` is

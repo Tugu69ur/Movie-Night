@@ -27,7 +27,7 @@ export function OfflineBanner() {
       <span aria-hidden="true" className="mr-2 text-danger">
         ●
       </span>
-      You are offline. Films already on screen stay put; anything new will wait for a connection.
+      Та интернэтгүй байна. Дэлгэц дээрх кино хэвээр үлдэнэ, шинэ мэдээлэл холболт сэргэхэд ачаална.
     </div>
   );
 }

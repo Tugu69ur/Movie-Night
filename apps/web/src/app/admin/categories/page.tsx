@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CategoryManager } from "@/components/admin/category-manager";
 import { requireAdmin } from "@/lib/admin";
 
-export const metadata: Metadata = { title: "Categories" };
+export const metadata: Metadata = { title: "Ангилал" };
 
 export default async function AdminCategoriesPage() {
   const { api } = await requireAdmin();
@@ -10,7 +10,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-title font-bold">Categories</h1>
+      <h1 className="font-display text-title font-bold">Ангилал</h1>
       <CategoryManager categories={categories} />
     </div>
   );

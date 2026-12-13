@@ -11,13 +11,13 @@ export default function AuthError({ error, reset }: { error: Error; reset: () =>
   return (
     <div className="flex flex-col gap-4 text-center">
       <h1 className="font-display text-title font-semibold text-balance">
-        Sign-in is unavailable.
+        Нэвтрэх боломжгүй байна.
       </h1>
       <p className="text-sm leading-relaxed text-ink-muted">
-        The account service did not answer. Browsing and watching still work without an account.
+        Бүртгэлийн үйлчилгээ хариу өгөхгүй байна. Бүртгэлгүйгээр кино үзэх боломжтой.
       </p>
       <Button variant="accent" onClick={reset}>
-        Try again
+        Дахин оролдох
       </Button>
     </div>
   );

@@ -13,6 +13,27 @@ export type ApiErrorCode =
   | "invalid_response"
   | "query_failed";
 
+export type ErrorLocale = "en" | "mn";
+
+const ERROR_MESSAGES: Record<ErrorLocale, Partial<Record<ApiErrorCode, string>>> = {
+  en: {
+    not_found: "That is no longer there. It may have been removed while this page was open.",
+    forbidden: "You do not have permission to do that.",
+    conflict: "Something with those details already exists.",
+    rate_limited: "Too many requests in a short time. Wait a moment and try again.",
+    invalid_request: "Those details were rejected. Check the form and try again.",
+    invalid_response: "The server sent something unexpected. This is a bug, not something you did.",
+  },
+  mn: {
+    not_found: "Энэ мэдээлэл олдсонгүй. Хуудас нээлттэй байх үед устсан байж магадгүй.",
+    forbidden: "Танд энэ үйлдлийг хийх эрх байхгүй.",
+    conflict: "Ийм мэдээлэлтэй бүртгэл аль хэдийн байна.",
+    rate_limited: "Хэт олон хүсэлт илгээлээ. Түр хүлээгээд дахин оролдоно уу.",
+    invalid_request: "Оруулсан мэдээллийг хүлээн авсангүй. Шалгаж дахин оролдоно уу.",
+    invalid_response: "Серверээс хүлээгдээгүй хариу ирлээ. Энэ нь таны буруу биш.",
+  },
+};
+
 /**
  * The one error type this package throws.
  *
@@ -90,27 +111,17 @@ export function isOfflineError(error: unknown): boolean {
  * in a log, meaningless in a toast — so the code is what picks the sentence, and the original
  * error stays on `cause` for whoever is reading the console.
  */
-export function describeError(error: unknown, fallback = "That did not work."): string {
+export function describeError(
+  error: unknown,
+  fallback = "That did not work.",
+  locale: ErrorLocale = "en",
+): string {
   if (isOfflineError(error)) {
-    return "You appear to be offline. This will work again once you have a connection.";
+    return locale === "mn"
+      ? "Интернэт холболтгүй байна. Холболт сэргэсний дараа дахин оролдоно уу."
+      : "You appear to be offline. This will work again once you have a connection.";
   }
 
   if (!isApiError(error)) return fallback;
-
-  switch (error.code) {
-    case "not_found":
-      return "That is no longer there. It may have been removed while this page was open.";
-    case "forbidden":
-      return "You do not have permission to do that.";
-    case "conflict":
-      return "Something with those details already exists.";
-    case "rate_limited":
-      return "Too many requests in a short time. Wait a moment and try again.";
-    case "invalid_request":
-      return "Those details were rejected. Check the form and try again.";
-    case "invalid_response":
-      return "The server sent something unexpected. This is a bug, not something you did.";
-    case "query_failed":
-      return fallback;
-  }
+  return ERROR_MESSAGES[locale][error.code] ?? fallback;
 }

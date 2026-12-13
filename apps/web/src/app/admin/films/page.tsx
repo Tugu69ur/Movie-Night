@@ -17,7 +17,7 @@ import {
   type RawSearchParams,
 } from "@/lib/search-params";
 
-export const metadata: Metadata = { title: "Films" };
+export const metadata: Metadata = { title: "Кино" };
 
 const PAGE_SIZE = 20;
 
@@ -60,15 +60,14 @@ export default async function AdminFilmsPage({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-title font-bold">Films</h1>
+          <h1 className="font-display text-title font-bold">Кино</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {formatCount(page.total)}
-            {page.total === 1 ? " film" : " films"}
-            {query.q === "" ? "" : ` matching “${query.q}”`}
+            {formatCount(page.total, "mn")} кино
+            {query.q === "" ? "" : ` · “${query.q}” хайлтаар`}
           </p>
         </div>
         <Link href={routes.adminFilmNew()} className={buttonClasses("accent", "md")}>
-          New film
+          Шинэ кино
         </Link>
       </header>
 
@@ -84,8 +83,8 @@ export default async function AdminFilmsPage({
 
       {page.items.length === 0 ? (
         <EmptyState
-          title="Nothing here"
-          description="No film matches these filters. Try clearing the search or the status."
+          title="Кино олдсонгүй"
+          description="Эдгээр шүүлтэд тохирох кино алга. Хайлт эсвэл төлөвийн шүүлтүүрийг арилгаад үзнэ үү."
         />
       ) : (
         <>

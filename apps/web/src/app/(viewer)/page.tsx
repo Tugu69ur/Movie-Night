@@ -24,9 +24,8 @@ import { getSeriesEpisodeCounts } from "@/lib/series-presentation";
  * known at the first flush and goes where it belongs.
  */
 export const metadata: Metadata = {
-  title: "Movie Night",
-  description:
-    "Short films worth an evening: browse by category, pick something, and watch it. Free, no account needed.",
+  title: "8kino",
+  description: "Үзэх киногоо ангиллаар сонгон, бүртгэлгүйгээр шууд үзээрэй.",
 };
 
 /** Films per rail. One screen-and-a-bit at desktop widths, so the overflow is visible. */
@@ -109,8 +108,8 @@ async function CategoryRails() {
   if (published.total === 0) {
     return (
       <EmptyState
-        title="Nothing published yet"
-        description="The catalogue is empty. Once films are published they show up here, newest first."
+        title="Одоогоор кино нэмэгдээгүй байна"
+        description="Кино нийтлэгдмэгц энд хамгийн сүүлд нэмэгдсэнээс нь эхлэн харагдана."
       />
     );
   }
@@ -160,7 +159,7 @@ async function CategoryRail({
   return (
     <section>
       <SectionHeading title={name} href={routes.category(slug)} />
-      <FilmRail label={`${name} films`}>
+      <FilmRail label={`${name} кинонууд`}>
         {items.map((film, index) => (
           <li key={film.id} className={RAIL_ITEM}>
             <FilmCard

@@ -49,7 +49,7 @@ export function PlanCard({
         <h2 className="font-display text-section font-semibold text-ink">{months}</h2>
         {featured ? (
           <span className="rounded-pill bg-accent px-2.5 py-1 text-[0.625rem] font-bold tracking-widest text-accent-ink uppercase">
-            Best value
+            Хамгийн хэмнэлттэй
           </span>
         ) : null}
       </div>
@@ -58,7 +58,7 @@ export function PlanCard({
         <span className="font-display text-title font-bold text-ink">
           {formatMoney(plan.priceMnt)}
         </span>
-        <span className="text-sm text-ink-muted">total</span>
+        <span className="text-sm text-ink-muted">нийт</span>
       </p>
 
       {/*
@@ -67,15 +67,15 @@ export function PlanCard({
         is per month while the price is per window, and mixing the two units is how a discount gets
         misread.
       */}
-      <p className="mt-1.5 text-sm text-ink-muted">{formatMoney(perMonthMnt(plan))} / month</p>
+      <p className="mt-1.5 text-sm text-ink-muted">{formatMoney(perMonthMnt(plan))} / сар</p>
 
       <p className="mt-4 min-h-5 text-xs font-semibold tracking-wide uppercase">
         {saves > 0 ? (
-          <span className="text-ink-faint">Save {saves}% vs. monthly</span>
+          <span className="text-ink-faint">Сарын төлбөрөөс {saves}% хэмнэнэ</span>
         ) : (
           // The baseline plan has no saving, so it carries the base rate here instead of a gap —
           // three cards with one blank column reads as a rendering fault rather than a design.
-          <span className="text-ink-faint">Standard rate</span>
+          <span className="text-ink-faint">Үндсэн үнэ</span>
         )}
       </p>
 

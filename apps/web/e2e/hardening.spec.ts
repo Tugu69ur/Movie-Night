@@ -15,8 +15,8 @@ const VIEWER = { email: "viewer@movienight.test", password: "movienight-dev" };
 
 async function signIn(page: Parameters<Parameters<typeof test>[1]>[0]["page"]) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(VIEWER.email);
-  await page.getByLabel("Password").fill(VIEWER.password);
+  await page.getByLabel("Имэйл").fill(VIEWER.email);
+  await page.getByLabel("Нууц үг").fill(VIEWER.password);
 
   // Wait for hydration: clicking a form React has not claimed yet performs a native submit that
   // never reaches the sign-in handler, and it reads as a credentials failure.
@@ -26,7 +26,7 @@ async function signIn(page: Parameters<Parameters<typeof test>[1]>[0]["page"]) {
     return form !== null && Object.keys(form).some((key) => key.startsWith("__react"));
   });
 
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL("/");
 }
 
@@ -36,7 +36,7 @@ test("losing the connection says so once, at the top, and takes it back", async 
 }) => {
   await page.goto("/");
 
-  const banner = page.getByText(/you are offline/i);
+  const banner = page.getByText(/интернэтгүй байна/i);
   await expect(banner).toBeHidden();
 
   await context.setOffline(true);
@@ -57,7 +57,7 @@ test("a favourite that cannot reach the server tells the viewer instead of sprin
   // same film as the same viewer, and both suites share one fixture database, so the starting
   // state of the star is whatever that spec last left behind. What is under test here is the
   // failure, which is identical in both directions.
-  const toggle = page.getByRole("button", { name: /favourites/i });
+  const toggle = page.getByRole("button", { name: /хадгалах/ });
   await expect(toggle).toBeVisible();
 
   await context.setOffline(true);
@@ -65,7 +65,7 @@ test("a favourite that cannot reach the server tells the viewer instead of sprin
 
   // The failure mode this guards: the optimistic star flips, rolls back, and nothing explains
   // why — which is indistinguishable from a broken button.
-  await expect(page.getByRole("status").getByText(/offline/i)).toBeVisible();
+  await expect(page.getByRole("status").getByText(/интернэт холболтгүй байна/i)).toBeVisible();
 
   await context.setOffline(false);
 });
@@ -74,13 +74,13 @@ test("search still works, now that it goes through a rate-limited RPC", async ({
   // The whole search path changed in Phase 7 — `textSearch` on a SELECT became a POSTed
   // `search_film_ids` RPC, because a GET runs read-only and a read-only transaction cannot
   // write a counter. Ranking, prefix matching and paging all had to survive that.
-  await page.goto("/search?q=tra");
-  await expect(page.getByRole("link", { name: /The Last Tram/ })).toBeVisible();
+  await page.goto("/search?q=трам");
+  await expect(page.getByRole("link", { name: /Сүүлчийн трамвай/ })).toBeVisible();
 
   await page.goto("/search?q=zzzznothinghere");
-  await expect(page.getByText("No films match that")).toBeVisible();
+  await expect(page.getByText("Тохирох кино олдсонгүй")).toBeVisible();
 
   // A query with nothing searchable in it is a bad link, not an error: the page asks again.
   await page.goto("/search?q=%21%21%21");
-  await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Хайлт" })).toBeVisible();
 });

@@ -54,17 +54,18 @@ export function VideoUploadField({
   const [existingAssetId, setExistingAssetId] = useState("");
 
   const attach = async (file: File) => {
+    if (file.size > MAX_VIDEO_BYTES) {
+      setError(
+        `Файлын хэмжээ ${formatBytes(file.size)} байна. Дээд хэмжээ ${formatBytes(MAX_VIDEO_BYTES)}.`,
+      );
+      return;
+    }
+
     setError(undefined);
     setBusy(true);
     setProgress(null);
 
     try {
-      if (file.size > MAX_VIDEO_BYTES) {
-        throw new Error(
-          `That file is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_VIDEO_BYTES)}.`,
-        );
-      }
-
       const upload = await requestDirectUpload(slug);
 
       const send =
@@ -99,7 +100,7 @@ export function VideoUploadField({
         provider,
       });
     } catch (cause) {
-      setError(describeError(cause, "The upload failed."));
+      setError(describeError(cause, "Видео байршуулж чадсангүй.", "mn"));
       onChange({ assetId: null, playbackId: null, status: "errored" });
     } finally {
       setBusy(false);
@@ -116,7 +117,7 @@ export function VideoUploadField({
   const attachExisting = async () => {
     const assetId = existingAssetId.trim();
     if (assetId === "") {
-      setError("Paste the Bunny video ID first.");
+      setError("Эхлээд Bunny видеоны ID-г оруулна уу.");
       return;
     }
 
@@ -132,7 +133,7 @@ export function VideoUploadField({
       });
       setExistingAssetId("");
     } catch (cause) {
-      setError(describeError(cause, "That Bunny video could not be found."));
+      setError(describeError(cause, "Bunny-ээс видео олдсонгүй.", "mn"));
     } finally {
       setBusy(false);
     }
@@ -145,18 +146,18 @@ export function VideoUploadField({
       if (asset.status !== "processing") return asset;
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }
-    throw new Error("The provider is still processing this video. Save as draft and check back.");
+    throw new Error("Видео боловсруулагдаж байна. Ноорог болгон хадгалаад дараа шалгана уу.");
   };
 
   return (
     <Field
       id={id}
-      label="Video"
+      label="Видео"
       error={error}
       hint={
         provider === "stub"
-          ? "This deployment has VIDEO_PROVIDER=stub, so uploads are not stored. Set VIDEO_PROVIDER=bunny with a Bunny library to attach real video."
-          : "The file uploads straight to the video provider; it never passes through this server. MP4, MOV or WebM, up to 2 GB."
+          ? "Одоогийн тохиргоонд бодит видео хадгалахгүй байна. Bunny Stream ашиглахын тулд серверийн орчны тохиргоог хийнэ үү."
+          : "Видео үйлчилгээ рүү шууд байршуулна. Энэ серверээр дамжихгүй. MP4, MOV эсвэл WebM, 2 GB хүртэл."
       }
     >
       <div className="space-y-2">
@@ -180,7 +181,7 @@ export function VideoUploadField({
             disabled={busy}
             onClick={() => inputRef.current?.click()}
           >
-            {value.assetId === null ? "Attach video" : "Replace video"}
+            {value.assetId === null ? "Видео холбох" : "Видео солих"}
           </Button>
 
           <VideoStatusLabel busy={busy} polling={polling} progress={progress} value={value} />
@@ -189,11 +190,11 @@ export function VideoUploadField({
         {provider === "bunny" ? (
           <div className="flex flex-wrap items-end gap-3 rounded-card bg-surface p-3">
             <label className="min-w-64 flex-1 text-sm text-ink-muted">
-              <span className="mb-1 block font-medium text-ink">Existing Bunny video ID</span>
+              <span className="mb-1 block font-medium text-ink">Bunny видеоны ID</span>
               <input
                 value={existingAssetId}
                 disabled={busy}
-                placeholder="Paste the Video ID from Bunny Stream"
+                placeholder="Bunny Stream-ийн видео ID-г оруулна уу"
                 className="w-full rounded-card border border-border bg-ground px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
                 onChange={(event) => {
                   setExistingAssetId(event.target.value);
@@ -209,7 +210,7 @@ export function VideoUploadField({
                 void attachExisting();
               }}
             >
-              Use existing video
+              Байгаа видеог ашиглах
             </Button>
           </div>
         ) : null}
@@ -235,15 +236,15 @@ function VideoStatusLabel({
 }) {
   if (busy && progress !== null) {
     return (
-      <span className="text-sm text-ink-muted">Uploading… {String(Math.round(progress))}%</span>
+      <span className="text-sm text-ink-muted">Байршуулж байна… {String(Math.round(progress))}%</span>
     );
   }
-  if (busy) return <span className="text-sm text-ink-muted">Uploading…</span>;
-  if (polling) return <span className="text-sm text-ink-muted">Transcoding…</span>;
-  if (value.assetId === null) return <span className="text-sm text-ink-faint">No video</span>;
-  if (value.status === "ready") return <span className="text-sm text-ink-muted">Ready</span>;
-  if (value.status === "errored") return <span className="text-sm text-danger">Failed</span>;
-  return <span className="text-sm text-ink-muted">Processing</span>;
+  if (busy) return <span className="text-sm text-ink-muted">Байршуулж байна…</span>;
+  if (polling) return <span className="text-sm text-ink-muted">Хөрвүүлж байна…</span>;
+  if (value.assetId === null) return <span className="text-sm text-ink-faint">Видео холбоогүй</span>;
+  if (value.status === "ready") return <span className="text-sm text-ink-muted">Бэлэн</span>;
+  if (value.status === "errored") return <span className="text-sm text-danger">Алдаа гарлаа</span>;
+  return <span className="text-sm text-ink-muted">Боловсруулж байна</span>;
 }
 
 /** A byte count a person can judge, since the alternative is "2147483648". */

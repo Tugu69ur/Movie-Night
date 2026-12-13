@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDate, formatRuntime, formatTimecode, metaLine } from "./index";
+import {
+  formatCount,
+  formatDate,
+  formatRuntime,
+  formatTimecode,
+  metaLine,
+  viewerLabel,
+} from "./index";
 
 describe("formatRuntime", () => {
   it("renders short films in whole minutes", () => {
@@ -15,6 +22,11 @@ describe("formatRuntime", () => {
   it("treats a missing or zero runtime as nothing to say", () => {
     expect(formatRuntime(null)).toBeNull();
     expect(formatRuntime(0)).toBeNull();
+  });
+
+  it("uses Mongolian runtime units when requested", () => {
+    expect(formatRuntime(840, "mn")).toBe("14 мин");
+    expect(formatRuntime(4320, "mn")).toBe("1 цаг 12 мин");
   });
 });
 
@@ -42,6 +54,10 @@ describe("formatCount", () => {
   it("groups thousands", () => {
     expect(formatCount(1842)).toBe("1,842");
   });
+
+  it("formats counts using the Mongolian locale when requested", () => {
+    expect(formatCount(1842, "mn")).toBe(new Intl.NumberFormat("mn-MN").format(1842));
+  });
 });
 
 describe("formatDate", () => {
@@ -55,5 +71,24 @@ describe("formatDate", () => {
 
   it("shows a dash rather than 'Invalid Date' for a value that is not one", () => {
     expect(formatDate("not a date")).toBe("—");
+  });
+
+  it("formats dates in Mongolian when requested", () => {
+    expect(formatDate("2026-08-25T13:52:00Z", "mn")).toBe(
+      new Intl.DateTimeFormat("mn-MN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date("2026-08-25T13:52:00Z")),
+    );
+  });
+});
+
+describe("viewerLabel", () => {
+  it("localizes the generic account label without changing email names", () => {
+    expect(viewerLabel(null, "mn")).toBe("Аккаунт");
+    expect(viewerLabel("viewer@example.com", "mn")).toBe("viewer");
+    expect(viewerLabel(null)).toBe("Account");
   });
 });

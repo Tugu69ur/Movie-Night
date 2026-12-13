@@ -19,11 +19,11 @@ export function TopWatched({
 }) {
   return (
     <section>
-      <SectionHeading title="Most watched" />
-      <FilmRail label="Most watched">
+      <SectionHeading title="Их үзсэн кинонууд" />
+      <FilmRail label="Их үзсэн кинонууд">
         {films.map((film, index) => (
           <li key={film.id} className="flex w-[16.5rem] shrink-0 items-end sm:w-[18.5rem]">
-            <span className="sr-only">Number {index + 1}</span>
+            <span className="sr-only">{index + 1}-р байр</span>
             <span aria-hidden="true" className="rank-index">
               {index + 1}
             </span>

@@ -56,7 +56,7 @@ export function ReorderableList({
 
   if (order.length === 0) {
     return (
-      <p className="rounded-card bg-surface px-5 py-8 text-sm text-ink-faint">Nothing here yet.</p>
+      <p className="rounded-card bg-surface px-5 py-8 text-sm text-ink-faint">Одоогоор жагсаалт хоосон байна.</p>
     );
   }
 
@@ -147,13 +147,11 @@ function MoveButton({
     <button
       type="button"
       disabled={disabled}
+      aria-label={`${label} ${direction === "up" ? "дээш зөөх" : "доош зөөх"}`}
       onClick={onClick}
       className="inline-flex size-7 items-center justify-center rounded-pill text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
     >
       <span aria-hidden="true">{direction === "up" ? "↑" : "↓"}</span>
-      <span className="sr-only">
-        Move {label} {direction}
-      </span>
     </button>
   );
 }

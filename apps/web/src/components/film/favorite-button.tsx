@@ -31,21 +31,21 @@ export function FavoriteButton({ filmId, title }: { filmId: string; title: strin
     <button
       type="button"
       aria-pressed={saved}
-      aria-label={saved ? `Remove ${title} from favourites` : `Add ${title} to favourites`}
+      aria-label={saved ? `${title} хадгалснаас хасах` : `${title} хадгалах`}
       disabled={toggle.isPending || favorited.isPending}
       onClick={() => {
         // The optimistic flip in the hook is undone by its own rollback; what a viewer needs on
         // top of that is to be told, because a star that quietly springs back reads as a bug.
         toggle.mutate(filmId, {
           onError: (cause) => {
-            toast.error(describeError(cause, `${title} could not be saved.`));
+            toast.error(describeError(cause, `${title} хадгалж чадсангүй.`, "mn"));
           },
         });
       }}
       className={buttonClasses(saved ? "accent" : "surface", "sm", "gap-2")}
     >
       <span aria-hidden="true">{saved ? "★" : "☆"}</span>
-      {saved ? "Saved" : "Save"}
+      {saved ? "Хадгалсан" : "Хадгалах"}
     </button>
   );
 }

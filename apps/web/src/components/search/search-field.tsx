@@ -21,7 +21,7 @@ export function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
       className="relative flex w-full min-w-0 items-center lg:max-w-xl"
     >
       <label htmlFor={id} className="sr-only">
-        Search films
+        Кино хайх
       </label>
       <SearchGlyph className="pointer-events-none absolute left-3 h-4 w-4 text-ink-faint" />
       <input
@@ -29,7 +29,7 @@ export function SearchField({ defaultValue = "" }: { defaultValue?: string }) {
         type="search"
         name="q"
         defaultValue={defaultValue}
-        placeholder="Search films"
+        placeholder="Кино хайх"
         autoComplete="off"
         className="h-11 w-full min-w-0 rounded-pill border border-white/[0.09] bg-surface/85 pr-4 pl-10 text-sm text-ink transition-colors outline-none placeholder:text-ink-faint hover:border-white/20 hover:bg-surface-raised focus:border-accent/60 focus:bg-surface-raised"
       />

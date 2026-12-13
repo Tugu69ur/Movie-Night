@@ -37,19 +37,19 @@ describe("Pagination", () => {
 
   it("marks the current page for assistive technology", () => {
     render(<Pagination meta={meta({ page: 3 })} hrefFor={hrefFor} />);
-    expect(screen.getByRole("link", { name: "Page 3" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "3-р хуудас" })).toHaveAttribute("aria-current", "page");
   });
 
   it("does not put an unusable step in the tab order", () => {
     render(<Pagination meta={meta({ page: 1 })} hrefFor={hrefFor} />);
-    expect(screen.queryByRole("link", { name: "Previous page" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Next page" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Өмнөх хуудас" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Дараагийн хуудас" })).toBeInTheDocument();
   });
 
   it("stops offering a next page at the end of the list", () => {
     render(<Pagination meta={meta({ page: 5, hasMore: false })} hrefFor={hrefFor} />);
-    expect(screen.queryByRole("link", { name: "Next page" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Previous page" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: "Дараагийн хуудас" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Өмнөх хуудас" })).toHaveAttribute(
       "href",
       "/category/drama?page=4",
     );

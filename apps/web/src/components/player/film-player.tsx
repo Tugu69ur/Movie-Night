@@ -249,11 +249,11 @@ export function FilmPlayer({
         playsInline
         preload="metadata"
         poster={posterUrl ?? undefined}
-        aria-label={`${title} — video player`}
+        aria-label={`${title} — видео тоглуулагч`}
         onPlay={() => setStarted(true)}
         className="h-full w-full"
       >
-        Your browser cannot play HTML video.
+        Таны хөтөч энэ видеог тоглуулж чадахгүй байна.
       </video>
 
       {/* The pre-roll affordance. Removed from the tree once playback starts so it can never
@@ -281,7 +281,7 @@ export function FilmPlayer({
             "hover:bg-ground/20",
           )}
         >
-          <span className="sr-only">Play {title}</span>
+          <span className="sr-only">{title} киног тоглуулах</span>
           <span className="flex h-20 w-20 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_12px_40px_rgb(240_180_41_/_0.5)] transition-transform duration-300 group-hover:scale-105">
             <PlayGlyph className="h-6 w-6 translate-x-0.5" />
           </span>
@@ -293,9 +293,9 @@ export function FilmPlayer({
           role="alert"
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ground/90 px-6 text-center"
         >
-          <p className="font-display text-section font-semibold">This film would not load.</p>
+          <p className="font-display text-section font-semibold">Кино ачаалж чадсангүй.</p>
           <p className="text-sm text-ink-muted">
-            The stream could not be reached. Try again in a moment.
+            Видео эх үүсвэрт холбогдож чадсангүй. Түр хүлээгээд дахин оролдоно уу.
           </p>
         </div>
       ) : null}

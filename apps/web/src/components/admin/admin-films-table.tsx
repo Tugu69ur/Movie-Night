@@ -25,28 +25,28 @@ export function AdminFilmsTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
         <caption className="sr-only">
-          Films, with poster, title, categories, status, view count and last update
+          Постер, нэр, ангилал, төлөв, үзэлтийн тоо болон шинэчлэгдсэн огноотой киноны жагсаалт
         </caption>
         <thead>
           <tr className="border-b border-border text-xs tracking-wide text-ink-faint uppercase">
             <th scope="col" className="w-14 py-3 pr-3 font-semibold">
-              <span className="sr-only">Poster</span>
+              <span className="sr-only">Постер</span>
             </th>
             <SortableHeader
-              label="Title"
+              label="Нэр"
               sort="title_asc"
               query={query}
               className="min-w-[14rem]"
             />
             <th scope="col" className="px-3 py-3 font-semibold">
-              Categories
+              Ангилал
             </th>
             <th scope="col" className="px-3 py-3 font-semibold">
-              Status
+              Төлөв
             </th>
-            <SortableHeader label="Views" sort="most_viewed" query={query} className="text-right" />
+            <SortableHeader label="Үзэлт" sort="most_viewed" query={query} className="text-right" />
             <th scope="col" className="px-3 py-3 text-right font-semibold">
-              Updated
+              Шинэчилсэн
             </th>
           </tr>
         </thead>
@@ -81,10 +81,10 @@ export function AdminFilmsTable({
                 <StatusPill status={film.status} />
               </td>
               <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
-                {formatCount(film.view_count)}
+                {formatCount(film.view_count, "mn")}
               </td>
               <td className="px-3 py-3 text-right whitespace-nowrap text-ink-muted">
-                {formatDate(film.updated_at)}
+                {formatDate(film.updated_at, "mn")}
               </td>
             </tr>
           ))}
