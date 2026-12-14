@@ -27,8 +27,9 @@
   --color-border: #2c2c3a;
   --color-danger: #f87171;
 
-  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: Georgia, "Times New Roman", serif;
 
   /* Editorial scale: display sizes are tight, body copy is generous. */
   --text-hero: clamp(2.75rem, 8vw, 4.5rem);

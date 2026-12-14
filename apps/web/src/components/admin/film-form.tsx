@@ -173,128 +173,134 @@ export function FilmForm({
   };
 
   return (
-    <form className="space-y-10" onSubmit={save(editing ? film.status : "draft")}>
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-        <Field
-          id={titleId}
-          label="Нэр"
-          required
-          error={localizeValidationMessage(errors.title?.message)}
-        >
-          <TextInput
-            id={titleId}
-            aria-invalid={errors.title !== undefined}
-            aria-describedby={describedBy(titleId, errors.title?.message)}
-            {...register("title")}
-          />
-        </Field>
+    <form className="space-y-7" onSubmit={save(editing ? film.status : "draft")}>
+      <div className="space-y-7">
+        <section className="rounded-2xl border border-white/[0.07] bg-surface/45 p-5 sm:p-7">
+          <header className="mb-6">
+            <h2 className="font-display text-section font-semibold text-ink">Үндсэн мэдээлэл</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Үзэгч киноны хуудсанд харах гол мэдээллээ оруулна.
+            </p>
+          </header>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            <Field
+              id={titleId}
+              label="Нэр"
+              required
+              error={localizeValidationMessage(errors.title?.message)}
+            >
+              <TextInput
+                id={titleId}
+                aria-invalid={errors.title !== undefined}
+                aria-describedby={describedBy(titleId, errors.title?.message)}
+                {...register("title")}
+              />
+            </Field>
 
-        <Field
-          id={slugId}
-          label="URL хаяг"
-          required
-          error={slugError}
-          hint={slug === "" ? "Нэрнээс автоматаар үүснэ." : `/film/${slug}`}
-        >
-          <TextInput
-            id={slugId}
-            aria-invalid={errors.slug !== undefined || slugTaken}
-            // Must be `slugError`, not `errors.slug?.message`. The two are different states: a
-            // validation failure sets `errors.slug`, while a duplicate slug only sets `slugTaken`,
-            // which `Field` renders from its own `error` prop. Pointing `aria-describedby` at the
-            // narrower one made the input `aria-invalid` with a description pointing at the hint —
-            // and `Field` omits the hint while an error is showing, so the id referenced an element
-            // that was not in the DOM. Screen readers announce nothing.
-            aria-describedby={describedBy(slugId, slugError, slug)}
-            {...register("slug", {
-              onChange: () => {
-                setSlugTouched(true);
-              },
-            })}
-          />
-        </Field>
+            <Field
+              id={slugId}
+              label="URL хаяг"
+              required
+              error={slugError}
+              hint={slug === "" ? "Нэрнээс автоматаар үүснэ." : `/film/${slug}`}
+            >
+              <TextInput
+                id={slugId}
+                aria-invalid={errors.slug !== undefined || slugTaken}
+                // Must be `slugError`, not `errors.slug?.message`. The two are different states: a
+                // validation failure sets `errors.slug`, while a duplicate slug only sets `slugTaken`,
+                // which `Field` renders from its own `error` prop. Pointing `aria-describedby` at the
+                // narrower one made the input `aria-invalid` with a description pointing at the hint —
+                // and `Field` omits the hint while an error is showing, so the id referenced an element
+                // that was not in the DOM. Screen readers announce nothing.
+                aria-describedby={describedBy(slugId, slugError, slug)}
+                {...register("slug", {
+                  onChange: () => {
+                    setSlugTouched(true);
+                  },
+                })}
+              />
+            </Field>
 
-        <Field
-          id={synopsisId}
-          label="Товч агуулга"
-          error={localizeValidationMessage(errors.synopsis?.message)}
-          className="lg:col-span-2"
-        >
-          <TextArea
-            id={synopsisId}
-            rows={4}
-            aria-invalid={errors.synopsis !== undefined}
-            {...register("synopsis", { setValueAs: emptyToNull })}
-          />
-        </Field>
+            <Field
+              id={synopsisId}
+              label="Товч агуулга"
+              error={localizeValidationMessage(errors.synopsis?.message)}
+              className="lg:col-span-2"
+            >
+              <TextArea
+                id={synopsisId}
+                rows={4}
+                aria-invalid={errors.synopsis !== undefined}
+                {...register("synopsis", { setValueAs: emptyToNull })}
+              />
+            </Field>
 
-        <Field
-          id={directorId}
-          label="Найруулагч"
-          error={localizeValidationMessage(errors.director?.message)}
-        >
-          <TextInput id={directorId} {...register("director", { setValueAs: emptyToNull })} />
-        </Field>
+            <Field
+              id={directorId}
+              label="Найруулагч"
+              error={localizeValidationMessage(errors.director?.message)}
+            >
+              <TextInput id={directorId} {...register("director", { setValueAs: emptyToNull })} />
+            </Field>
 
-        <Field
-          id={castId}
-          label="Дүрүүдэд тоглосон"
-          hint="Нэрсийг таслалаар тусгаарлана."
-        >
-          <TextInput
-            id={castId}
-            value={castText}
-            aria-describedby={describedBy(castId, undefined, true)}
-            onChange={(event) => {
-              setCastText(event.target.value);
-            }}
-          />
-        </Field>
+            <Field id={castId} label="Дүрүүдэд тоглосон" hint="Нэрсийг таслалаар тусгаарлана.">
+              <TextInput
+                id={castId}
+                value={castText}
+                aria-describedby={describedBy(castId, undefined, true)}
+                onChange={(event) => {
+                  setCastText(event.target.value);
+                }}
+              />
+            </Field>
 
-        <Field
-          id={runtimeId}
-          label="Үргэлжлэх хугацаа (минут)"
-          error={localizeValidationMessage(errors.runtime_seconds?.message)}
-        >
-          <TextInput
-            id={runtimeId}
-            type="number"
-            min={1}
-            inputMode="numeric"
-            defaultValue={secondsToMinutes(film?.runtime_seconds ?? null)}
-            {...register("runtime_seconds", { setValueAs: minutesToSeconds })}
-          />
-        </Field>
+            <Field
+              id={runtimeId}
+              label="Үргэлжлэх хугацаа (минут)"
+              error={localizeValidationMessage(errors.runtime_seconds?.message)}
+            >
+              <TextInput
+                id={runtimeId}
+                type="number"
+                min={1}
+                inputMode="numeric"
+                defaultValue={secondsToMinutes(film?.runtime_seconds ?? null)}
+                {...register("runtime_seconds", { setValueAs: minutesToSeconds })}
+              />
+            </Field>
 
-        <Field
-          id={yearId}
-          label="Гарсан он"
-          error={localizeValidationMessage(errors.release_year?.message)}
-        >
-          <TextInput
-            id={yearId}
-            type="number"
-            min={1888}
-            max={2100}
-            inputMode="numeric"
-            {...register("release_year", { setValueAs: emptyToNullNumber })}
-          />
-        </Field>
+            <Field
+              id={yearId}
+              label="Гарсан он"
+              error={localizeValidationMessage(errors.release_year?.message)}
+            >
+              <TextInput
+                id={yearId}
+                type="number"
+                min={1888}
+                max={2100}
+                inputMode="numeric"
+                {...register("release_year", { setValueAs: emptyToNullNumber })}
+              />
+            </Field>
 
-        <Field
-          id={languageId}
-          label="Киноны хэл"
-          error={localizeValidationMessage(errors.language?.message)}
-          hint="Киноны ярианы хэл."
-        >
-          <TextInput id={languageId} {...register("language", { setValueAs: emptyToNull })} />
-        </Field>
+            <Field
+              id={languageId}
+              label="Киноны хэл"
+              error={localizeValidationMessage(errors.language?.message)}
+              hint="Киноны ярианы хэл."
+            >
+              <TextInput id={languageId} {...register("language", { setValueAs: emptyToNull })} />
+            </Field>
+          </div>
+        </section>
 
-        <div className="rounded-card border border-border bg-surface p-5 lg:col-span-2">
-          <p className="font-display text-base font-semibold text-ink">Богино драмын анги</p>
+        <section className="rounded-2xl border border-white/[0.07] bg-surface/45 p-5 sm:p-7">
+          <h2 className="font-display text-section font-semibold text-ink">Цувралын мэдээлэл</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            Энэ киног цувралд оруулахын тулд гурван талбарыг бүгдийг бөглөнө үү. Дан кино бол
-            хоосон үлдээнэ.
+            Энэ киног цувралд оруулахын тулд гурван талбарыг бүгдийг бөглөнө үү. Дан кино бол хоосон
+            үлдээнэ.
           </p>
           <div className="mt-5 grid gap-6 lg:grid-cols-3">
             <Field
@@ -330,86 +336,108 @@ export function FilmForm({
               />
             </Field>
           </div>
-        </div>
+        </section>
 
-        <Field
-          id={accessId}
-          label="Хандалтын эрх"
-          error={localizeValidationMessage(errors.access_level?.message)}
-        >
-          <Select id={accessId} {...register("access_level")}>
-            {accessLevelSchema.options.map((level) => (
-              <option key={level} value={level}>
-                {level === "free" ? "Үнэгүй" : level === "members" ? "Гишүүдэд" : "Төлбөртэй"}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <section className="rounded-2xl border border-white/[0.07] bg-surface/45 p-5 sm:p-7">
+          <header className="mb-6">
+            <h2 className="font-display text-section font-semibold text-ink">Нийтлэл ба ангилал</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Кино хаана харагдах, ямар нөхцөлөөр үзэхийг тохируулна.
+            </p>
+          </header>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            <Field
+              id={accessId}
+              label="Хандалтын эрх"
+              error={localizeValidationMessage(errors.access_level?.message)}
+            >
+              <Select id={accessId} {...register("access_level")}>
+                {accessLevelSchema.options.map((level) => (
+                  <option key={level} value={level}>
+                    {level === "free" ? "Үнэгүй" : level === "members" ? "Гишүүдэд" : "Төлбөртэй"}
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-        <div className="lg:col-span-2">
-          <CategoryMultiSelect
-            categories={categories}
-            value={categoryIds}
-            onChange={setCategoryIds}
-          />
-        </div>
+            <div className="lg:col-span-2">
+              <CategoryMultiSelect
+                categories={categories}
+                value={categoryIds}
+                onChange={setCategoryIds}
+              />
+            </div>
 
-        <label className="flex items-center gap-2.5 text-sm text-ink-muted lg:col-span-2">
-          <input type="checkbox" className="size-4 accent-accent" {...register("is_featured")} />
-          Энэ киног нүүр хуудсанд онцлох
-        </label>
+            <label className="flex items-center gap-2.5 text-sm text-ink-muted lg:col-span-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                {...register("is_featured")}
+              />
+              Энэ киног нүүр хуудсанд онцлох
+            </label>
+          </div>
+        </section>
       </div>
 
-      <div className="grid gap-8 border-t border-border pt-8 lg:grid-cols-2">
-        <ImageUploadField
-          label="Постер"
-          bucket="posters"
-          kind="films"
-          slug={slug}
-          value={posterPath}
-          previewUrl={posterUrl}
-          blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Босоо, ойролцоогоор 2:3 хэмжээтэй."
-          onChange={(path, url) => {
-            setValue("poster_path", path, { shouldDirty: true });
-            setPosterUrl(url);
-          }}
-        />
-
-        <ImageUploadField
-          label="Арын зураг"
-          bucket="backdrops"
-          kind="films"
-          slug={slug}
-          value={backdropPath}
-          previewUrl={backdropUrl}
-          blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Хэвтээ, ойролцоогоор 16:9 хэмжээтэй."
-          onChange={(path, url) => {
-            setValue("backdrop_path", path, { shouldDirty: true });
-            setBackdropUrl(url);
-          }}
-        />
-
-        <div className="lg:col-span-2">
-          <VideoUploadField
+      <section className="rounded-2xl border border-white/[0.07] bg-surface/45 p-5 sm:p-7">
+        <header className="mb-6">
+          <h2 className="font-display text-section font-semibold text-ink">Постер ба видео</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Постер, арын зураг, видео эх үүсвэрээ нэмнэ үү.
+          </p>
+        </header>
+        <div className="grid gap-8 lg:grid-cols-2">
+          <ImageUploadField
+            label="Постер"
+            bucket="posters"
+            kind="films"
             slug={slug}
-            value={video}
-            provider={videoProvider}
-            onChange={(next) => {
-              setValue("video_asset_id", next.assetId, { shouldDirty: true });
-              setValue("playback_id", next.playbackId, { shouldDirty: true });
-              setValue("video_status", next.status, { shouldDirty: true });
-              // The provider is recorded per film, so a catalogue can hold films uploaded through
-              // different providers at once. It changes only when a video is actually attached —
-              // touching a draft's provider on its own would rewrite a row that was never touched.
-              if (next.assetId !== null && next.provider !== undefined) {
-                setValue("video_provider", next.provider, { shouldDirty: true });
-              }
+            value={posterPath}
+            previewUrl={posterUrl}
+            blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Босоо, ойролцоогоор 2:3 хэмжээтэй."
+            onChange={(path, url) => {
+              setValue("poster_path", path, { shouldDirty: true });
+              setPosterUrl(url);
             }}
           />
-        </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-8">
+          <ImageUploadField
+            label="Арын зураг"
+            bucket="backdrops"
+            kind="films"
+            slug={slug}
+            value={backdropPath}
+            previewUrl={backdropUrl}
+            blurb="JPEG, PNG, WebP эсвэл AVIF. 5 MB хүртэл. Хэвтээ, ойролцоогоор 16:9 хэмжээтэй."
+            onChange={(path, url) => {
+              setValue("backdrop_path", path, { shouldDirty: true });
+              setBackdropUrl(url);
+            }}
+          />
+
+          <div className="lg:col-span-2">
+            <VideoUploadField
+              slug={slug}
+              value={video}
+              provider={videoProvider}
+              onChange={(next) => {
+                setValue("video_asset_id", next.assetId, { shouldDirty: true });
+                setValue("playback_id", next.playbackId, { shouldDirty: true });
+                setValue("video_status", next.status, { shouldDirty: true });
+                // The provider is recorded per film, so a catalogue can hold films uploaded through
+                // different providers at once. It changes only when a video is actually attached —
+                // touching a draft's provider on its own would rewrite a row that was never touched.
+                if (next.assetId !== null && next.provider !== undefined) {
+                  setValue("video_provider", next.provider, { shouldDirty: true });
+                }
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-ground/95 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-2">
         <Button type="button" variant="surface" size="md" disabled={busy} onClick={save("draft")}>
           Ноорог болгон хадгалах
         </Button>

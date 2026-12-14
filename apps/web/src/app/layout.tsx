@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/layout/app-shell";
@@ -9,20 +8,6 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteNav } from "@/components/layout/site-nav";
 import { getViewer } from "@/lib/api";
 import { hasClientEnv } from "@/lib/env";
-
-const manrope = Manrope({
-  subsets: ["latin", "cyrillic"],
-  display: "swap",
-  variable: "--font-manrope",
-});
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "600"],
-  style: ["italic", "normal"],
-  display: "swap",
-  variable: "--font-editorial",
-});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://8kino.live";
 
@@ -67,9 +52,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="mn"
       data-scroll-behavior="smooth"
-      className={`${manrope.variable} ${cormorant.variable}`}
+      className="font-body"
     >
-      <body className={`${manrope.className} flex min-h-screen flex-col antialiased`}>
+      <body className="flex min-h-screen flex-col antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}

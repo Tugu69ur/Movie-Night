@@ -11,7 +11,7 @@ import { routes } from "@/lib/routes";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ground/95 backdrop-blur-2xl">
-      <Container className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 py-3 md:h-[4.5rem] md:grid-cols-[auto_minmax(12rem,1fr)_auto] md:items-center md:gap-8 md:py-0">
+      <Container className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-2 md:h-[4.5rem] md:grid-cols-[auto_minmax(12rem,1fr)_auto] md:items-center md:gap-8 md:py-0">
         <Link href={routes.home()} className="inline-flex items-center">
           <BrandMark />
         </Link>

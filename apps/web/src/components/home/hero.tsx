@@ -29,7 +29,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate min-h-[31rem] overflow-hidden sm:min-h-[38rem]"
+      className="relative isolate min-h-[27rem] overflow-hidden sm:min-h-[36rem]"
     >
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <Poster
@@ -55,7 +55,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
         />
       </div>
 
-      <Container className="relative flex min-h-[31rem] flex-col justify-end pt-20 pb-8 sm:min-h-[38rem] sm:pb-14">
+      <Container className="relative flex min-h-[27rem] flex-col justify-end pt-16 pb-7 sm:min-h-[36rem] sm:pb-14">
         <div className="max-w-2xl">
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <p className="inline-flex items-center gap-2 rounded-pill border border-accent/30 bg-ground/55 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase backdrop-blur-md">
