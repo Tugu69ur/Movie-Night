@@ -32,15 +32,17 @@ export function Hero({ films }: { films: FilmDetail[] }) {
       className="relative isolate min-h-[27rem] overflow-hidden sm:min-h-[36rem]"
     >
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <Poster
-          key={film.id}
-          src={art}
-          fallbackSrc={thumbnailUrlFor(film)}
-          title={film.title}
-          sizes="100vw"
-          priority={active === 0}
-          className="scale-[1.02] object-[center_38%] opacity-70 sm:object-center"
-        />
+        <div className="absolute inset-y-0 right-0 w-full sm:w-[68%] lg:w-[62%]">
+          <Poster
+            key={film.id}
+            src={art}
+            fallbackSrc={thumbnailUrlFor(film)}
+            title={film.title}
+            sizes="(max-width: 640px) 100vw, 68vw"
+            priority={active === 0}
+            className="object-[70%_38%] opacity-75 sm:object-[72%_38%]"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-ground via-ground/65 to-ground/10"
@@ -72,7 +74,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
 
           <h1
             id="hero-title"
-            className="font-[family-name:var(--font-editorial)] text-[clamp(2.1rem,5.2vw,4rem)] leading-[0.95] font-semibold italic tracking-[-0.035em] text-balance text-ink drop-shadow-[0_8px_28px_rgb(0_0_0_/_0.65)] max-w-[450px] "
+            className="font-[family-name:var(--font-editorial)] text-[clamp(2.1rem,5.2vw,4rem)] leading-[0.95] font-semi italic tracking-[-0.035em] text-balance text-ink drop-shadow-[0_8px_28px_rgb(0_0_0_/_0.65)] max-w-[450px] "
           >
             {film.title}
           </h1>
