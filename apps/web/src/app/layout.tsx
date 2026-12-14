@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/layout/app-shell";
@@ -16,14 +16,31 @@ const manrope = Manrope({
   variable: "--font-manrope",
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "600"],
+  style: ["italic", "normal"],
+  display: "swap",
+  variable: "--font-editorial",
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://8kino.live";
+
 export const metadata: Metadata = {
-  title: { default: "8kino", template: "%s · 8kino" },
-  description: "Богино хэмжээний киног нээж үзээрэй.",
-  openGraph: { siteName: "8kino", type: "website" },
+  metadataBase: new URL(siteUrl),
+  title: { default: "8kino — Монгол богино кино", template: "%s · 8kino" },
+  description: "8kino — монгол богино, үргэлжилсэн болон олон ангит киног үнэ төлбөргүй үзэх веб киноны сайт.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    siteName: "8kino",
+    type: "website",
+    locale: "mn_MN",
+    url: siteUrl,
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0f",
+  themeColor: "#0b0b10",
   colorScheme: "dark",
 };
 
@@ -32,9 +49,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // signal `cookies()` raises during a build, and quietly mark the whole site static.
   const viewer = hasClientEnv() ? await getViewer() : null;
 
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "8kino",
+    alternateName: "8 kino",
+    url: siteUrl,
+    inLanguage: "mn",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${siteUrl}/search?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+
   return (
-    <html lang="mn" data-scroll-behavior="smooth" className={manrope.variable}>
+    <html
+      lang="mn"
+      data-scroll-behavior="smooth"
+      className={`${manrope.variable} ${cormorant.variable}`}
+    >
       <body className={`${manrope.className} flex min-h-screen flex-col antialiased`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
         <Providers viewer={viewer}>
           <a
             href="#main"

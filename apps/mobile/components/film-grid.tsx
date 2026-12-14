@@ -46,7 +46,7 @@ export function FilmGrid({
           <RefreshControl
             refreshing={refreshing ?? false}
             onRefresh={onRefresh}
-            tintColor="#F0B429"
+            tintColor="#FF4757"
           />
         )
       }

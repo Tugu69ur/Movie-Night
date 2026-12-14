@@ -65,7 +65,7 @@ function ResumeCard({ item }: { item: ContinueWatchingItem }) {
 
   return (
     <Link href={routes.film(film.slug)} className="group block rounded-card">
-      <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.65),0_0_0_1px_rgb(240_180_41_/_0.35)]">
+      <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-xl bg-surface-raised transition-[transform,box-shadow] duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_50px_rgb(0_0_0_/_0.65),0_0_0_1px_rgb(230_49_62_/_0.45)]">
         <Poster
           src={film.poster_url}
           title={film.title}

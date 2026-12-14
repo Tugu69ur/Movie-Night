@@ -48,6 +48,7 @@ const FILM_SUMMARY_COLUMNS = [
 
 const FILM_DETAIL_COLUMNS = [
   FILM_SUMMARY_COLUMNS,
+  "favorite_count",
   "synopsis",
   "director",
   "cast_members",

@@ -57,6 +57,14 @@ export function SiteFooter() {
             </li>
           </ul>
         </div>
+        <nav aria-label="Хууль, бодлого" className="sm:col-span-3">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border/50 pt-5 text-xs text-ink-faint">
+            <li><Link href="/privacy" className="transition-colors hover:text-ink">Нууцлалын бодлого</Link></li>
+            <li><Link href="/terms" className="transition-colors hover:text-ink">Үйлчилгээний нөхцөл</Link></li>
+            <li><Link href="/contact" className="transition-colors hover:text-ink">Холбоо барих</Link></li>
+            <li className="sm:ml-auto">© {new Date().getFullYear()} 8kino · Төгөлдөр</li>
+          </ul>
+        </nav>
       </Container>
     </footer>
   );

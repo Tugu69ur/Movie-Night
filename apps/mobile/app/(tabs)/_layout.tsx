@@ -24,12 +24,12 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: "#0B0B0F" },
+        headerStyle: { backgroundColor: "#0B0B10" },
         headerTintColor: "#F4F4F5",
         headerShadowVisible: false,
-        sceneStyle: { backgroundColor: "#0B0B0F" },
-        tabBarStyle: { backgroundColor: "#131318", borderTopColor: "#27272E" },
-        tabBarActiveTintColor: "#F0B429",
+        sceneStyle: { backgroundColor: "#0B0B10" },
+        tabBarStyle: { backgroundColor: "#16161E", borderTopColor: "#2C2C3A" },
+        tabBarActiveTintColor: "#FF4757",
         tabBarInactiveTintColor: "#8B8B95",
       }}
     >

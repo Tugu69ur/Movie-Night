@@ -11,7 +11,7 @@ import { describeError, isOfflineError } from "@movienight/api";
 export function LoadingState({ label = "Loading" }: { label?: string }) {
   return (
     <View className="flex-1 items-center justify-center gap-3 py-16">
-      <ActivityIndicator color="#F0B429" />
+      <ActivityIndicator color="#FF4757" />
       <Text className="text-ink-faint text-sm">{label}</Text>
     </View>
   );

@@ -56,93 +56,93 @@ on conflict (slug) do nothing;
 insert into public.films (
   title, slug, synopsis, runtime_seconds, release_year, director, cast_members, language,
   poster_path, backdrop_path, video_provider, playback_id, video_status, status,
-  is_featured, view_count, created_by
+  is_featured, created_by
 )
 values
   ('Сүүлчийн трамвай', 'the-last-tram',
    'Хаагдсан шугамын сүүлчийн аялалд гарсан шөнийн жолооч нэг зорчигч илүү суулгажээ.',
    840, 2024, 'Mireia Costa', array['Joan Ferrer', 'Aina Roig'], 'ca',
    'films/the-last-tram.jpg', 'films/the-last-tram-bd.jpg', 'stub', 'stub-the-last-tram', 'ready',
-   'published', true, 1842, 'a0000000-0000-4000-8000-000000000001'),
+   'published', true, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Давст тал', 'salt-flats',
    'Хөндийрсөн хоёр эгч дүү үнс цацахаар дөрвөн цаг явсан ч хаана цацахаа тохирч чадахгүй.',
    1120, 2023, 'Dele Okonkwo', array['Ruth Mensah', 'Blessing Eze'], 'en',
    'films/salt-flats.jpg', 'films/salt-flats-bd.jpg', 'stub', 'stub-salt-flats', 'ready',
-   'published', false, 934, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Эх хянагч', 'proofreader',
    'Эх хянагч эмэгтэй номын захад өөрийн амьдралын алдааг зассан тэмдэглэлүүд олж эхэлнэ.',
    660, 2025, 'Hanne Vestergaard', array['Sofie Lund', 'Kasper Holm'], 'da',
    'films/proofreader.jpg', 'films/proofreader-bd.jpg', 'stub', 'stub-proofreader', 'ready',
-   'published', true, 2210, 'a0000000-0000-4000-8000-000000000001'),
+   'published', true, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Ерэн секунд чимээгүй', 'ninety-seconds-of-silence',
    'Радиогийн хөтлөгч шууд нэвтрүүлгийн үеэр дуугаа алдахад станц цацалтаа үргэлжлүүлнэ.',
    540, 2024, 'Tomas Nowak', array['Piotr Zielinski'], 'pl',
    'films/ninety-seconds.jpg', 'films/ninety-seconds-of-silence-bd.jpg', 'stub', 'stub-ninety-seconds', 'ready',
-   'published', false, 410, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Орлон тоглогч хүлээсээр', 'the-understudy-waits',
    'Нээлтийн үдэш болж, гол дүрийн жүжигчин ирсэнгүй. Нэг хувцас солих өрөөнд өрнөх инээдэм.',
    720, 2023, 'Priya Raghunathan', array['Neel Varma', 'Isha Kapoor'], 'en',
    'films/understudy.jpg', 'films/the-understudy-waits-bd.jpg', 'stub', 'stub-understudy', 'ready',
-   'published', false, 1288, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Буцаалтын журам', 'return-policy',
    'Нэгэн эр аль хэдийн хангалттай хэрэглэсэн нь илт бэлгээ буцаахыг оролдоно.',
    480, 2025, 'Marcus Bell', array['Toby Grant', 'Elaine Fowler'], 'en',
    'films/return-policy.jpg', 'films/return-policy-bd.jpg', 'stub', 'stub-return-policy', 'ready',
-   'published', false, 3105, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Өдөр бүрийн татралт', 'low-tide-every-day',
    'Нарийссаар буй голын адагт үлдсэн сүүлчийн хясаа түүгч ажлаа яагаад орхиогүйгээ ярьж өгнө.',
    1380, 2024, 'Sian Morgan', array[]::text[], 'cy',
    'films/low-tide.jpg', 'films/low-tide-bd.jpg', 'stub', 'stub-low-tide', 'ready',
-   'published', false, 762, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Шөнийн ээлжийн найрал', 'the-night-shift-choir',
    'Эмнэлгийн цэвэрлэгчид өглөөний дөрөв, таван цагийн хооронд дуулна.',
    960, 2023, 'Emeka Balogun', array[]::text[], 'en',
    'films/night-shift-choir.jpg', 'films/the-night-shift-choir-bd.jpg', 'stub', 'stub-night-choir', 'ready',
-   'published', true, 1533, 'a0000000-0000-4000-8000-000000000001'),
+   'published', true, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Цаасан цаг агаар', 'paper-weather',
    'Өглөө бүр цаг агаарын мэдээг гараар нугалж хийдэг зогсоосон хөдөлгөөнт хот.',
    420, 2025, 'Yuki Tanabe', array[]::text[], 'ja',
    'films/paper-weather.jpg', 'films/paper-weather-bd.jpg', 'stub', 'stub-paper-weather', 'ready',
-   'published', false, 2874, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Эмээгийн машин', 'grandmother-machine',
    'Үе дамжсан жор болон тэдгээрийг санадаг төхөөрөмжийн тухай гараар зурсан богино кино.',
    600, 2024, 'Ines Duarte', array[]::text[], 'pt',
    'films/grandmother-machine.jpg', 'films/grandmother-machine-bd.jpg', 'stub', 'stub-grandmother', 'ready',
-   'published', false, 1090, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Бүү саад бол: 4B', 'do-not-disturb-4b',
    'Зочид буудлын шөнийн менежер нэг зочныг ганц орой гурван удаа бүртгүүлэхийг харна.',
    900, 2025, 'Karim Haddad', array['Nadia Srour', 'Omar Fahmy'], 'ar',
    'films/do-not-disturb.jpg', 'films/do-not-disturb-bd.jpg', 'stub', 'stub-4b', 'ready',
-   'published', false, 1976, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Арван гурван кадр', 'thirteen-frames',
    'Киноны оператор үзүүлж буй кино бүрд хулгайлсан нэг секундийг нэмж эвлүүлнэ.',
    780, 2024, 'Lena Brandt', array['Ute Krause'], 'de',
    'films/thirteen-frames.jpg', 'films/thirteen-frames-bd.jpg', 'stub', 'stub-thirteen-frames', 'ready',
-   'published', false, 655, 'a0000000-0000-4000-8000-000000000001'),
+   'published', false, 'a0000000-0000-4000-8000-000000000001'),
 
   -- The two drafts. Anon must never see these.
   ('Дуусаагүй ажил', 'unfinished-business',
    'Эвлүүлгийн хувилбар түгжээтэй. Дууны найруулга хийгдээгүй.',
    700, 2026, 'Mireia Costa', array['Joan Ferrer'], 'ca',
    'films/unfinished-business.jpg', 'films/unfinished-business-bd.jpg', 'stub', null, 'processing',
-   'draft', false, 0, 'a0000000-0000-4000-8000-000000000001'),
+   'draft', false, 'a0000000-0000-4000-8000-000000000001'),
 
   ('Түр нэр: хоёр', 'working-title-two',
    'Түр эвлүүлэг. Нийтэд гаргах болоогүй.',
    null, 2026, 'Dele Okonkwo', array[]::text[], 'en',
    'films/working-title-two.jpg', 'films/working-title-two-bd.jpg', 'stub', null, 'processing',
-   'draft', false, 0, 'a0000000-0000-4000-8000-000000000001')
+   'draft', false, 'a0000000-0000-4000-8000-000000000001')
 on conflict (slug) do nothing;
 
 -- Category assignments -------------------------------------------------------------

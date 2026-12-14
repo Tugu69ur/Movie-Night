@@ -17,6 +17,15 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const bare = pathname.startsWith("/admin") || pathname === "/login" || pathname === "/signup";
+  const watching = pathname.startsWith("/film/");
+
+  if (watching) {
+    return (
+      <main id="main" className="min-h-dvh flex-1">
+        {children}
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-1 flex-col">

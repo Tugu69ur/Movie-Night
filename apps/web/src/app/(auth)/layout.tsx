@@ -18,7 +18,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </p>
         <div
           aria-hidden="true"
-          className="mt-10 h-1 w-24 rounded-pill bg-accent shadow-[0_0_30px_rgb(240_180_41_/_0.45)]"
+          className="mt-10 h-1 w-24 rounded-pill bg-accent shadow-[0_0_30px_rgb(230_49_62_/_0.45)]"
         />
       </aside>
       <div className="mx-auto w-full max-w-md rounded-card border border-white/[0.08] bg-surface/85 p-6 shadow-[0_28px_90px_rgb(0_0_0_/_0.5)] backdrop-blur-xl sm:p-9">

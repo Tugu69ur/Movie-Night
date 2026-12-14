@@ -84,6 +84,7 @@ pnpm typecheck            # tsc --noEmit everywhere
 pnpm lint                 # eslint everywhere
 pnpm test                 # vitest (web, api, types, format) + jest (mobile)
 pnpm test:e2e             # playwright + axe — brings up the fixture and a prod build itself
+pnpm smoke:production https://8kino.live # checks the deployed web, DB connection, policies and SEO routes
 pnpm perf                 # lighthouse on the three public pages (see below)
 pnpm format               # prettier --write
 
@@ -197,13 +198,32 @@ pnpm seed:artwork
 The service role key is read from the environment only, never a flag, so it cannot end up in a
 shell history file. Neither script writes a credential into the repository.
 
-**3 — the app.** Import the repository at vercel.com. Set **Root Directory** to `apps/web`;
-Vercel detects Next.js and pnpm workspaces from there. Set `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production, Preview and Development — Next inlines
-`NEXT_PUBLIC_*` at build time, so a missing value is a broken build, not a runtime warning.
+**3 — the app.** Create a Vercel project for this repository. Set **Root Directory** to `apps/web`,
+and configure GitHub Actions secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`; the
+workflow in `.github/workflows/deploy-production.yml` deploys commits to `main` and smoke-checks the
+live site. If Vercel Git integration is also enabled, turn off its automatic production deployments
+to avoid deploying each commit twice. Set these values in Vercel's Production,
+Preview and Development environments; the `.env.local` file on your computer is not uploaded to
+Vercel:
 
-**4 — the callback.** Add the deployment origin to **Authentication → URL Configuration →
-Redirect URLs** in the Supabase dashboard, or confirmation links come back to `localhost`.
+- `NEXT_PUBLIC_SITE_URL=https://8kino.live`
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `VIDEO_PROVIDER=bunny`, `BUNNY_API_KEY`, `BUNNY_READ_ONLY_KEY`, `BUNNY_LIBRARY_ID`,
+  `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_BUNNY_CDN_BASE_URL`
+- For verified mobile links, `APPLE_TEAM_ID` and `ANDROID_SHA256_CERT_FINGERPRINTS` (the Android
+  Play App Signing SHA-256 fingerprints, comma-separated)
+
+The service-role and Bunny API keys are server-only; never prefix them with `NEXT_PUBLIC_`. Next
+inlines public variables at build time, so set them in every environment that builds the app.
+
+**4 — the domain and callback.** Add `8kino.live` and any `www` redirect in Vercel's Domains
+settings and apply the DNS records Vercel shows. Set Supabase **Authentication → URL Configuration**
+site URL to `https://8kino.live` and add `https://8kino.live/**` to allowed redirect URLs. Check an
+actual signup confirmation and password reset before launch.
+
+After each deployment, run `pnpm smoke:production https://8kino.live`. It checks the home page,
+live Supabase connection, robots/sitemap, and privacy/terms routes. The health endpoint is
+`/api/health`.
 
 **Two things to know about the free tiers.** A free Supabase project **pauses after seven days
 with no traffic** — the data survives, but the link is dead until you resume it in the dashboard,
@@ -213,23 +233,55 @@ so check it before sending the URL to anyone. And Vercel's Hobby plan prohibits 
 a custom storage domain needs that pattern widened; nothing else in the config is
 environment-specific.
 
-### Mobile → EAS
+### Mobile → EAS and stores
 
 ```bash
 pnpm add -g eas-cli
 cd apps/mobile
 eas login
-eas build:configure                  # writes eas.json
-eas build --profile preview --platform android
-eas submit --platform android        # or ios
+eas init                             # link this app to your Expo account once
+eas env:set production --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co --visibility plaintext
+eas env:set production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon-key> --visibility sensitive
+eas build --profile production --platform all
+eas submit --profile production --platform android
+eas submit --profile production --platform ios
 ```
 
-`EXPO_PUBLIC_*` values are inlined at build time exactly as Next's are, so set them per profile in
-`eas.json` (or as EAS secrets) rather than relying on the local `.env`.
+The checked-in `eas.json` has development, preview and production profiles. `eas init` links the
+EAS project and writes its ID to the app config. `EXPO_PUBLIC_*` values are embedded in the app at
+build time: configure them in EAS `production` (and `preview` for preview builds), not only in your
+local `.env.local`. Store submission also needs App Store Connect / Google Play credentials and
+store records; prepare screenshots, age rating, support URL `https://8kino.live/contact` and privacy
+URL `https://8kino.live/privacy`.
 
-Deep links are already configured: the scheme is `movienight://`, and `app.json` declares
-`applinks:movienight.app` for iOS and the `movienight.app` intent filters for Android. Universal
-links additionally need `apple-app-site-association` and `assetlinks.json` served from that domain.
+The app icon and splash screen assets are checked in under `apps/mobile/assets/`. Deep links use
+`8kino.live`; the website serves the association endpoints. Set `APPLE_TEAM_ID` in Vercel and set
+`ANDROID_SHA256_CERT_FINGERPRINTS` to the Play App Signing SHA-256 fingerprint(s), comma-separated.
+Until those signing values are set, the association endpoints return 503 and verified app links
+will not activate. Verify `https://8kino.live/.well-known/apple-app-site-association` and
+`https://8kino.live/.well-known/assetlinks.json` after configuring them.
+
+For release, use films and artwork you have distribution rights to. The published
+[privacy policy](https://8kino.live/privacy) and [terms](https://8kino.live/terms) identify the
+operator and contact; have local counsel review them against your actual retention, hosting region
+and user support process before store submission.
+
+### Operations before public launch
+
+- In Supabase, enable automated backups/PITR appropriate to the plan, verify a restore on a
+  separate project, configure production SMTP, and set auth redirect URLs to `8kino.live`.
+- Set Vercel and Bunny usage alerts, Supabase spend/compute alerts, and an uptime monitor against
+  `/api/health`. Route server error logs to an alert destination with a named owner and response
+  window; no external error-monitoring account is configured in this repository.
+- Upload only licensed films, posters, captions and music; retain rights evidence and a takedown
+  contact process. Check the production catalogue and Bunny playback on web and physical iOS/Android
+  devices before store release.
+- Review rate limits, email deliverability, storage/video costs and database capacity with expected
+  traffic. The app does not currently have an external analytics or error-monitoring integration.
+
+Deep links are configured: the scheme is `movienight://`, and `app.json` declares
+`applinks:8kino.live` for iOS and the `8kino.live` intent filters for Android. The `.well-known`
+association endpoints require the Apple Team ID and Play App Signing fingerprint listed above.
 
 ### CI
 
@@ -348,9 +400,9 @@ graphical interface if you would rather not use a command line.
 
 ## Known limitations
 
-- **Bunny is opt-in and untested against a live account.** The provider, its webhook verification and
-  the TUS uploader are unit-tested against fixtures, but no Bunny credentials have been run through
-  this deployment yet, so the first real upload is still the first thing to prove. `apps/web/src/lib/video.ts`,
+- **Bunny is configured locally but not proven on the production host.** `.env.local` selects
+  `VIDEO_PROVIDER=bunny` and contains credentials; Vercel has its own environment and still needs
+  those values set there, followed by a real upload, webhook and playback check. `apps/web/src/lib/video.ts`,
   `apps/web/src/lib/video.server.ts` and `apps/mobile/lib/video.ts` are the only modules allowed to
   name an implementation.
 - **The seeded key art is generated, not photographic.** `pnpm seed:artwork` draws a typographic

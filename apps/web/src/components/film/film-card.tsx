@@ -53,7 +53,7 @@ export function FilmCard({
   return (
     <article>
       <Link href={href} className="group block rounded-card">
-        <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-card bg-surface-raised ring-1 ring-white/[0.08] transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(240_180_41_/_0.55)] group-focus-visible:z-10 group-focus-visible:-translate-y-1.5">
+        <div className="poster-glow relative aspect-2/3 w-full overflow-hidden rounded-xl bg-surface-raised ring-1 ring-white/[0.08] transition-[transform,box-shadow] duration-500 group-hover:z-10 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_48px_rgb(0_0_0_/_0.55),0_0_0_1px_rgb(230_49_62_/_0.7)] group-focus-visible:z-10 group-focus-visible:-translate-y-1.5">
           <Poster
             src={film.poster_url}
             fallbackSrc={thumbnailUrlFor(film)}
@@ -68,16 +68,29 @@ export function FilmCard({
             className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ground/90 to-transparent opacity-80"
           />
 
+          {isSeriesCard ? (
+            <div className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
+              <span className="rounded-md bg-accent px-2 py-1 text-[0.58rem] font-extrabold tracking-wide text-accent-ink shadow-lg uppercase">
+                Цуврал
+              </span>
+              {episodeCount !== undefined ? (
+                <span className="rounded-md bg-gold px-2 py-1 text-[0.62rem] font-extrabold text-accent-ink shadow-lg">
+                  {episodeCount} анги
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* The play affordance is the accent colour and appears on hover or keyboard focus,
               so a pointer and a Tab key reveal the same thing. */}
           <span
             aria-hidden="true"
             className={cn(
-              "absolute inset-0 flex items-center justify-center bg-ground/35 opacity-0 transition-opacity duration-300",
+              "absolute inset-0 flex items-center justify-center bg-ground/45 opacity-0 transition-opacity duration-300",
               "group-hover:opacity-100 group-focus-visible:opacity-100",
             )}
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_8px_28px_rgb(240_180_41_/_0.45)]">
+            <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_8px_28px_rgb(230_49_62_/_0.5)]">
               <PlayGlyph className="h-4 w-4 translate-x-px" />
             </span>
           </span>

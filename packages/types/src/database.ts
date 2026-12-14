@@ -199,6 +199,7 @@ export type Database = {
           series_title: string | null
           slug: string
           episode_number: number | null
+          favorite_count: number
           status: string
           synopsis: string | null
           title: string
@@ -230,6 +231,7 @@ export type Database = {
           series_title?: string | null
           slug: string
           episode_number?: number | null
+          favorite_count?: number
           status?: string
           synopsis?: string | null
           title: string
@@ -261,6 +263,7 @@ export type Database = {
           series_title?: string | null
           slug?: string
           episode_number?: number | null
+          favorite_count?: number
           status?: string
           synopsis?: string | null
           title?: string

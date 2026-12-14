@@ -72,7 +72,7 @@ export function Hero({ films }: { films: FilmDetail[] }) {
 
           <h1
             id="hero-title"
-            className="font-display text-[clamp(2.7rem,6.4vw,5rem)] leading-[0.94] font-black tracking-[-0.055em] text-balance text-ink drop-shadow-[0_12px_40px_rgb(0_0_0_/_0.75)]"
+            className="font-[family-name:var(--font-editorial)] text-[clamp(2.1rem,5.2vw,4rem)] leading-[0.95] font-semibold italic tracking-[-0.035em] text-balance text-ink drop-shadow-[0_8px_28px_rgb(0_0_0_/_0.65)] max-w-[450px] "
           >
             {film.title}
           </h1>

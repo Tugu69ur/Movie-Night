@@ -3,13 +3,15 @@
 Short-film publishing and viewing platform. Web (Next.js, React) + mobile (Expo, React Native),
 Supabase backend.
 
-**Status:** Phases 0–7 complete except the Mux provider — monorepo and CI, database with proven
+**Status:** Phases 0–7 complete. The Bunny provider and production launch configuration are present;
+the live domain, Vercel, Supabase Auth, EAS and store accounts still need their account-side setup.
+Monorepo and CI, database with proven
 RLS, the shared Zod types plus the typed data client, the web viewer, the web admin panel, the
 Expo mobile viewer, Phase 6's favorites, related films, continue-watching bounds and
 server-enforced view counting, and Phase 7's hardening: database-side rate limiting, the
 `service_role` grants, offline and error states on both platforms, the Lighthouse pass and the
-`README`. **`MuxVideoProvider` is the one thing still not built (§9 item 6): there are no
-credentials, so the stub provider stays wired and every film plays the same public test stream.**
+`README`. Bunny credentials are present in the local ignored `.env.local`; they must also be set in
+Vercel and validated with a production upload/webhook/playback before launch.
 
 **How to use this document.** Each phase below is a self-contained brief: goal, spec, acceptance
 criteria, and the commit it ends with. Work one phase per session, in order. Every phase ends with
@@ -23,9 +25,9 @@ each deviation is yours to veto.
 
 | Decision         | Choice                                                                                                                                                                                                    |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name / scope     | Public web brand: 8kino. Internal npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                                                           |
+| Name / scope     | Public brand and domain: 8kino at `8kino.live`. Internal npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                               |
 | Auth             | Anonymous users browse **and watch**. An account (email + password) unlocks resume-playback and favorites. No public admin signup — admins are promoted with the service role.                            |
-| Video            | HLS behind a `VideoProvider` interface. `StubVideoProvider` through Phase 5; `MuxVideoProvider` lands in Phase 6. UI never imports a provider directly.                                                   |
+| Video            | HLS behind a `VideoProvider` interface. Stub for fixtures; Bunny Stream for production. UI never imports a provider directly.                                                                            |
 | Access tiers     | Free today. `films.access_level` (`free` \| `members` \| `paid`, default `free`) exists from Phase 1 and all visibility funnels through `public.film_is_visible()`, so gating later is one function body. |
 | Pagination       | **Offset** (`.range()`) with a stable `id` tiebreaker on every sort. Justified in §8.4.                                                                                                                   |
 | Design direction | Dark cinematic, poster-forward, generous spacing, one accent colour. Expanded in §6.3.                                                                                                                    |
@@ -514,15 +516,15 @@ all five sorts, category filter, search filter, and page 2 correctness.
 - Skeleton loading states, a real empty state per list, an error boundary per route group.
 - Responsive: 1 column mobile → 2 tablet → 4/5 desktop. Verified at 375 / 768 / 1440px.
 
-#### Design direction — dark cinematic, poster-forward, generous spacing, one accent colour
+#### Design direction — dark cinematic, poster-forward, crimson and gold accents
 
-Concretely, so this does not come out looking like default Bootstrap: near-black ground
-(`#0B0B0F`), surfaces separated by spacing and subtle luminance rather than borders and cards.
-Poster art is the only saturated colour on the page — chrome stays neutral. One warm accent
-(amber, ~`#F0B429`) for focus rings, the play affordance, and active states; nothing else competes.
-Large editorial type scale with a tight display face for titles, generous line-height for synopsis
-copy. Rails scroll horizontally with real overflow affordances, not clipped edges. Exact tokens are
-fixed during the Phase 3 design pass and recorded in CLAUDE.md.
+Use a near-black ground (`#0B0B10`) and charcoal surfaces (`#16161E`, `#20202B`) inspired by
+8kino's Mongolian short-series catalogue reference, Aikino. Keep the poster-led layout and
+horizontal catalogue rails, with crimson (`#FF4757`) for actions, focus, and active states and
+gold (`#FFC53D`) for episode and premium badges. Series cards should make their format and episode
+count easy to scan. Large editorial type, generous synopsis line-height, and visible rail overflow
+keep the catalogue cinematic and easy to browse. Exact tokens live in `apps/web/src/app/globals.css`
+and are mirrored in CLAUDE.md.
 
 **Acceptance:** Playwright — home → category → film → press play. Axe clean on three pages.
 **Commit:** `feat(web): viewer browse, detail and playback`
@@ -846,13 +848,12 @@ Forwarding restores per-visitor accounting. It is not an identity claim; see §9
    buckets an anonymous caller by the leftmost `x-forwarded-for` entry, which anyone calling
    PostgREST directly can set to whatever they like — so the limits stop a loop rather than prove
    an identity. Per-identity enforcement belongs at the edge (a WAF), not in the database.
-6. **Mux costs real money from Phase 6.** Credentials need to exist by then, or Phase 6 ships with
-   the stub provider still wired and Mux slips to Phase 7. **This is what happened.** No Mux
-   account exists, so `StubVideoProvider` remains the only implementation and every film plays the
-   same public test stream. Sign-up is free and needs no card; the free tier (100k delivery
-   minutes a month, a $20 monthly credit) covers this catalogue many times over, so the blocker is
-   a decision rather than a budget. Swapping it in is one file per app — `apps/web/src/lib/video.ts`
-   and `apps/mobile/lib/video.ts` are the only modules allowed to name an implementation.
+6. **Production video credentials and content are host-side requirements.** `BunnyVideoProvider`
+   is implemented; this workstation's `.env.local` selects it and contains its credentials. Vercel
+   does not read that ignored file. Set its production environment variables, configure the Bunny
+   webhook for `https://8kino.live/api/video/webhook`, then prove one real upload, ready event and
+   playback before launch. The mobile app plays HLS but the production player still needs a physical
+   device check.
 7. ~~**`service_role` holds no DML or SELECT grant on any `public` table.**~~ **Closed in
    Phase 7.** The migrations granted to `anon` and `authenticated` only, and Supabase no longer
    auto-exposes new tables to the Data API roles, so promoting an admin "with the service role"

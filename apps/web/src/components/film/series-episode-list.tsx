@@ -40,16 +40,16 @@ export function SeriesEpisodeList({
           ) : <span className="text-ink-faint">Нийт {episodes.length} анги</span>}
         </div>
       </div>
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,2.75rem))] gap-1.5">
+      <ol className="grid grid-cols-6 gap-1.5">
         {visible.map((episode) => (
           <li key={episode.id}>
             {lockedIds.has(episode.id) ? (
-              <button type="button" onClick={() => setLockedEpisode(episode)} aria-label={`${episode.episode_number}-р анги түгжээтэй, үзэх эрх авах`} className="relative flex size-11 items-center justify-center rounded-md border border-white/[0.08] bg-ground text-sm font-bold text-ink-muted transition hover:border-accent/50 hover:text-accent">
+              <button type="button" onClick={() => setLockedEpisode(episode)} aria-label={`${episode.episode_number}-р анги түгжээтэй, үзэх эрх авах`} className="relative flex aspect-square w-full items-center justify-center rounded-lg border border-white/[0.08] bg-ground text-sm font-bold text-ink-muted transition hover:border-accent/50 hover:text-accent">
                 {episode.episode_number}
                 <LockIcon />
               </button>
             ) : (
-              <Link href={routes.film(episode.slug)} aria-current={episode.id === currentEpisodeId ? "page" : undefined} aria-label={`${episode.episode_number}-р анги үзэх`} className={`relative flex size-11 items-center justify-center rounded-md border text-sm font-bold transition ${episode.id === currentEpisodeId ? "border-accent bg-accent text-accent-ink" : "border-white/[0.08] bg-ground text-ink hover:border-accent/50 hover:bg-accent hover:text-accent-ink"}`}>
+              <Link href={routes.film(episode.slug)} aria-current={episode.id === currentEpisodeId ? "page" : undefined} aria-label={`${episode.episode_number}-р анги үзэх`} className={`relative flex aspect-square w-full items-center justify-center rounded-lg border text-sm font-bold transition ${episode.id === currentEpisodeId ? "border-accent bg-accent text-accent-ink" : "border-white/[0.08] bg-ground text-ink hover:border-accent/50 hover:bg-accent hover:text-accent-ink"}`}>
                 {episode.episode_number}
               </Link>
             )}

@@ -54,7 +54,7 @@ export default function HomeScreen() {
       className="bg-ground flex-1"
       contentContainerStyle={{ paddingBottom: 32 }}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F0B429" />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF4757" />
       }
     >
       <View className="pt-4">

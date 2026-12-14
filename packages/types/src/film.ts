@@ -44,6 +44,8 @@ export const filmSummarySchema = filmSummaryRowSchema.extend({
 
 /** Everything the detail page and the admin form need. A superset of the summary row. */
 export const filmDetailRowSchema = filmSummaryRowSchema.extend({
+  /** Database-maintained public total; individual favorite rows remain private to their owner. */
+  favorite_count: z.number().int().nonnegative(),
   synopsis: z.string().nullable(),
   director: z.string().nullable(),
   cast_members: z.array(z.string()),

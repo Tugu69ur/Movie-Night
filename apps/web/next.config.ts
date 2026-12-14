@@ -67,6 +67,16 @@ const nextConfig: NextConfig = {
     dangerouslyAllowSVG: localFixture,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.8kino.live" }],
+        destination: "https://8kino.live/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

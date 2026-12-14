@@ -36,7 +36,7 @@ Do not substitute anything in this table without asking.
 
 ## Product decisions
 
-- **Name/scope:** npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`.
+- **Name/scope:** public brand/domain `8kino` at `8kino.live`, npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`.
 - **Auth:** anonymous users browse **and watch**. An account (email + password) unlocks resume-playback and favorites. No public admin signup — admins are promoted with the service role.
 - **Access tiers:** everything is free today. `films.access_level` exists (`free` | `members` | `paid`) and all visibility funnels through `public.film_is_visible()`, so gating later is one function body.
 - **Pagination: offset** (`.range()`), everywhere, with a stable `id` tiebreaker on every sort. Reasoning in `docs/PLAN.md` §8.4 — five sort modes, two on mutable keys, plus admin needs jump-to-page.
@@ -45,17 +45,18 @@ Do not substitute anything in this table without asking.
 
   | Token                    | Value                          | Use                                                     |
   | ------------------------ | ------------------------------ | ------------------------------------------------------- |
-  | `--color-ground`         | `#0B0B0F`                      | page                                                    |
-  | `--color-surface`        | `#131318`                      | panels, empty states                                    |
-  | `--color-surface-raised` | `#1C1C23`                      | cards, controls, poster placeholders                    |
-  | `--color-surface-hover`  | `#24242C`                      | hover on a raised surface                               |
+  | `--color-ground`         | `#0B0B10`                      | page                                                    |
+  | `--color-surface`        | `#16161E`                      | panels, empty states                                    |
+  | `--color-surface-raised` | `#20202B`                      | cards, controls, poster placeholders                    |
+  | `--color-surface-hover`  | `#282833`                      | hover on a raised surface                               |
   | `--color-ink`            | `#F4F4F5`                      | primary text                                            |
-  | `--color-ink-muted`      | `#A1A1AA`                      | secondary text, synopsis                                |
-  | `--color-ink-faint`      | `#8B8B95`                      | meta lines, placeholders — **AA floor, do not darken**  |
-  | `--color-accent`         | `#F0B429`                      | focus, play affordance, active page, the only warm hue  |
-  | `--color-accent-strong`  | `#FFC94A`                      | accent hover                                            |
-  | `--color-accent-ink`     | `#0B0B0F`                      | text on accent                                          |
-  | `--color-border`         | `#27272E`                      | hairlines that carry meaning, never a box around a card |
+  | `--color-ink-muted`      | `#A3A3B2`                      | secondary text, synopsis                                |
+  | `--color-ink-faint`      | `#9B9BAD`                      | meta lines, placeholders — **AA floor, do not darken**  |
+  | `--color-accent`         | `#FF4757`                      | focus, play affordance, active page                     |
+  | `--color-accent-strong`  | `#FF6975`                      | accent hover                                            |
+  | `--color-accent-ink`     | `#0B0B10`                      | text on accent                                          |
+  | `--color-gold`           | `#FFC53D`                      | episode and premium badges                              |
+  | `--color-border`         | `#2C2C3A`                      | hairlines that carry meaning, never a box around a card |
   | `--color-danger`         | `#F87171`                      | form errors                                             |
   | `--text-hero`            | `clamp(2.75rem, 8vw, 4.5rem)`  | hero title, tracking `-0.04em`                          |
   | `--text-title`           | `clamp(1.75rem, 4.5vw, 2.25rem)` | page `h1`, tracking `-0.03em`                         |
@@ -64,7 +65,7 @@ Do not substitute anything in this table without asking.
   | `--radius-card`          | `0.75rem`                      | posters, panels, inputs                                 |
   | `--radius-pill`          | `999px`                        | buttons, chips, pagination                              |
 
-  `#8B8B95` on `#0B0B0F` is 5.8:1 and on `#1C1C23` is 5.0:1. The previous `#71717A` was 4.06:1 and failed the axe sweep — any new grey has to clear 4.5:1 against `--color-surface-raised`, the darkest thing text sits on.
+  `#9B9BAD` clears 4.5:1 against the current raised surface — any new grey has to clear 4.5:1 against `--color-surface-raised`, the darkest thing text sits on.
 
 ## Routes
 

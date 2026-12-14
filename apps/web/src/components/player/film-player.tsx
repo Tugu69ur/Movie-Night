@@ -30,6 +30,8 @@ export interface FilmPlayerProps {
   posterUrl: string | null;
   /** Where this viewer left off, in seconds. `0` for anonymous viewers and first plays. */
   startAt?: number;
+  /** Fit short-form episodes into a portrait viewing stage. */
+  orientation?: "landscape" | "portrait";
   /** The next episode's viewer URL. The player navigates when this video completes. */
   nextEpisodeHref?: string;
 }
@@ -54,6 +56,7 @@ export function FilmPlayer({
   src,
   posterUrl,
   startAt = 0,
+  orientation = "landscape",
   nextEpisodeHref,
 }: FilmPlayerProps) {
   const router = useRouter();
@@ -237,12 +240,19 @@ export function FilmPlayer({
   }, [filmId, reportView]);
 
   return (
-    // `bg-black`, not `bg-ground`: the ground token is `#0b0b0f`, which is deliberately *not* pure
+    // `bg-black`, not `bg-ground`: the ground token is `#0b0b10`, which is deliberately *not* pure
     // black, whereas a letterbox around a 16:9 frame inside a 16:9 box is meant to read as the
     // absence of image rather than as a near-black surface. Using the token here would tint the
     // bars a visible off-black against the video. This is the one deliberate exception to the
     // "no literal colours in components" rule.
-    <div className="relative aspect-video w-full overflow-hidden rounded-card bg-black shadow-[0_30px_80px_rgb(0_0_0_/_0.55)] ring-1 ring-white/5">
+    <div
+      className={cn(
+        "relative overflow-hidden bg-black shadow-[0_30px_80px_rgb(0_0_0_/_0.55)] ring-1 ring-white/5",
+        orientation === "portrait"
+          ? "aspect-[9/16] h-[calc(68dvh-2rem)] max-h-[calc(68dvh-2rem)] w-auto max-w-full rounded-2xl lg:h-[calc(100dvh-2rem)] lg:max-h-[calc(100dvh-2rem)]"
+          : "aspect-video max-h-full w-full rounded-card",
+      )}
+    >
       <video
         ref={videoRef}
         controls
@@ -251,7 +261,7 @@ export function FilmPlayer({
         poster={posterUrl ?? undefined}
         aria-label={`${title} — видео тоглуулагч`}
         onPlay={() => setStarted(true)}
-        className="h-full w-full"
+        className="h-full w-full object-contain"
       >
         Таны хөтөч энэ видеог тоглуулж чадахгүй байна.
       </video>
@@ -282,7 +292,7 @@ export function FilmPlayer({
           )}
         >
           <span className="sr-only">{title} киног тоглуулах</span>
-          <span className="flex h-20 w-20 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_12px_40px_rgb(240_180_41_/_0.5)] transition-transform duration-300 group-hover:scale-105">
+          <span className="flex h-20 w-20 items-center justify-center rounded-pill bg-accent text-accent-ink shadow-[0_12px_40px_rgb(230_49_62_/_0.55)] transition-transform duration-300 group-hover:scale-105">
             <PlayGlyph className="h-6 w-6 translate-x-0.5" />
           </span>
         </button>

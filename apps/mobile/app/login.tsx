@@ -103,7 +103,7 @@ export default function LoginScreen() {
           }}
           className="bg-accent mt-2 flex-row items-center justify-center gap-2 rounded-pill px-5 py-3.5 active:opacity-80"
         >
-          {busy ? <ActivityIndicator color="#0B0B0F" /> : null}
+          {busy ? <ActivityIndicator color="#0B0B10" /> : null}
           <Text className="text-accent-ink text-base font-semibold">
             {mode === "signin" ? "Sign in" : "Sign up"}
           </Text>

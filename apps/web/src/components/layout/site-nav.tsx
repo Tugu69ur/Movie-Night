@@ -14,7 +14,7 @@ export function SiteNav() {
 
   return (
     <nav aria-label="Үндсэн цэс" className="border-b border-white/[0.06] bg-ground/80">
-      <ul className="mx-auto flex w-full max-w-[96rem] gap-1 overflow-x-auto px-4 py-2.5 sm:px-8 lg:px-12">
+      <ul className="mx-auto flex w-full max-w-[80rem] gap-1 overflow-x-auto px-4 py-2.5 sm:px-8 lg:px-12">
         <NavItem href={routes.home()} label="Нүүр" active={pathname === "/"}>
           <HomeIcon />
         </NavItem>
@@ -64,7 +64,7 @@ export function navItemClass(active: boolean): string {
   return cn(
     "flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold whitespace-nowrap transition-[color,background-color,box-shadow,transform] duration-200",
     active
-      ? "bg-white/[0.08] text-accent shadow-[inset_0_0_0_1px_rgb(240_180_41_/_0.2)]"
+      ? "bg-accent/10 text-accent shadow-[inset_0_0_0_1px_rgb(230_49_62_/_0.3)]"
       : "text-ink-muted hover:bg-white/[0.05] hover:text-ink",
   );
 }
