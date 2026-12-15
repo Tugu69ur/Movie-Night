@@ -2,7 +2,6 @@
 import Link from "next/link";
 import type { FilmSummary } from "@movienight/types";
 import { Poster } from "@/components/film/poster";
-import { cn } from "@/lib/cn";
 import { formatRuntime, metaLine } from "@movienight/format";
 import { routes } from "@/lib/routes";
 import { thumbnailUrlFor } from "@/lib/video";
