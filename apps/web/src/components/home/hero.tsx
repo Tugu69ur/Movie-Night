@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -12,139 +13,165 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 import { thumbnailUrlFor } from "@/lib/video";
 
-/**
- * The featured film, full-bleed, with a thumbnail strip when more than one is featured.
- *
- * The strip is local state: choosing another film swaps the backdrop without a navigation.
- * The watch link is a real href, so the hero still plays with JavaScript off — it just stays
- * on the first film.
- */
 export function Hero({ films }: { films: FilmDetail[] }) {
   const [active, setActive] = useState(0);
   const film = films[active] ?? films[0];
-  if (film === undefined) return null;
+
+  if (!film) return null;
 
   const art = film.backdrop_url ?? film.poster_url;
 
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate min-h-[27rem] overflow-hidden sm:min-h-[36rem]"
+      className="relative isolate min-h-[390px] overflow-hidden bg-ground sm:min-h-[440px] lg:min-h-[490px]"
     >
+      {/* Background artwork */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute inset-y-0 right-0 w-full sm:w-[68%] lg:w-[62%]">
+        <div key={film.id} className="absolute inset-0 animate-in fade-in duration-700">
           <Poster
-            key={film.id}
             src={art}
             fallbackSrc={thumbnailUrlFor(film)}
             title={film.title}
-            sizes="(max-width: 640px) 100vw, 68vw"
+            sizes="100vw"
             priority={active === 0}
-            className="object-[70%_38%] opacity-75 sm:object-[72%_38%]"
+            className="object-cover object-[65%_30%] opacity-80"
           />
         </div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-ground via-ground/65 to-ground/10"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-ground/95 via-ground/70 to-ground/10"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ground to-transparent"
-        />
+
+        {/* Cinematic gradients */}
+        <div className="absolute inset-0 bg-gradient-to-r from-ground via-ground/85 via-35% to-ground/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ground via-ground/10 to-ground/15" />
+        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ground/35 to-transparent" />
       </div>
 
-      <Container className="relative flex min-h-[27rem] flex-col justify-end pt-16 pb-7 sm:min-h-[36rem] sm:pb-14">
-        <div className="max-w-2xl">
-          <div className="mb-5 flex flex-wrap items-center gap-3">
-            <p className="inline-flex items-center gap-2 rounded-pill border border-accent/30 bg-ground/55 px-3 py-1.5 text-[0.65rem] font-bold tracking-[0.16em] text-accent uppercase backdrop-blur-md">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_12px_var(--color-accent)]"
-              />
+      <Container className="relative flex min-h-[390px] flex-col justify-end pb-8 pt-24 sm:min-h-[440px] sm:pb-10 lg:min-h-[490px] lg:pb-12">
+
+        {/* Film information */}
+        <div className="max-w-xl">
+
+          {/* Label */}
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="h-px w-6 bg-accent" />
+            <span className="text-[0.62rem] font-bold uppercase tracking-[0.24em] text-accent">
               Онцлох кино
-            </p>
-            <span className="text-[0.68rem] font-semibold tracking-[0.2em] text-white/55 uppercase">
-              8kino · Сонголт
             </span>
           </div>
 
+          {/* Title */}
           <h1
             id="hero-title"
-            className="font-[family-name:var(--font-editorial)] text-[clamp(2.1rem,5.2vw,4rem)] leading-[0.95] font-semi italic tracking-[-0.035em] text-balance text-ink drop-shadow-[0_8px_28px_rgb(0_0_0_/_0.65)] max-w-[450px] "
+            key={film.id}
+            className="animate-in fade-in slide-in-from-bottom-2 duration-500 max-w-[550px] font-[family-name:var(--font-editorial)] text-[clamp(2rem,4.5vw,3.75rem)] font-semibold italic leading-[0.96] tracking-[-0.045em] text-white text-balance drop-shadow-[0_4px_20px_rgb(0_0_0_/_0.4)]"
           >
             {film.title}
           </h1>
 
-          <p className="mt-5 inline-flex rounded-lg border border-white/10 bg-ground/45 px-3.5 py-2 text-xs font-semibold tracking-wide text-white/85 backdrop-blur-md sm:text-sm">
+          {/* Metadata */}
+          <p className="mt-4 text-xs font-medium tracking-wide text-white/60 sm:text-sm">
             {metaLine([
               film.release_year,
               formatRuntime(film.runtime_seconds, "mn"),
-              film.director === null ? null : film.director,
+              film.director,
             ])}
           </p>
 
-          {film.categories.length > 0 ? (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {film.categories.slice(0, 4).map((category) => (
-                <li key={category.id}>
+          {/* Categories */}
+          {film.categories.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+              {film.categories.slice(0, 3).map((category, index) => (
+                <span key={category.id} className="flex items-center gap-3">
                   <Link
                     href={routes.category(category.slug)}
-                    className="inline-flex rounded-pill border border-white/15 bg-ground/35 px-3 py-1 text-xs font-medium text-ink backdrop-blur-sm transition-colors hover:border-accent/60 hover:text-accent"
+                    className="text-xs font-medium text-white/75 transition-colors hover:text-accent"
                   >
                     {category.name}
                   </Link>
-                </li>
+                  {index !== Math.min(film.categories.length, 3) - 1 && (
+                    <span className="text-white/25">/</span>
+                  )}
+                </span>
               ))}
-            </ul>
-          ) : null}
+            </div>
+          )}
 
-          {film.synopsis !== null ? (
-            <p className="mt-4 max-w-xl text-sm leading-7 text-white/75 line-clamp-3 sm:text-[0.9375rem]">
+          {/* Synopsis */}
+          {film.synopsis && (
+            <p className="mt-3 line-clamp-2 max-w-[440px] text-sm leading-6 text-white/65">
               {film.synopsis}
             </p>
-          ) : null}
+          )}
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link href={routes.film(film.slug)} className={buttonClasses("accent", "lg")}>
+          {/* Actions */}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              href={routes.film(film.slug)}
+              className={cn(
+                buttonClasses("accent", "lg"),
+                "min-w-[135px] justify-center"
+              )}
+            >
               <PlayGlyph className="h-3.5 w-3.5" />
               Одоо үзэх
             </Link>
-            <Link href={routes.categories()} className={buttonClasses("surface", "lg")}>
-              Кино үзэх
-            </Link>
 
-            {films.length > 1 ? (
-              <div role="group" aria-label="Онцлох кинонууд" className="ml-1 flex gap-2 sm:ml-3">
-                {films.map((candidate, index) => (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    aria-pressed={index === active}
-                    aria-label={candidate.title}
-                    onClick={() => setActive(index)}
-                    className={cn(
-                      "relative h-14 w-10 overflow-hidden rounded-md bg-surface-raised ring-2 transition sm:h-[4.25rem] sm:w-12",
-                      index === active
-                        ? "ring-accent"
-                        : "ring-white/20 opacity-70 hover:opacity-100",
-                    )}
-                  >
-                    <Poster
-                      src={candidate.poster_url}
-                      fallbackSrc={thumbnailUrlFor(candidate)}
-                      title={candidate.title}
-                      sizes="48px"
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            <Link
+              href={routes.categories()}
+              className={cn(
+                buttonClasses("surface", "lg"),
+                "border border-white/15 bg-white/[0.07] backdrop-blur-md hover:bg-white/[0.13]"
+              )}
+            >
+              Бүх кино
+            </Link>
           </div>
         </div>
+
+        {/* Featured film selector */}
+        {films.length > 1 && (
+          <div className="mt-8 flex items-center justify-between gap-4 border-t border-white/10 pt-4">
+
+            <div className="hidden sm:block shrink-0">
+              <p className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-white/40">
+                Онцлох бүтээлүүд
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-white/55">
+                {String(active + 1).padStart(2, "0")} /{" "}
+                {String(films.length).padStart(2, "0")}
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Онцлох кинонууд"
+              className="flex flex-1 justify-start gap-2 overflow-x-auto pb-1 sm:justify-end"
+            >
+              {films.map((candidate, index) => (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  aria-pressed={index === active}
+                  aria-label={`${candidate.title} сонгох`}
+                  onClick={() => setActive(index)}
+                  className={cn(
+                    "group relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-surface-raised transition-all duration-300 sm:h-[68px] sm:w-[48px]",
+                    index === active
+                      ? "ring-2 ring-accent ring-offset-2 ring-offset-ground"
+                      : "opacity-50 hover:opacity-100"
+                  )}
+                >
+                  <Poster
+                    src={candidate.poster_url}
+                    fallbackSrc={thumbnailUrlFor(candidate)}
+                    title={candidate.title}
+                    sizes="48px"
+                    className="transition-transform duration-300 group-hover:scale-110"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </Container>
     </section>
   );

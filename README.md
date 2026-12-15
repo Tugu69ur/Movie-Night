@@ -53,6 +53,24 @@ Sign in as `admin@movienight.test` / `movienight-dev` to reach `/admin`, or
 `viewer@movienight.test` / `movienight-dev` for the viewer's side of favourites and resume. Both
 come from `supabase/seed.sql` and exist only in local databases.
 
+### Google, Facebook and phone sign-in
+
+The login and signup pages support Google and Facebook OAuth plus phone-number SMS codes. To enable
+them on a hosted Supabase project:
+
+1. In **Authentication → Sign In / Providers**, enable Google and Facebook and enter each
+   provider's client ID and secret. In each provider console, set its OAuth callback URL to
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. In **Authentication → URL Configuration**, set the Site URL to `https://8kino.live` and add
+   `https://8kino.live/auth/callback` and `http://localhost:3000/auth/callback` to the redirect
+   URL allow list. Add your actual deployment or preview URLs if they differ.
+3. For phone codes, enable Phone sign-in and phone signups, then configure an SMS provider in
+   Supabase. Local Supabase config permits phone signups, but the fixture does not send SMS or
+   implement external OAuth providers.
+
+Phone OTP sign-in can create a separate account. It does not merge with a user's existing email,
+Google, or Facebook account, so saved films and playback progress remain separate.
+
 ## Environment variables
 
 Both apps take exactly two, and both are public: the browser needs them, and RLS is what protects

@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
  */
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("mx-auto w-full max-w-[80rem] px-4 sm:px-7 lg:px-10 2xl:px-12", className)}>
+    <div className={cn("mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8 2xl:px-10", className)}>
       {children}
     </div>
   );

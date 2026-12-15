@@ -14,7 +14,7 @@ export function SiteNav() {
 
   return (
     <nav aria-label="Үндсэн цэс" className="border-b border-white/[0.06] bg-ground/80">
-      <ul className="mx-auto flex w-full max-w-[80rem] gap-1 overflow-x-auto px-4 py-1.5 sm:px-8 sm:py-2 lg:px-12">
+      <ul className="mx-auto flex w-full max-w-[88rem] gap-1 overflow-x-auto px-4 py-1.5 sm:px-6 sm:py-2 lg:px-8 2xl:px-10">
         <NavItem href={routes.home()} label="Нүүр" active={pathname === "/"}>
           <HomeIcon />
         </NavItem>

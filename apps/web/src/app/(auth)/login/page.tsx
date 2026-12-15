@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/auth-form";
 import { routes } from "@/lib/routes";
-import { readNext } from "@/lib/search-params";
+import { readAuthError, readNext } from "@/lib/search-params";
 import type { RawSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = {
@@ -16,7 +16,9 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
-  const next = readNext(await searchParams);
+  const params = await searchParams;
+  const next = readNext(params);
+  const authError = readAuthError(params);
 
   return (
     <>
@@ -25,7 +27,7 @@ export default async function LoginPage({
         Үзэж байсан газраасаа үргэлжлүүлэхийн тулд нэвтэрнэ үү. Бүртгэлгүйгээр кино үзэх боломжтой.
       </p>
 
-      <AuthForm mode="login" next={next} />
+      <AuthForm mode="login" next={next} authError={authError} />
 
       <p className="mt-8 text-sm text-ink-muted">
         Бүртгэлгүй юу?{" "}

@@ -13,3 +13,7 @@ export const credentialsSchema = z.object({
 });
 
 export type Credentials = z.infer<typeof credentialsSchema>;
+
+export const phoneNumberSchema = z.string().regex(/^\+[1-9]\d{7,14}$/);
+
+export const phoneOtpSchema = z.string().regex(/^\d{6}$/);

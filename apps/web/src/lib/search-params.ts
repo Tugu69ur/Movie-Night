@@ -24,6 +24,10 @@ function first(value: string | string[] | undefined): string | undefined {
 const pageSchema = z.coerce.number().int().min(1).max(10_000).catch(1);
 const sortSchema = filmSortSchema.catch("newest");
 const querySchema = z.string().trim().max(200).catch("");
+const authModeSchema = z.enum(["login", "signup"]).catch("login");
+const authErrorSchema = z.enum(["oauth_failed"]).optional().catch(undefined);
+const oauthCodeSchema = z.string().min(1).max(4096).optional().catch(undefined);
+const oauthProviderErrorSchema = z.string().max(200).optional().catch(undefined);
 
 export function readPage(params: RawSearchParams): number {
   return pageSchema.parse(first(params.page));
@@ -44,6 +48,21 @@ export function readQuery(params: RawSearchParams): string {
  */
 export function readNext(params: RawSearchParams): string | null {
   return first(params.next) ?? null;
+}
+
+export function readAuthMode(params: RawSearchParams): "login" | "signup" {
+  return authModeSchema.parse(first(params.mode));
+}
+
+export function readAuthError(params: RawSearchParams): "oauth_failed" | undefined {
+  return authErrorSchema.parse(first(params.authError));
+}
+
+export function readOAuthCallbackParams(params: RawSearchParams) {
+  return {
+    code: oauthCodeSchema.parse(first(params.code)),
+    providerError: oauthProviderErrorSchema.parse(first(params.error)),
+  };
 }
 
 /**

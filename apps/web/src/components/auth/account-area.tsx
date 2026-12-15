@@ -10,14 +10,7 @@ import { routes } from "@/lib/routes";
 import { describeError } from "@movienight/api";
 import { viewerLabel } from "@movienight/format";
 
-/**
- * The header's account controls.
- *
- * A Client Component, unlike the rest of the header, because signing in is a client-side
- * navigation and Next reuses the root layout across those — a server-rendered account area
- * would still be offering "Sign up" to somebody who had just signed in. It reads the same
- * context the server seeded, so there is no signed-out flash on first paint.
- */
+/** Header account controls, kept client-side to react immediately to sign-in state changes. */
 export function AccountArea() {
   const viewer = useViewer();
   const router = useRouter();
@@ -52,13 +45,6 @@ export function AccountArea() {
         onClick={() => {
           setBusy(true);
           setError(undefined);
-          // `router.refresh()` is the important half: the page was server-rendered as the
-          // previous session, and clearing the cookie alone leaves all of it on screen.
-          //
-          // `.catch` is not optional here. Without it a failed sign-out was an unhandled rejection,
-          // `.finally` re-enabled the button, and the viewer was told nothing at all while their
-          // session stayed live — the button simply appeared to blink. `describeError` keeps the
-          // message in the shared vocabulary rather than surfacing the raw `AuthError`.
           void getSupabaseBrowserClient()
             .auth.signOut()
             .then(() => router.refresh())
@@ -69,12 +55,51 @@ export function AccountArea() {
       >
         {busy ? "Гарч байна…" : "Гарах"}
       </button>
-      {/* `role="status"` rather than `role="alert"`: this is the result of a deliberate click, so
-          it should be announced politely rather than interrupting whatever is being read. */}
       {error !== undefined ? (
         <span role="status" className="text-sm text-danger">
           {error}
         </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function Field({
+  id,
+  name,
+  type,
+  label,
+  autoComplete,
+  error,
+}: {
+  id: string;
+  name: string;
+  type: string;
+  label: string;
+  autoComplete: string;
+  error: string | undefined;
+}) {
+  const errorId = `${id}-error`;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-xs font-medium text-ink-muted">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type={type}
+        required
+        autoComplete={autoComplete}
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : errorId}
+        className="h-12 w-full rounded-card border border-border/70 bg-surface-raised px-4 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-accent/70 focus:ring-2 focus:ring-accent/10 aria-[invalid=true]:border-danger/70"
+      />
+      {error !== undefined ? (
+        <p id={errorId} className="text-xs text-danger">
+          {error}
+        </p>
       ) : null}
     </div>
   );

@@ -55,6 +55,7 @@
   }
 
   body {
+    overflow-x: clip;
     background:
       radial-gradient(ellipse at 82% -18%, rgb(230 49 62 / 0.09), transparent 38rem),
       var(--color-ground);

@@ -23,6 +23,29 @@ export const adminStatsSchema = z.object({
 
 export type AdminStats = z.infer<typeof adminStatsSchema>;
 
+/** Aggregated viewing analytics returned by the admin only dashboard RPC. */
+export const adminDashboardAnalyticsSchema = z.object({
+  views: z.number().int().nonnegative(),
+  uniqueViewers: z.number().int().nonnegative(),
+  watchSeconds: z.number().int().nonnegative(),
+  members: z.number().int().nonnegative(),
+  activeMembers: z.number().int().nonnegative(),
+  newMembers: z.number().int().nonnegative(),
+  videoProcessing: z.number().int().nonnegative(),
+  videoErrored: z.number().int().nonnegative(),
+  viewsByDay: z.array(z.object({ day: z.string(), views: z.number().int().nonnegative() })),
+  topFilms: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string(),
+      views: z.number().int().nonnegative(),
+      watchSeconds: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+export type AdminDashboardAnalytics = z.infer<typeof adminDashboardAnalyticsSchema>;
+
 /**
  * One row of the admin films table.
  *

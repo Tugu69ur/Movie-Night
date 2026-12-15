@@ -24,6 +24,14 @@ describe("routes.search", () => {
     expect(routes.search()).toBe("/search");
   });
 
+  describe("routes.authCallback", () => {
+    it("preserves the safe destination and auth flow", () => {
+      expect(routes.authCallback("/film/proofreader", "signup")).toBe(
+        "/auth/callback?next=%2Ffilm%2Fproofreader&mode=signup",
+      );
+    });
+  });
+
   it("encodes the query and keeps the page", () => {
     expect(routes.search("the last tram", 2)).toBe("/search?q=the+last+tram&page=2");
   });
@@ -54,6 +62,7 @@ describe("safeNext", () => {
   it("refuses anything that could leave the origin", () => {
     // `//host` is an absolute URL wearing a path's clothes; the rest are the obvious attempts.
     expect(safeNext("//evil.example/steal")).toBe("/");
+    expect(safeNext("/\\evil.example/steal")).toBe("/");
     expect(safeNext("https://evil.example")).toBe("/");
     expect(safeNext("javascript:alert(1)")).toBe("/");
     expect(safeNext(null)).toBe("/");

@@ -23,16 +23,16 @@ each deviation is yours to veto.
 
 ## 1. Locked decisions
 
-| Decision         | Choice                                                                                                                                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name / scope     | Public brand and domain: 8kino at `8kino.live`. Internal npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                               |
-| Auth             | Anonymous users browse **and watch**. An account (email + password) unlocks resume-playback and favorites. No public admin signup — admins are promoted with the service role.                            |
-| Video            | HLS behind a `VideoProvider` interface. Stub for fixtures; Bunny Stream for production. UI never imports a provider directly.                                                                            |
-| Access tiers     | Free today. `films.access_level` (`free` \| `members` \| `paid`, default `free`) exists from Phase 1 and all visibility funnels through `public.film_is_visible()`, so gating later is one function body. |
-| Pagination       | **Offset** (`.range()`) with a stable `id` tiebreaker on every sort. Justified in §8.4.                                                                                                                   |
-| Design direction | Dark cinematic, poster-forward, generous spacing, one accent colour. Expanded in §6.3.                                                                                                                    |
-| UI language      | Web viewer and admin: Mongolian (`mn`). Mobile UI remains unchanged. No language selector or locale routing; `films.language` describes the film's audio, not the interface.                              |
-| Hosting          | Supabase Cloud; local dev via Supabase CLI + Docker. Web → Vercel, mobile → EAS.                                                                                                                          |
+| Decision         | Choice                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name / scope     | Public brand and domain: 8kino at `8kino.live`. Internal npm scope `@movienight/*`, Expo bundle `com.movienight.app`, deep-link scheme `movienight://`                                                             |
+| Auth             | Anonymous users browse **and watch**. Email + password, Google, Facebook and phone OTP unlock resume-playback and favorites; phone accounts remain separate. No public admin signup — admins use the service role. |
+| Video            | HLS behind a `VideoProvider` interface. Stub for fixtures; Bunny Stream for production. UI never imports a provider directly.                                                                                      |
+| Access tiers     | Free today. `films.access_level` (`free` \| `members` \| `paid`, default `free`) exists from Phase 1 and all visibility funnels through `public.film_is_visible()`, so gating later is one function body.          |
+| Pagination       | **Offset** (`.range()`) with a stable `id` tiebreaker on every sort. Justified in §8.4.                                                                                                                            |
+| Design direction | Dark cinematic, poster-forward, generous spacing, one accent colour. Expanded in §6.3.                                                                                                                             |
+| UI language      | Web viewer and admin: Mongolian (`mn`). Mobile UI remains unchanged. No language selector or locale routing; `films.language` describes the film's audio, not the interface.                                       |
+| Hosting          | Supabase Cloud; local dev via Supabase CLI + Docker. Web → Vercel, mobile → EAS.                                                                                                                                   |
 
 Standing assumptions — flag now if any is wrong, they get expensive after Phase 3:
 

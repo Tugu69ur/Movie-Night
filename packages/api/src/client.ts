@@ -1,5 +1,6 @@
 import type {
   AdminFilmRow,
+  AdminDashboardAnalytics,
   AdminStats,
   Bucket,
   Category,
@@ -88,6 +89,7 @@ export interface ApiClient {
   getRole(userId: string): Promise<Role | null>;
 
   getAdminStats(): Promise<AdminStats>;
+  getAdminDashboardAnalytics(days?: number): Promise<AdminDashboardAnalytics | null>;
   listAdminFilms(query?: FilmQuery): Promise<Paginated<AdminFilmRow>>;
   isSlugAvailable(slug: string, exceptId?: string): Promise<boolean>;
   isCategorySlugAvailable(slug: string, exceptId?: string): Promise<boolean>;
@@ -141,6 +143,7 @@ export function createApiClient(supabase: MovieNightClient): ApiClient {
     getRole: (userId) => profiles.getRole(supabase, userId),
 
     getAdminStats: () => admin.getAdminStats(supabase),
+    getAdminDashboardAnalytics: (days) => admin.getAdminDashboardAnalytics(supabase, days),
     listAdminFilms: (query) => admin.listAdminFilms(supabase, query),
     isSlugAvailable: (slug, exceptId) => admin.isSlugAvailable(supabase, slug, exceptId),
     isCategorySlugAvailable: (slug, exceptId) =>

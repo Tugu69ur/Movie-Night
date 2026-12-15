@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  readAuthError,
+  readAuthMode,
   readCategoryFilter,
   readNext,
+  readOAuthCallbackParams,
   readPage,
   readQuery,
   readSort,
@@ -47,6 +50,26 @@ describe("readNext", () => {
   it("passes the raw value through — validation belongs to safeNext", () => {
     expect(readNext({ next: "/film/salt-flats" })).toBe("/film/salt-flats");
     expect(readNext({})).toBeNull();
+  });
+});
+
+describe("auth callback query parameters", () => {
+  it("defaults unknown auth modes and callback errors safely", () => {
+    expect(readAuthMode({ mode: "signup" })).toBe("signup");
+    expect(readAuthMode({ mode: "unexpected" })).toBe("login");
+    expect(readAuthError({ authError: "oauth_failed" })).toBe("oauth_failed");
+    expect(readAuthError({ authError: "unexpected" })).toBeUndefined();
+  });
+
+  it("bounds and validates OAuth callback values", () => {
+    expect(readOAuthCallbackParams({ code: "authorization-code", error: undefined })).toEqual({
+      code: "authorization-code",
+      providerError: undefined,
+    });
+    expect(readOAuthCallbackParams({ code: "x".repeat(5000), error: "access_denied" })).toEqual({
+      code: undefined,
+      providerError: "access_denied",
+    });
   });
 });
 

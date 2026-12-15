@@ -45,6 +45,7 @@ export const routes = {
     return asRoute(encoded === "" ? "/search" : `/search?${encoded}`);
   },
   admin: (): Route => asRoute("/admin"),
+  adminPeriod: (days: 7 | 30 | 90): Route => asRoute(`/admin?period=${days}`),
   adminFilms: (query: AdminFilmsQuery = {}): Route => {
     const search = new URLSearchParams();
     if (query.status !== undefined) search.set("status", query.status);
@@ -75,6 +76,10 @@ export const routes = {
     asRoute(next === undefined ? "/login" : `/login?next=${encodeURIComponent(next)}`),
   signup: (next?: string): Route =>
     asRoute(next === undefined ? "/signup" : `/signup?next=${encodeURIComponent(next)}`),
+  authCallback: (next: string, mode: "login" | "signup"): Route => {
+    const search = new URLSearchParams({ next, mode });
+    return asRoute(`/auth/callback?${search.toString()}`);
+  },
 } as const;
 
 /**
@@ -88,5 +93,7 @@ export function safeNext(next: string | null | undefined): Route {
   if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//")) {
     return routes.home();
   }
-  return asRoute(next);
+  const parsed = new URL(next, "https://8kino.invalid");
+  if (parsed.origin !== "https://8kino.invalid") return routes.home();
+  return asRoute(`${parsed.pathname}${parsed.search}${parsed.hash}`);
 }

@@ -2,10 +2,12 @@ import {
   categoryInputSchema,
   categoryRowSchema,
   categoryUpdateSchema,
+  adminDashboardAnalyticsSchema,
   filmDetailRowSchema,
   filmInputSchema,
   filmUpdateSchema,
   type AdminFilmRow,
+  type AdminDashboardAnalytics,
   type AdminStats,
   type Category,
   type CategoryInput,
@@ -303,6 +305,23 @@ export async function getAdminStats(supabase: MovieNightClient): Promise<AdminSt
       `${context} recent`,
     ),
   };
+}
+
+/** Aggregated analytics are computed inside Postgres so large view histories are never truncated. */
+export async function getAdminDashboardAnalytics(
+  supabase: MovieNightClient,
+  days = 30,
+): Promise<AdminDashboardAnalytics | null> {
+  const result = await supabase.rpc("admin_dashboard_analytics", { p_days: days });
+  if (result.error !== null) {
+    // Keep the admin desk usable while an environment is waiting for the migration. Other
+    // database failures still surface instead of being disguised as an empty dashboard.
+    if (result.error.code === "PGRST202" || result.error.code === "42883") return null;
+    throw ApiError.fromPostgrest(result.error, "getAdminDashboardAnalytics");
+  }
+  if (result.data === null) return null;
+  const data = result.data;
+  return adminDashboardAnalyticsSchema.parse(data);
 }
 
 /**
